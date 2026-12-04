@@ -1,0 +1,8 @@
+node_modules/
+.output/
+.wxt/
+.venv/
+__pycache__/
+extension/public/models/
+*.onnx
+.env
