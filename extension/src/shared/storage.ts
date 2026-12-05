@@ -19,7 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export async function getSettings(): Promise<Settings> {
   const { settings } = await browser.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...((settings as Partial<Settings> | undefined) ?? {}) };
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
@@ -33,10 +33,10 @@ export type Exceptions = string[];
 
 export async function getDictionary(): Promise<UserDictionary> {
   const { dictionary } = await browser.storage.local.get('dictionary');
-  return dictionary ?? [];
+  return (dictionary as UserDictionary | undefined) ?? [];
 }
 
 export async function getExceptions(): Promise<Exceptions> {
   const { exceptions } = await browser.storage.local.get('exceptions');
-  return exceptions ?? [];
+  return (exceptions as Exceptions | undefined) ?? [];
 }
