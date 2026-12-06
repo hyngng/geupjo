@@ -27,6 +27,11 @@ describe('계좌번호', () => {
     '입금일 2026-12-06',                  // 숫자 8자리
   ])('계좌로 탐지 안 함: %s', (s) => expect(types(s)).not.toContain('account'));
 
+  it('은행명만 있어도 팝업 대상 ("신한 110-123-456789"처럼 흔히 쓰는 형태)', () => {
+    const d = find('신한 110-123-456789', 'account')!;
+    expect(judge(d, 'normal')).toBe('popup');
+  });
+
   it('은행명 + 계좌 문맥이면 팝업 대상', () => {
     const d = find('신한은행 계좌 110-123-456789', 'account')!;
     expect(judge(d, 'normal')).toBe('popup');
@@ -124,8 +129,8 @@ describe('API 키', () => {
 
 describe('여러 종류가 섞인 입력', () => {
   it('각 항목을 따로 탐지하고 한 번에 마스킹', () => {
-    const text = '연락처 010-1234-5678, 신한 계좌 110-123-456789, 차량 12가3456';
+    const text = '연락처 010-1234-5678, 신한 110-123-456789, 차량 12가3456';
     expect(types(text)).toEqual(['phone', 'account', 'vehicle']);
-    expect(maskAll(text)).toBe('연락처 010-****-****, 신한 계좌 ***-***-**6789, 차량 12가****');
+    expect(maskAll(text)).toBe('연락처 010-****-****, 신한 ***-***-**6789, 차량 12가****');
   });
 });
