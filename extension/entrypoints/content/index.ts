@@ -1,0 +1,55 @@
+// 설계 문서 4장 흐름 A(입력 중 선검사) + B(전송 경로)를 연결하는 진입점
+
+import { browser } from 'wxt/browser';
+import { SUPPORTED_SITES } from '../../src/shared/sites';
+import { findAdapter } from '../../src/adapters';
+import { getExceptions, getSettings } from '../../src/shared/storage';
+import type { Message } from '../../src/shared/messages';
+import type { Settings } from '../../src/shared/types';
+import { DocumentState } from './state';
+import { watchInput } from './watcher';
+import { installSendHook } from './sendHook';
+import { renderHighlights } from './highlight';
+import { updateBadge } from './ui';
+
+export default defineContentScript({
+  matches: SUPPORTED_SITES,
+  runAt: 'document_idle',
+
+  async main() {
+    const adapter = findAdapter();
+    if (!adapter) return;
+
+    let settings: Settings = await getSettings();
+    const exceptions = await getExceptions();
+    const doc = new DocumentState(settings, exceptions);
+
+    browser.runtime.onMessage.addListener((msg: Message) => {
+      if (msg.target === 'content' && msg.kind === 'SETTINGS_CHANGED') {
+        settings = msg.settings;
+        doc.settings = settings;
+      }
+    });
+
+    // 결과가 바뀔 때마다 밑줄·배지 갱신, 감지 건수 보고
+    doc.onChange = (input) => {
+      const shown = doc.visibleDetections();
+      renderHighlights(input, shown);
+      updateBadge(input, shown.length);
+      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count: shown.length } satisfies Message).catch(() => {});
+    };
+
+    // 사이트가 입력창을 다시 그리는 경우가 있어 주기적으로 붙어 있는지 확인
+    const attach = () => {
+      const input = adapter.findInput();
+      if (input && !input.dataset.pgAttached) {
+        input.dataset.pgAttached = '1';
+        watchInput(input, adapter, doc);
+      }
+    };
+    attach();
+    new MutationObserver(attach).observe(document.body, { childList: true, subtree: true });
+
+    installSendHook(adapter, doc, () => settings);
+  },
+});
