@@ -16,9 +16,10 @@ export function detectVehicle(text: string): Detection[] {
     if (!isBounded(text, start, end)) continue;
 
     const ctx = around(text, start, end);
-    let score = SCORE.pattern + SCORE.positiveContext; // 형식 + 번호판 글자 검증
+    // 보통 '차량' 같은 단어 없이 번호만 쓰므로, 번호판 글자까지 맞으면 문맥 없이도 팝업 대상(0.8)
+    let score = SCORE.pattern + SCORE.validated; // 형식 + 번호판 글자 검증
     const reasons = ['차량번호 형식'];
-    if (hasAny(ctx, POSITIVE)) { score += SCORE.validated; reasons.push('차량 문맥'); }
+    if (hasAny(ctx, POSITIVE)) { score += SCORE.positiveContext; reasons.push('차량 문맥'); }
 
     out.push({ type: 'vehicle', level: 'L1', start, end, text: m[0], score: clamp01(score), reason: reasons.join(', ') });
   }
