@@ -59,13 +59,29 @@ export function judge(d: Detection, alertLevel: Settings['alertLevel'], blocklis
   return 'ignore';
 }
 
-/** 문장 분리: 줄바꿈과 . ! ? 기준. 위치(offset)를 함께 돌려준다 */
+/**
+ * 문장 분리: 줄바꿈, 또는 뒤에 공백·끝이 오는 . ! ? 기준. 위치(offset)를 함께 돌려준다.
+ * 문장부호 바로 뒤에 글자가 붙어 있으면 나누지 않는다.
+ * (hong@gmail.com, 010.1234.5678, 3.5 처럼 점이 들어간 값이 잘려 L1이 놓치는 문제 방지)
+ */
 export function splitSentences(text: string): { text: string; offset: number }[] {
   const out: { text: string; offset: number }[] = [];
-  const re = /[^.!?\n]+[.!?]?/g;
-  for (const m of text.matchAll(re)) {
-    if (m[0].trim()) out.push({ text: m[0], offset: m.index! });
+  let start = 0;
+  const push = (end: number) => {
+    const s = text.slice(start, end);
+    if (s.trim()) out.push({ text: s, offset: start });
+    start = end;
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\n') {
+      push(i);
+      start = i + 1; // 줄바꿈 문자는 어느 문장에도 넣지 않는다
+    } else if ((c === '.' || c === '!' || c === '?') && (i + 1 === text.length || /\s/.test(text.charAt(i + 1)))) {
+      push(i + 1); // 문장부호는 앞 문장에 포함
+    }
   }
+  push(text.length);
   return out;
 }
 
