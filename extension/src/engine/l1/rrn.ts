@@ -1,5 +1,5 @@
 import type { Detection } from '../../shared/types';
-import { around, clamp01, hasAny, isBounded, NEGATIVE_WORDS, SCORE } from '../context';
+import { around, clamp01, hasAny, hasNegativeContext, isBounded, SCORE } from '../context';
 
 // 주민등록번호(외국인등록번호 포함): YYMMDD-NNNNNNN
 const RRN = /(\d{2})(\d{2})(\d{2})[- ]?([1-8])\d{6}/g;
@@ -36,7 +36,7 @@ export function detectRrn(text: string): Detection[] {
     const reasons = ['주민번호 형식, 유효한 생년월일'];
     if (legacyChecksum(digits)) { score += 0.1; reasons.push('체크섬 일치'); }
     if (hasAny(ctx, POSITIVE)) { score += SCORE.positiveContext; reasons.push('주민번호 문맥'); }
-    if (hasAny(ctx, NEGATIVE_WORDS)) { score += SCORE.negativeContext; reasons.push('주문·금액 문맥(감점)'); }
+    if (hasNegativeContext(ctx)) { score += SCORE.negativeContext; reasons.push('주문·금액 문맥(감점)'); }
 
     out.push({ type: 'rrn', level: 'L1', start, end, text: m[0], score: clamp01(score), reason: reasons.join(', ') });
   }
