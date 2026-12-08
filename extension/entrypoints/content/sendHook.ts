@@ -3,15 +3,14 @@
 // - 캐시 조회 → 탐지 0건이면 통과, 있으면 확인 팝업
 // - fail-open: 오류가 나면 전송을 막지 않는다
 
-import { browser } from 'wxt/browser';
 import type { SiteAdapter } from '../../src/adapters/types';
-import type { Message } from '../../src/shared/messages';
 import type { Settings } from '../../src/shared/types';
 import { applyChoices } from '../../src/engine/transform';
 import { judge } from '../../src/engine';
 import type { DocumentState } from './state';
 import { analyze } from './watcher';
 import { showConfirm, showNotice } from './ui';
+import { sendToBackground } from './runtime';
 
 const L2_TIMEOUT_MS = 400; // 설계 문서 9장 타임아웃 정책
 
@@ -68,10 +67,10 @@ export function installSendHook(adapter: SiteAdapter, doc: DocumentState, getSet
 
         for (const c of choices) {
           if (c.choice === 'keep') continue;
-          browser.runtime.sendMessage({
+          void sendToBackground({
             target: 'background', kind: 'LOG_PROTECTION',
             domain: location.hostname, type: c.detection.type, action: c.choice,
-          } satisfies Message).catch(() => {});
+          });
         }
       }
     } catch {

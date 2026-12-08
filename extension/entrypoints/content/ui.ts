@@ -25,7 +25,7 @@ function getRoot(): ShadowRoot {
   const style = document.createElement('style');
   style.textContent = `
     .badge { position: fixed; z-index: 2147483646; font: 12px sans-serif; background: #d93025; color: #fff;
-             border-radius: 10px; padding: 2px 8px; pointer-events: none; }
+             border-radius: 10px; padding: 2px 8px; pointer-events: none; white-space: nowrap; }
     .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
                display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
     .dialog { background: #fff; color: #111; border-radius: 12px; padding: 20px; width: 420px; max-height: 80vh; overflow: auto; }
@@ -43,16 +43,45 @@ function getRoot(): ShadowRoot {
 }
 
 let badge: HTMLDivElement | null = null;
+let badgeInput: HTMLElement | null = null;
+let badgeWatching = false;
+
+/**
+ * 배지를 붙일 기준 상자. 입력란(contenteditable)은 테두리 상자보다 작아서,
+ * 그 위에 두면 상자 안쪽 글자·버튼을 가린다. 사이트의 입력 상자(form 등) 바깥 위에 둔다.
+ */
+function badgeAnchor(input: HTMLElement): HTMLElement {
+  return input.closest<HTMLElement>('form, fieldset') ?? input;
+}
+
+const BADGE_GAP = 6; // 입력 상자 윗변과 배지 사이 간격(px)
+
+function placeBadge() {
+  if (!badge || !badgeInput || badge.style.display === 'none') return;
+  const rect = badgeAnchor(badgeInput).getBoundingClientRect();
+  const h = badge.offsetHeight;
+  const w = badge.offsetWidth;
+  // 입력 상자 바로 위, 오른쪽 끝에 맞춤. 위쪽 공간이 없으면 화면 안으로 당긴다
+  badge.style.top = `${Math.max(4, rect.top - h - BADGE_GAP)}px`;
+  badge.style.left = `${Math.max(4, Math.min(rect.right - w, window.innerWidth - w - 4))}px`;
+}
 
 export function updateBadge(input: HTMLElement, count: number) {
   const r = getRoot();
   if (!badge) { badge = document.createElement('div'); badge.className = 'badge'; r.appendChild(badge); }
   if (count === 0) { badge.style.display = 'none'; return; }
-  const rect = input.getBoundingClientRect();
-  badge.style.display = 'block';
-  badge.style.top = `${rect.top - 10}px`;
-  badge.style.left = `${rect.right - 90}px`;
+  badgeInput = input;
   badge.textContent = `⚠ 개인정보 ${count}개`;
+  badge.style.display = 'block';
+  placeBadge();
+
+  // 입력창이 여러 줄로 커지거나, 창 크기·스크롤이 바뀌면 따라간다
+  if (!badgeWatching) {
+    badgeWatching = true;
+    window.addEventListener('resize', placeBadge);
+    window.addEventListener('scroll', placeBadge, true);
+    new ResizeObserver(placeBadge).observe(badgeAnchor(input));
+  }
 }
 
 /** 사용자가 고른 결과를 돌려준다. 취소하면 null */

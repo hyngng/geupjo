@@ -11,6 +11,7 @@ import { watchInput } from './watcher';
 import { installSendHook } from './sendHook';
 import { renderHighlights } from './highlight';
 import { updateBadge } from './ui';
+import { sendToBackground } from './runtime';
 
 export default defineContentScript({
   matches: SUPPORTED_SITES,
@@ -36,7 +37,7 @@ export default defineContentScript({
       const shown = doc.visibleDetections();
       renderHighlights(input, shown);
       updateBadge(input, shown.length);
-      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count: shown.length } satisfies Message).catch(() => {});
+      void sendToBackground({ target: 'background', kind: 'DETECTION_COUNT', count: shown.length });
     };
 
     // 사이트가 입력창을 다시 그리는 경우가 있어 주기적으로 붙어 있는지 확인
