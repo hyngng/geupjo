@@ -54,6 +54,15 @@ export function mask(d: Detection, map: ReplacementMap): string {
     }
     case 'name':
       return map.tokenFor('name', d.text, '이름');
+    case 'address':
+      return map.tokenFor('address', d.text, '주소');
+    case 'school':
+      return map.tokenFor('school', d.text, '학교');
+    case 'company':
+      return map.tokenFor('company', d.text, '회사');
+    case 'birthdate':
+      // 2003년 5월 12일 → ****년 *월 **일 (형식은 남기고 숫자만 가림)
+      return d.text.replace(/\d/g, '*');
     default:
       return map.tokenFor(d.type, d.text, '개인정보'); // TODO: 종류별 마스킹 규칙 추가
   }
@@ -68,23 +77,55 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
+    // L2: 모델은 주소의 도로명·번지부터 잡는다. 앞의 시·구는 원문에 남아 "성남시 수정구 [상세주소]" 가 된다
+    case 'address': return '[상세주소]';
+    case 'school': return schoolLevel(d.text);
+    case 'company': return '[회사]';
+    case 'birthdate': return birthBand(d.text);
     case 'card':
     case 'account':
     case 'passport':
       return null;
     default:
-      return null; // TODO: 주소(구→시→도), 생년월일(연령대), 소속(업종·학교급)
+      return null;
   }
+}
+
+/** 학교급으로 일반화: 가천대학교 → [대학교], 진명여고 → [고등학교] */
+function schoolLevel(name: string): string {
+  if (/유치원|어린이집/.test(name)) return '[유치원]';
+  if (/초등학교|초$/.test(name)) return '[초등학교]';
+  if (/중학교|중$/.test(name)) return '[중학교]';
+  if (/고등학교|고$/.test(name)) return '[고등학교]';
+  if (/대학교|대학|대$|공대$|카이스트|KAIST/i.test(name)) return '[대학교]';
+  return '[학교]';
+}
+
+/** 생년월일 → 연령대. 연도가 없으면(생일 3월 14일, 0915) [생일] */
+function birthBand(text: string): string {
+  const full = /(19|20)\d{2}/.exec(text.replace(/\s/g, ''));
+  let year: number | null = full ? Number(full[0]) : null;
+  if (year === null) {
+    const short = /^(\d{2})(?:년|\.)/.exec(text.trim());
+    if (short) {
+      const yy = Number(short[1]);
+      year = yy <= new Date().getFullYear() % 100 ? 2000 + yy : 1900 + yy;
+    }
+  }
+  return year === null ? '[생일]' : ageBand(year);
+}
+
+function ageBand(year: number): string {
+  const age = new Date().getFullYear() - year;
+  const decade = Math.floor(age / 10) * 10;
+  const part = age % 10 < 4 ? '초반' : age % 10 < 7 ? '중반' : '후반';
+  return `${decade}대 ${part}`;
 }
 
 function ageBandFromRrn(rrn: string): string {
   const yy = Number(rrn.slice(0, 2));
   const g = Number(rrn.replace(/\D/g, '')[6]);
-  const year = ([1, 2, 5, 6].includes(g) ? 1900 : 2000) + yy;
-  const age = new Date().getFullYear() - year;
-  const decade = Math.floor(age / 10) * 10;
-  const part = age % 10 < 4 ? '초반' : age % 10 < 7 ? '중반' : '후반';
-  return `${decade}대 ${part}`;
+  return ageBand(([1, 2, 5, 6].includes(g) ? 1900 : 2000) + yy);
 }
 
 /** 사용자가 고른 선택을 원문에 적용 (뒤쪽부터) */
