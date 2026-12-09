@@ -6,3 +6,6 @@ __pycache__/
 extension/public/models/
 *.onnx
 .env
+model/data/
+model/l2-*
+*.zip
