@@ -44,6 +44,14 @@ export function mask(d: Detection, map: ReplacementMap): string {
       const [id = '', domain = ''] = d.text.split('@');
       return `${id.charAt(0)}***@${domain}`;
     }
+    case 'vehicle':
+      // 12가3456 → 12가****, 서울12가3456 → 서울12가****
+      return d.text.replace(/\d{4}$/, '****');
+    case 'apiKey': {
+      // 설계 문서 5-5: sk-**** (접두사만 남겨 어떤 서비스 키였는지는 알 수 있게)
+      const prefix = /^(sk-ant-|sk-proj-|sk-|gh[pousr]_|github_pat_|AKIA|ASIA|AIza|xox[abprs]-|(?:sk|rk)_(?:live|test)_|eyJ)/.exec(d.text)?.[0] ?? '';
+      return `${prefix}****`;
+    }
     case 'name':
       return map.tokenFor('name', d.text, '이름');
     default:
@@ -58,6 +66,8 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
     case 'email': return '[이메일]';
     case 'name': return map.tokenFor('name', d.text, '이름');
     case 'rrn': return ageBandFromRrn(d.text);
+    case 'vehicle': return '[차량번호]';
+    case 'apiKey': return '[API_KEY]';
     case 'card':
     case 'account':
     case 'passport':
