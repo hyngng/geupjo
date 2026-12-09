@@ -9,3 +9,4 @@ extension/public/models/
 model/data/
 model/l2-*
 *.zip
+model/models/
