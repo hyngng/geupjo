@@ -28,6 +28,7 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
   input.addEventListener('compositionend', () => { composing = false; discardStaleDraft(); schedule(); });
   input.addEventListener('input', (e) => {
     if (composing || (e as InputEvent).isComposing) return;
+    if (doc.pendingWrites > 0) return; // 확장이 쓰는 동안에는 분석을 예약하지 않는다
     discardStaleDraft();
     schedule();
   });
@@ -50,6 +51,7 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
  * NER이 꺼져 있으면 analyze()와 결과가 같다.
  */
 export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
+  if (doc.pendingWrites > 0) return; // 쓰기 도중의 중간 글자를 기준으로 삼지 않는다
   const text = readEditorText(input);
   if (doc.draft && text !== doc.draft.renderedText) doc.draft = null; // 다른 곳에서 글자가 바뀜
 

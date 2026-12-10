@@ -19,6 +19,9 @@ export class DocumentState {
   text = '';
   /** 선택을 바꾸는 동안만 유지. 직접 입력이 오면 버린다. */
   draft: Draft | null = null;
+  /** 아직 끝나지 않은 쓰기 수와 마지막 선택 번호. 중간 상태로 배지가 지워지지 않게 한다. */
+  pendingWrites = 0;
+  writeToken = 0;
   /** 문장 텍스트 → 그 문장에서 찾은 탐지 (문장 기준 위치) */
   cache = new Map<string, Detection[]>();
   /** 현재 전체 텍스트 기준 탐지 결과 */

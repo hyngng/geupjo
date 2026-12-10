@@ -122,6 +122,7 @@ export default defineContentScript({
         for (const d of targets) current.decisions.set(decisionKey(d), choice);
         const plan = renderPlan(current.baseText, current.detections, current.decisions, doc.replacements);
         current.edits = plan.edits;
+        const token = ++doc.writeToken; // 이전에 예약된 쓰기는 더 이상 화면에 반영하지 않는다
 
         const rollback = () => {
           current.decisions = previousDecisions;
@@ -139,12 +140,17 @@ export default defineContentScript({
           return;
         }
         current.renderedText = plan.text;
+        const commit = () => {
+          doc.pendingWrites += 1;
+          return writeEditorText(input, plan.text).finally(() => { doc.pendingWrites -= 1; });
+        };
         void transitionEditorText(
-          input, previousRendered, diffEdits(previousRendered, plan.text), () => writeEditorText(input, plan.text),
+          input, previousRendered, diffEdits(previousRendered, plan.text), commit,
         ).then((ok) => {
+          if (token !== doc.writeToken) return; // 그 뒤에 고른 선택이 이 결과를 대신했다
           if (!ok) fail();
           else analyzeSync(input, doc);
-        }).catch(fail);
+        }).catch(() => { if (token === doc.writeToken) fail(); });
       };
 
     const attach = (input: HTMLElement) => {

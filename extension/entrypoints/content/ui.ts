@@ -42,6 +42,9 @@ function getRoot(): ShadowRoot {
     .corner button:hover,.word-menu button:hover { background:#f0f1f3; }
     .corner .count { min-width:28px; height:28px; padding:0 6px; border-radius:50%; background:#d93025; color:white; font-weight:600; box-shadow:0 3px 12px #0003; }
     .corner.done .count { background:#188038; }
+    /* 일반 버튼 hover 규칙이 카운트를 덮어써 흰 글자가 흰 배경에 묻히지 않게 한다 */
+    .corner button.count:hover { background:#d93025; color:#fff; }
+    .corner.done button.count:hover { background:#188038; color:#fff; }
     .word-menu { position:fixed; z-index:2147483647; display:flex; gap:3px; padding:4px; border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px system-ui,sans-serif; }
     .word-menu button { background:#f7f7f7; }
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
@@ -94,14 +97,23 @@ interface SavedColor {
 }
 const colorState = new WeakMap<HTMLElement, SavedColor>();
 
-/** 같은 편집기에 전환이 동시에 들어가면 색이 투명한 채로 굳을 수 있어 직렬화한다. */
-export async function transitionEditorText(
+/** 새 선택이 들어오면 이전 전환을 즉시 정리한다. 애니메이션이 겹쳐 글자가 투명해지지 않게 한다. */
+const activeTransitions = new WeakMap<HTMLElement, () => void>();
+const transitionTokens = new WeakMap<HTMLElement, number>();
+
+export function transitionEditorText(
   input: HTMLElement,
   originalText: string,
   edits: InlineTransition[],
   commit: () => Promise<boolean>,
 ): Promise<boolean> {
-  return queueEditorWrite(input, () => runTransition(input, originalText, edits, commit));
+  const token = (transitionTokens.get(input) ?? 0) + 1;
+  transitionTokens.set(input, token);
+  activeTransitions.get(input)?.();
+  if (!edits.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return queueEditorWrite(input, commit);
+  }
+  return runTransition(input, originalText, edits, commit, token);
 }
 
 async function runTransition(
@@ -109,9 +121,8 @@ async function runTransition(
   originalText: string,
   edits: InlineTransition[],
   commit: () => Promise<boolean>,
+  token: number,
 ): Promise<boolean> {
-  if (!edits.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return commit();
-
   const rect = input.getBoundingClientRect();
   const computed = getComputedStyle(input);
   const layer = document.createElement('div'); layer.className = 'transition-layer';
@@ -160,24 +171,10 @@ async function runTransition(
     input.style.setProperty('caret-color', 'transparent', 'important');
   }
 
-  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  try {
-    await frame(); await frame();
-    const commitPromise = commit().catch(() => false);
-    requestAnimationFrame(() => {
-      layer.classList.add('go');
-      for (const roll of rolls) {
-        roll.node.style.transitionDelay = `${roll.delay}ms`;
-        for (const child of roll.node.children) (child as HTMLElement).style.transitionDelay = `${roll.delay}ms`;
-        roll.node.style.width = `${roll.width}px`;
-      }
-    });
-    const [committed] = await Promise.all([
-      commitPromise,
-      new Promise<void>((resolve) => window.setTimeout(resolve, 330 + rolls.length * 70)),
-    ]);
-    return committed;
-  } finally {
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
     state.count -= 1;
     if (state.count === 0) {
       if (state.color) input.style.setProperty('color', state.color, state.colorPriority);
@@ -187,7 +184,31 @@ async function runTransition(
       colorState.delete(input);
     }
     layer.remove();
+    if (activeTransitions.get(input) === finish) activeTransitions.delete(input);
+  };
+  activeTransitions.set(input, finish);
+
+  const duration = 300 + rolls.length * 70;
+  const started = performance.now();
+  // 쓰기만 직렬화한다. 애니메이션 끝까지 큐에 잡아 두면 연속 클릭이 몇 초씩 밀린다.
+  const commitPromise = queueEditorWrite(input, commit).catch(() => false);
+  // 탭이 백그라운드면 requestAnimationFrame이 멈춰 색 복원·레이어 제거가 영구히 안 끝난다.
+  // 레이아웃은 위에서 이미 읽었으므로 타이머로 시작해도 화면 전환은 그대로 동작한다.
+  await new Promise<void>((resolve) => setTimeout(resolve, 32));
+  if (token === transitionTokens.get(input)) {
+    layer.classList.add('go');
+    for (const roll of rolls) {
+      roll.node.style.transitionDelay = `${roll.delay}ms`;
+      for (const child of roll.node.children) (child as HTMLElement).style.transitionDelay = `${roll.delay}ms`;
+      roll.node.style.width = `${roll.width}px`;
+    }
   }
+
+  const committed = await commitPromise;
+  const remaining = Math.max(0, duration - (performance.now() - started));
+  await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+  finish();
+  return committed;
 }
 
 function place(input: HTMLElement, badge: HTMLDivElement) {
@@ -198,8 +219,13 @@ function place(input: HTMLElement, badge: HTMLDivElement) {
     return;
   }
   badge.style.display = 'flex';
-  badge.style.top = `${rect.bottom - 36}px`;
-  badge.style.left = `${Math.max(8, Math.min(innerWidth - 36, rect.right - 36))}px`;
+  // 입력창 안쪽이 아니라 아래쪽 모서리 밖에 둔다. 아래에 자리가 없으면 위쪽에 둔다.
+  const size = 28;
+  const left = Math.max(8, Math.min(innerWidth - size - 8, rect.right - size));
+  const below = rect.bottom + 6;
+  const top = below + size + 4 <= innerHeight ? below : Math.max(4, rect.top - size - 6);
+  badge.style.top = `${top}px`;
+  badge.style.left = `${left}px`;
 }
 
 function alternatives(detection: Detection): { choice: Choice; label: string }[] {
