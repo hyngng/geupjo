@@ -1,37 +1,64 @@
-import wxtLogo from '/wxt.svg';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { browser } from 'wxt/browser';
+import type { DetectionCountResponse, Message } from '../../src/shared/messages';
+import { Switch } from '../../src/ui/controls';
+import { useSettings } from '../../src/ui/useSettings';
+import '../../src/ui/style.css';
 
-import reactLogo from '@/assets/react.svg';
+export default function App() {
+  const { settings, error, update } = useSettings();
+  const [count, setCount] = useState<number | null>(null);
 
-import './App.css';
+  // 지금 보고 있는 탭의 감지 건수. 지원 사이트가 아니면 건수가 없다.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+        if (tab?.id === undefined) return;
+        const res = await browser.tabs.sendMessage(
+          tab.id,
+          { target: 'content', kind: 'GET_DETECTION_COUNT' } satisfies Message,
+        ) as DetectionCountResponse;
+        if (alive) setCount(res?.count ?? null);
+      } catch {
+        if (alive) setCount(null);
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
 
-function App() {
-  const [count, setCount] = useState(0);
+  if (!settings) {
+    return <main className="app popup"><p>설정을 불러오는 중입니다…</p>{error && <p className="error">{error}</p>}</main>;
+  }
 
   return (
-    <>
-      <div>
-        <a href="https://wxt.dev" target="_blank">
-          <img src={wxtLogo} className="logo" alt="WXT logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+    <main className="app popup">
+      <header className="header">
+        <h1>개인정보 지킴이</h1>
+        <p>ChatGPT · Gemini · Claude</p>
+      </header>
+
+      <div className={'status' + (settings.enabled ? '' : ' is-off')}>
+        <span className="status-dot" />
+        <span>{settings.enabled ? '보호 켜짐' : '보호 꺼짐'}</span>
+        <small>{count === null ? '' : `감지 ${count}개`}</small>
       </div>
-      <h1>WXT + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
+
+      <div className="popup-actions">
+        <Switch
+          label="보호 켜기"
+          checked={settings.enabled}
+          onChange={(checked) => void update({ enabled: checked })}
+        />
+        <button type="button" className="primary"
+          onClick={() => { void browser.runtime.openOptionsPage(); }}>
+          설정 열기
         </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
       </div>
-      <p className="read-the-docs">
-        Click on the WXT and React logos to learn more
-      </p>
-    </>
+
+      {error && <p className="error">{error}</p>}
+      <p className="footer">입력한 글자는 브라우저 밖으로 나가지 않습니다.</p>
+    </main>
   );
 }
-
-export default App;

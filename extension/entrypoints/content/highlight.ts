@@ -1,6 +1,6 @@
 // 설계 문서 5-6: CSS Custom Highlight API 로 밑줄 표시
 // 사이트 DOM 을 바꾸지 않고 글자 범위에만 스타일을 입힌다.
-// contenteditable 에서만 동작. textarea 는 배지(ui.ts)로 대신한다.
+// contenteditable 에서만 동작. textarea·input 은 배지(ui.ts)로 대신한다.
 
 import type { Detection } from '../../src/shared/types';
 
@@ -35,8 +35,22 @@ function toRange(root: HTMLElement, start: number, end: number): Range | null {
   return null;
 }
 
+export function clearHighlights() {
+  if (!('highlights' in CSS)) return;
+  CSS.highlights.delete(HIGH);
+  CSS.highlights.delete(REVIEW);
+}
+
 export function renderHighlights(input: HTMLElement, detections: Detection[]) {
-  if (!('highlights' in CSS) || !input.isContentEditable) return;
+  if (!('highlights' in CSS)) return;
+
+  // Highlight 는 문서 전체에 하나만 있을 수 있어, 지금 보고 있는 편집기에만 칠한다.
+  const active = document.activeElement;
+  if (!input.isContentEditable || (active !== input && !input.contains(active))) {
+    clearHighlights();
+    return;
+  }
+
   injectStyle();
   const high: Range[] = [];
   const review: Range[] = [];

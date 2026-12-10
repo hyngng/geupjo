@@ -4,7 +4,7 @@
 // - L2(NER)는 백그라운드 → offscreen 으로 요청, 최신 요청만 유효
 
 import { browser } from 'wxt/browser';
-import type { SiteAdapter } from '../../src/adapters/types';
+import { readEditorText } from '../../src/adapters/editor';
 import type { Detection } from '../../src/shared/types';
 import type { Message, NerResponse } from '../../src/shared/messages';
 import { detectSync, filterAndMerge, splitSentences } from '../../src/engine';
@@ -13,7 +13,7 @@ import type { DocumentState } from './state';
 /** MVP(2주차)는 L1만 사용. Step 6에서 NER(offscreen)을 붙이면 true 로 바꾼다 */
 export const NER_ENABLED = false;
 
-export function watchInput(input: HTMLElement, adapter: SiteAdapter, doc: DocumentState) {
+export function watchInput(input: HTMLElement, doc: DocumentState) {
   let composing = false;
   let timer: number | undefined;
 
@@ -32,14 +32,14 @@ export function watchInput(input: HTMLElement, adapter: SiteAdapter, doc: Docume
 
   function schedule() {
     clearTimeout(timer);
-    timer = window.setTimeout(() => void analyze(input, adapter, doc), doc.settings.idleDelayMs);
+    timer = window.setTimeout(() => void analyze(input, doc), doc.settings.idleDelayMs);
   }
 }
 
 /** 전송 경로에서도 재사용: 캐시에 없는 문장만 추가로 검사 */
-export async function analyze(input: HTMLElement, adapter: SiteAdapter, doc: DocumentState, waitL2 = false) {
+export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = false) {
   if (!doc.settings.enabled) return;
-  const text = adapter.readText(input);
+  const text = readEditorText(input);
   doc.text = text;
   const version = ++doc.version;
 

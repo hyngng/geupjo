@@ -28,6 +28,12 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   return next;
 }
 
+/** UI의 "기본값으로 되돌리기"용. 저장소에서 설정을 지우면 getSettings가 기본값을 돌려준다. */
+export async function resetSettings(): Promise<Settings> {
+  await browser.storage.local.remove('settings');
+  return getSettings();
+}
+
 export type UserDictionary = { from: string; to: string }[];
 export type Exceptions = string[];
 

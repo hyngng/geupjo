@@ -42,18 +42,62 @@ function getRoot(): ShadowRoot {
   return root;
 }
 
-let badge: HTMLDivElement | null = null;
+// 입력 요소마다 배지를 따로 둔다. 화면에 입력창이 여러 개여도 각자의 감지 건수를 보여 준다.
+const badges = new Map<HTMLElement, HTMLDivElement>();
+const counts = new Map<HTMLElement, number>();
 
-export function updateBadge(input: HTMLElement, count: number) {
-  const r = getRoot();
-  if (!badge) { badge = document.createElement('div'); badge.className = 'badge'; r.appendChild(badge); }
-  if (count === 0) { badge.style.display = 'none'; return; }
+function place(input: HTMLElement, badge: HTMLDivElement, count: number) {
   const rect = input.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) {
+    badge.style.display = 'none';
+    return;
+  }
   badge.style.display = 'block';
   badge.style.top = `${rect.top - 10}px`;
   badge.style.left = `${rect.right - 90}px`;
   badge.textContent = `⚠ 개인정보 ${count}개`;
 }
+
+export function updateBadge(input: HTMLElement, count: number) {
+  let badge = badges.get(input);
+  if (!badge) {
+    badge = document.createElement('div');
+    badge.className = 'badge';
+    badges.set(input, badge);
+    getRoot().appendChild(badge);
+  }
+  counts.set(input, count);
+  if (count === 0 || !input.isConnected) {
+    badge.style.display = 'none';
+    return;
+  }
+  place(input, badge, count);
+}
+
+export function removeBadge(input: HTMLElement) {
+  badges.get(input)?.remove();
+  badges.delete(input);
+  counts.delete(input);
+}
+
+// 스크롤·화면 크기 변경으로 입력창이 움직이면 배지도 따라간다.
+let placeFrame = 0;
+function placeAll() {
+  placeFrame = 0;
+  for (const [input, badge] of badges) {
+    const count = counts.get(input) ?? 0;
+    if (count === 0 || !input.isConnected) {
+      badge.style.display = 'none';
+      continue;
+    }
+    place(input, badge, count);
+  }
+}
+const schedulePlace = () => {
+  if (placeFrame === 0) placeFrame = requestAnimationFrame(placeAll);
+};
+window.addEventListener('scroll', schedulePlace, true);
+window.addEventListener('resize', schedulePlace);
 
 /** 사용자가 고른 결과를 돌려준다. 취소하면 null */
 export function showConfirm(
