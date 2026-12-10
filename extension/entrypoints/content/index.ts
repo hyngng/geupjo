@@ -12,6 +12,7 @@ import { installSendHook } from './sendHook';
 import { renderHighlights } from './highlight';
 import { updateBadge } from './ui';
 import { sendToBackground } from './runtime';
+import { startRestore } from './restore';
 
 export default defineContentScript({
   matches: SUPPORTED_SITES,
@@ -52,5 +53,7 @@ export default defineContentScript({
     new MutationObserver(attach).observe(document.body, { childList: true, subtree: true });
 
     installSendHook(adapter, doc, () => settings);
+    // AI 답변 속 [이름1] 같은 치환어를 내 화면에서만 원래 단어로 보여 준다
+    startRestore(doc);
   },
 });
