@@ -12,10 +12,16 @@ function injectStyle() {
   if (styleInjected) return;
   styleInjected = true;
   const style = document.createElement('style');
-  // 색만으로 구분하지 않도록 밑줄 모양(실선/점선)도 다르게
+  // 반투명한 빨간 배경과 선명한 하단 표시로 감지 항목을 강조한다.
   style.textContent = `
-    ::highlight(${HIGH}) { text-decoration: underline wavy #d93025; text-decoration-thickness: 2px; }
-    ::highlight(${REVIEW}) { text-decoration: underline dotted #f29900; text-decoration-thickness: 2px; }
+    ::highlight(${HIGH}), ::highlight(${REVIEW}) {
+      background-color: rgba(217, 48, 37, .5);
+      text-decoration-line: underline;
+      text-decoration-style: solid;
+      text-decoration-color: #d93025;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 2px;
+    }
   `;
   document.head.appendChild(style);
 }

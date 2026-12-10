@@ -4,10 +4,9 @@
 // - 캐시 조회 → 탐지 0건이면 통과, 있으면 확인 팝업
 // - fail-open: 오류가 나면 전송을 막지 않는다
 
-import { browser } from 'wxt/browser';
-import type { Message } from '../../src/shared/messages';
 import type { Settings } from '../../src/shared/types';
-import { applyChoices } from '../../src/engine/transform';
+import { isDomainAllowlisted } from '../../src/shared/domain';
+import { decisionKey, renderPlan, type DecisionMap } from '../../src/engine/transform';
 import { judge } from '../../src/engine';
 import {
   SEND_CANDIDATE,
@@ -15,15 +14,16 @@ import {
   findSendControl,
   isVisible,
   nearestTextEntry,
+  queueEditorWrite,
   readEditorText,
   triggerSend,
   writeEditorText,
 } from '../../src/adapters/editor';
 import type { DocumentState } from './state';
-import { analyze } from './watcher';
+import { analyze, analyzeSync } from './watcher';
 import { showConfirm, showNotice } from './ui';
 
-const L2_TIMEOUT_MS = 400; // 설계 문서 9장 타임아웃 정책
+const L2_TIMEOUT_MS = 250; // 전송 지연 목표 300ms 내에서 모델 응답을 기다리는 상한
 
 export function installSendHook(
   getState: (input: HTMLElement) => DocumentState | null,
@@ -44,7 +44,7 @@ export function installSendHook(
 
   const handle = async (input: HTMLElement, event: Event, resume: () => void) => {
     const settings = getSettings();
-    if (!settings.enabled || settings.domainAllowlist.includes(location.hostname)) return;
+    if (!settings.enabled || isDomainAllowlisted(location.hostname, settings.domainAllowlist)) return;
 
     const doc = getState(input);
     if (!doc || !isVisible(input)) return;
@@ -67,33 +67,36 @@ export function installSendHook(
         if (!choices) {
           shouldResume = false; // 취소: 전송하지 않음
         } else {
-          const next = applyChoices(doc.text, choices, doc.replacements);
-          if (next !== doc.text) {
-            const ok = await writeEditorText(input, next);
+          // 대화창을 보는 동안 글자가 바뀌었을 수 있으면 지금 텍스트를 다시 기준으로 삼는다.
+          if (readEditorText(input) !== doc.text) analyzeSync(input, doc);
+          const decisions: DecisionMap = new Map(
+            choices.map(({ detection, choice }) => [decisionKey(detection), choice]),
+          );
+          const plan = renderPlan(doc.text, doc.detections, decisions, doc.replacements);
+          if (plan.text !== doc.text) {
+            doc.draft = null; // 전송 시점의 결과가 새 기준이 된다
+            const ok = await queueEditorWrite(input, () => writeEditorText(input, plan.text));
             if (!ok) {
               // 바꾼 글자가 입력창에 제대로 안 들어감 → 원문이 나갈 수 있으므로 전송하지 않는다
               showNotice('입력창을 바꾸지 못했어요. 직접 수정한 뒤 다시 보내 주세요.');
               shouldResume = false;
             } else {
-              // 치환 후 재검사 (PRD 7.2): 남은 개인정보가 있으면 다시 확인받는다
+              // 치환 후 재검사: 그대로 두기로 한 항목 말고 남은 게 있으면 다시 확인받는다
               await analyze(input, doc);
-              const left = doc.detections
-                .filter((d) => judge(d, settings.alertLevel, doc.isBlocklisted()) === 'popup')
-                .filter((d) => !choices.some((c) => c.choice === 'keep' && c.detection.text === d.text));
+              const kept = new Map<string, number>();
+              for (const c of choices) {
+                if (c.choice === 'keep') kept.set(c.detection.text, (kept.get(c.detection.text) ?? 0) + 1);
+              }
+              const left = doc.detections.filter((d) => {
+                if (judge(d, settings.alertLevel, doc.isBlocklisted()) !== 'popup') return false;
+                const remaining = kept.get(d.text) ?? 0;
+                if (remaining > 0) { kept.set(d.text, remaining - 1); return false; }
+                return true;
+              });
               if (left.length > 0) {
-                showNotice(`아직 개인정보 ${left.length}개가 남아 있어요. 확인 후 다시 보내 주세요.`);
+                showNotice(`아직 민감 정보 ${left.length}개가 남아 있어요. 확인 후 다시 보내 주세요.`);
                 shouldResume = false;
               }
-            }
-          }
-
-          if (shouldResume) {
-            for (const c of choices) {
-              if (c.choice === 'keep') continue;
-              browser.runtime.sendMessage({
-                target: 'background', kind: 'LOG_PROTECTION',
-                domain: location.hostname, type: c.detection.type, action: c.choice,
-              } satisfies Message).catch(() => {});
             }
           }
         }

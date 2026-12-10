@@ -17,6 +17,8 @@ const L1_TYPES = ALL_PII_TYPES.filter((t) =>
   ['rrn', 'card', 'account', 'phone', 'email', 'passport', 'vehicle', 'apiKey'].includes(t),
 );
 const L2_TYPES = ALL_PII_TYPES.filter((t) => !L1_TYPES.includes(t));
+const RULE_L2_TYPES: PiiType[] = ['name', 'address', 'invoice', 'birthdate'];
+const NER_L2_TYPES: PiiType[] = ['company', 'school'];
 
 const ALERT_OPTIONS: { value: Settings['alertLevel']; label: string }[] = [
   { value: 'low', label: '낮음 — 확실한 것만 알림' },
@@ -130,9 +132,15 @@ export default function OptionsApp() {
           ))}
         </div>
         <div className="grid" style={{ marginTop: 12 }}>
-          {L2_TYPES.map((type) => (
+          {L2_TYPES.map((type) => RULE_L2_TYPES.includes(type) ? (
+            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
+              onChange={(checked) => setType(type, checked)} note="규칙 기반 정밀 검사" />
+          ) : NER_L2_TYPES.includes(type) ? (
             <Switch key={type} label={LABEL[type]} checked={false} disabled
-              onChange={() => {}} note="정밀 검사(NER)가 꺼져 있어 사용할 수 없습니다." />
+              onChange={() => {}} note="NER 모델을 사용할 수 있을 때 제공됩니다." />
+          ) : (
+            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
+              onChange={(checked) => setType(type, checked)} />
           ))}
         </div>
       </Section>
@@ -168,7 +176,7 @@ export default function OptionsApp() {
 
       <Section title="정보">
         <p className="note">지원 사이트: {SUPPORTED_SITES.map((pattern) => new URL(pattern).hostname).join(', ')}</p>
-        <p className="note">권한: 저장소(`storage`), 모델 실행(`offscreen`), 위 사이트 3곳. 서버나 원격 모델은 없습니다.</p>
+        <p className="note">권한: 설정 저장(`storage`), 모델 실행 준비(`offscreen`), 위 사이트 3곳. offscreen 모델은 아직 포함되지 않았으며 서버나 원격 모델은 없습니다.</p>
       </Section>
 
       {error && <p className="error">{error}</p>}
@@ -181,7 +189,7 @@ export default function OptionsApp() {
       </div>
 
       <p className="footer">
-        실제 개인정보는 설정에 저장하지 않습니다. 입력 중 임시로 만든 탐지 결과는 탭을 닫으면 사라집니다.
+        실제 민감 정보는 설정에 저장하지 않습니다. 입력 중 임시로 만든 탐지 결과는 탭을 닫으면 사라집니다.
       </p>
     </main>
   );

@@ -19,3 +19,7 @@ export function normalizeDomain(raw: string): string | null {
   if (value.includes('/') || value.includes(':')) return null;
   return HOSTNAME.test(value) ? value : null;
 }
+
+export function isDomainAllowlisted(hostname: string, allowlist: string[]): boolean {
+  return allowlist.includes(hostname.toLowerCase());
+}

@@ -33,3 +33,13 @@ export const SCORE = {
 
 /** 공통 부정 문맥: 주문번호, 금액 등 */
 export const NEGATIVE_WORDS = ['주문번호', '주문 번호', '송장', '운송장', '원', '금액', '결제금액', '모델명', '제품번호'];
+
+/** 전각 ASCII·숫자와 전각 공백을 같은 길이의 ASCII 문자로 바꿔 탐지한다. */
+export function normalizeDetectionText(text: string): string {
+  return Array.from(text, (char) => {
+    const code = char.codePointAt(0)!;
+    if (code === 0x3000) return ' ';
+    if (code >= 0xff01 && code <= 0xff5e) return String.fromCharCode(code - 0xfee0);
+    return char;
+  }).join('');
+}

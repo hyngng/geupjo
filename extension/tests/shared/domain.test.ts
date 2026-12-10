@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeDomain } from '../../src/shared/domain';
+import { isDomainAllowlisted, normalizeDomain } from '../../src/shared/domain';
 
 // 모두 가짜 도메인이다.
 describe('normalizeDomain', () => {
@@ -18,5 +18,13 @@ describe('normalizeDomain', () => {
     expect(normalizeDomain('.example.com')).toBeNull();
     expect(normalizeDomain('')).toBeNull();
     expect(normalizeDomain('https://')).toBeNull();
+  });
+});
+
+describe('isDomainAllowlisted', () => {
+  it('호스트 이름을 대소문자 구분 없이 정확히 비교한다', () => {
+    expect(isDomainAllowlisted('CHATGPT.COM', ['chatgpt.com'])).toBe(true);
+    expect(isDomainAllowlisted('sub.chatgpt.com', ['chatgpt.com'])).toBe(false);
+    expect(isDomainAllowlisted('chatgpt.com', [])).toBe(false);
   });
 });

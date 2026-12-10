@@ -14,7 +14,6 @@ export const DEFAULT_SETTINGS: Settings = {
   domainBlocklist: [],
   strictMode: false,      // 보류 사항: 기본값 미결
   idleDelayMs: 400,       // 보류 사항: 측정 후 확정
-  logConsent: false,      // 감지 이력은 동의 시에만
 };
 
 export async function getSettings(): Promise<Settings> {

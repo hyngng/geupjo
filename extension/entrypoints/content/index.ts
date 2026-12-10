@@ -3,15 +3,16 @@
 import { browser } from 'wxt/browser';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { findAdapter } from '../../src/adapters';
-import { collectTextEntries, nearestTextEntry } from '../../src/adapters/editor';
+import { collectTextEntries, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
 import { getExceptions, getSettings } from '../../src/shared/storage';
 import type { DetectionCountResponse, Message } from '../../src/shared/messages';
-import type { Settings } from '../../src/shared/types';
+import type { Detection, Settings } from '../../src/shared/types';
 import { DocumentState } from './state';
-import { analyze, watchInput } from './watcher';
+import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
 import { clearHighlights, renderHighlights } from './highlight';
-import { removeBadge, updateBadge } from './ui';
+import { removeBadge, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
+import { decisionKey, diffEdits, mapRange, renderPlan, type Choice } from '../../src/engine/transform';
 
 export default defineContentScript({
   matches: SUPPORTED_SITES,
@@ -57,29 +58,100 @@ export default defineContentScript({
           for (const [input, doc] of states) {
             doc.settings = next;
             doc.cache.clear(); // 종류·강도가 바뀌면 문장별 캐시를 다시 만든다
-            if (!next.enabled) {
-              doc.detections = [];
-              updateBadge(input, 0);
-            }
+            doc.draft = null;  // 예전 선택은 새 설정에 맞지 않으므로 버린다
           }
-          if (!next.enabled) clearHighlights();
-          else for (const [input, doc] of states) void analyze(input, doc);
+          if (!next.enabled) {
+            for (const doc of states.values()) doc.detections = [];
+            clearHighlights();
+          } else {
+            for (const [input, doc] of states) void analyze(input, doc);
+          }
+          for (const [input, doc] of states) refreshUI(input, doc);
           reportCount();
         })
         .catch(() => {});
     });
 
+    /** 배지에 보여 줄 상태. 선택 중에는 기준 텍스트의 항목을, 그 외에는 현재 텍스트의 항목을 쓴다. */
+    const viewFor = (doc: DocumentState): BadgeView => {
+      const draft = doc.draft;
+      const items = doc.visibleDetections();
+      if (draft) {
+        const choices = draft.detections.map((d) => draft.decisions.get(decisionKey(d)) ?? 'keep');
+        const first = choices[0];
+        return {
+          items: draft.detections,
+          count: items.length, // 화면에 남은 민감 정보 수. 원문으로 되돌리면 다시 1이 된다
+          hasChanges: true,
+          choice: first && choices.every((c) => c === first) ? first : 'mixed',
+          toRendered: (start: number, end: number) => mapRange(start, end, draft.edits),
+        };
+      }
+      return { items, count: items.length, hasChanges: false, choice: 'keep' };
+    };
+
+    const refreshUI = (input: HTMLElement, doc: DocumentState) => {
+      const view = viewFor(doc);
+      renderHighlights(input, doc.visibleDetections());
+      updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
+      reportCount();
+    };
+
+    /** 선택을 바꾸면 항상 기준 텍스트에서 다시 렌더한다. 되돌리기 저널은 없다. */
+    const makeChoiceHandler = (input: HTMLElement, doc: DocumentState) =>
+      (selected: Detection[], choice: Choice) => {
+        let draft = doc.draft;
+        if (!draft) {
+          // 사용자가 고친 뒤 분석을 기다리는 중이라면 지금 텍스트를 다시 분석해 기준을 맞춘다.
+          if (readEditorText(input) !== doc.text) analyzeSync(input, doc);
+          draft = {
+            baseText: doc.text,
+            detections: [...doc.detections],
+            decisions: new Map<string, Choice>(),
+            renderedText: doc.text,
+            edits: [],
+          };
+          doc.draft = draft;
+        }
+        const current = draft;
+        const previousDecisions = new Map(current.decisions);
+        const previousEdits = current.edits;
+        const previousRendered = current.renderedText;
+
+        const targets = selected.length ? selected : current.detections;
+        for (const d of targets) current.decisions.set(decisionKey(d), choice);
+        const plan = renderPlan(current.baseText, current.detections, current.decisions, doc.replacements);
+        current.edits = plan.edits;
+
+        const rollback = () => {
+          current.decisions = previousDecisions;
+          current.edits = previousEdits;
+          current.renderedText = previousRendered;
+        };
+        const fail = () => {
+          if (doc.draft === current) rollback();
+          showNotice('입력창을 바꾸지 못했어요. 직접 수정한 뒤 다시 보내 주세요.');
+          analyzeSync(input, doc); // 실패한 상태가 배지에 남지 않게 다시 읽는다
+        };
+
+        if (plan.text === current.renderedText) {
+          refreshUI(input, doc);
+          return;
+        }
+        current.renderedText = plan.text;
+        void transitionEditorText(
+          input, previousRendered, diffEdits(previousRendered, plan.text), () => writeEditorText(input, plan.text),
+        ).then((ok) => {
+          if (!ok) fail();
+          else analyzeSync(input, doc);
+        }).catch(fail);
+      };
+
     const attach = (input: HTMLElement) => {
       if (states.has(input)) return;
       input.dataset.pgAttached = '1';
       const doc = new DocumentState(settings, exceptions);
-      // 결과가 바뀔 때마다 밑줄·배지 갱신, 감지 건수 보고
-      doc.onChange = (changed) => {
-        const shown = doc.visibleDetections();
-        renderHighlights(changed, shown);
-        updateBadge(changed, shown.length);
-        reportCount();
-      };
+      doc.onChange = (changed) => refreshUI(changed, doc);
       states.set(input, doc);
       watchInput(input, doc);
     };
@@ -111,9 +183,7 @@ export default defineContentScript({
       attach(input);
       const doc = states.get(input);
       if (!doc) return;
-      const shown = doc.visibleDetections();
-      renderHighlights(input, shown);
-      updateBadge(input, shown.length);
+      refreshUI(input, doc);
     }, true);
 
     document.addEventListener('focusout', () => {

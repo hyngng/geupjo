@@ -42,7 +42,6 @@ export interface Settings {
   domainBlocklist: string[];
   strictMode: boolean;
   idleDelayMs: number;
-  logConsent: boolean;
 }
 
 export const ALL_PII_TYPES: PiiType[] = [

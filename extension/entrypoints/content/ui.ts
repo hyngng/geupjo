@@ -1,11 +1,12 @@
-// 설계 문서 5-6 UI 레이어 (최소 구현)
-// - 입력창 모서리 배지: "개인정보 N개"
+// 설계 문서 5-6 UI 레이어
+// - 입력창 모서리 배지: 감지된 민감 정보 건수
 // - 전송 확인 팝업: 항목별 [마스킹 / 일반화 / 그대로]
 // Shadow DOM(closed) 안에 그려 사이트 CSS·스크립트와 분리한다.
-// TODO(UI 담당): React + Tailwind 로 교체 (WXT createShadowRootUi 사용), 키보드 조작·접근성 보강
+// 메뉴의 열림 상태는 이 모듈만 소유한다. 배지 클릭이 '바깥 클릭'으로 오판되지 않게 한다.
 
 import type { Detection } from '../../src/shared/types';
-import type { Choice } from '../../src/engine/transform';
+import { generalize, mask, ReplacementMap, type Choice, type InlineTransition } from '../../src/engine/transform';
+import { queueEditorWrite } from '../../src/adapters/editor';
 
 const LABEL: Record<string, string> = {
   rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
@@ -24,8 +25,34 @@ function getRoot(): ShadowRoot {
   root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `
-    .badge { position: fixed; z-index: 2147483646; font: 12px sans-serif; background: #d93025; color: #fff;
-             border-radius: 10px; padding: 2px 8px; pointer-events: none; }
+    .corner { position: fixed; z-index: 2147483646; display:flex; align-items:center; width:28px; height:28px; font: 13px/1.2 system-ui,sans-serif;
+              padding:0; border:0; border-radius:999px; background:transparent; color:#202124; }
+    .corner-menu { position:absolute; right:32px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
+                   box-sizing:border-box; height:36px; max-width:0; padding:0; overflow:hidden; white-space:nowrap;
+                   border:0 solid transparent; border-radius:999px; background:#fff; box-shadow:0 3px 12px #0002;
+                   opacity:0; transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,padding .28s,border-width .28s; }
+    .corner.open .corner-menu { max-width:260px; padding:3px; border-width:1px; opacity:1; }
+    .choice-track { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:2px; padding:0; }
+    .choice-pill { position:absolute; z-index:0; top:0; left:0; height:28px; border-radius:999px; background:#e8eaed;
+                   transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),opacity .2s; pointer-events:none; }
+    .corner-menu .choice { position:relative; z-index:1; flex:0 0 auto; background:transparent; }
+    .corner-menu .choice:hover { background:transparent; }
+    .corner-menu .choice[aria-pressed="true"] { font-weight:600; }
+    .corner button,.word-menu button { border:0; border-radius:999px; background:transparent; color:inherit; padding:6px 9px; font:inherit; white-space:nowrap; cursor:pointer; }
+    .corner button:hover,.word-menu button:hover { background:#f0f1f3; }
+    .corner .count { min-width:28px; height:28px; padding:0 6px; border-radius:50%; background:#d93025; color:white; font-weight:600; box-shadow:0 3px 12px #0003; }
+    .corner.done .count { background:#188038; }
+    .word-menu { position:fixed; z-index:2147483647; display:flex; gap:3px; padding:4px; border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px system-ui,sans-serif; }
+    .word-menu button { background:#f7f7f7; }
+    .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
+    .transition-copy { position:absolute; inset:0; overflow:hidden; }
+    .roll { position:relative; display:inline-block; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
+    .roll span { position:absolute; left:0; display:block; width:max-content; white-space:pre; transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s; }
+    .roll .before { top:0; }
+    .roll .after { top:100%; opacity:0; }
+    .transition-layer.go .roll .before { transform:translateY(-110%); opacity:0; }
+    .transition-layer.go .roll .after { transform:translateY(-100%); opacity:1; }
+    @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } }
     .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
                display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
     .dialog { background: #fff; color: #111; border-radius: 12px; padding: 20px; width: 420px; max-height: 80vh; overflow: auto; }
@@ -42,56 +69,372 @@ function getRoot(): ShadowRoot {
   return root;
 }
 
+/** 배지에 표시할 상태. 문서 상태에서 계산해서 넘긴다. */
+export interface BadgeView {
+  items: Detection[];        // 선택 가능한 항목 (위치는 기준 텍스트 또는 현재 텍스트)
+  count: number;             // 원문으로 남은 항목 수. 0이면 ✓
+  hasChanges: boolean;       // 확장이 글자를 바꾼 적이 있는가
+  choice: Choice | 'mixed';
+  toRendered?: (start: number, end: number) => { start: number; end: number };
+}
+
 // 입력 요소마다 배지를 따로 둔다. 화면에 입력창이 여러 개여도 각자의 감지 건수를 보여 준다.
 const badges = new Map<HTMLElement, HTMLDivElement>();
-const counts = new Map<HTMLElement, number>();
+const counts = new Map<HTMLElement, Detection[]>();
+const choiceHandlers = new Map<HTMLElement, (detections: Detection[], choice: Choice) => void>();
+const views = new Map<HTMLElement, BadgeView>();
+const mappers = new Map<HTMLElement, (start: number, end: number) => { start: number; end: number }>();
+const editorListeners = new Map<HTMLElement, EventListener>();
+const editorKeyListeners = new Map<HTMLElement, EventListener>();
+let openWordMenu: HTMLDivElement | null = null;
+let closeTimer: number | undefined;
 
-function place(input: HTMLElement, badge: HTMLDivElement, count: number) {
+interface SavedColor {
+  color: string; colorPriority: string; caret: string; caretPriority: string; count: number;
+}
+const colorState = new WeakMap<HTMLElement, SavedColor>();
+
+/** 같은 편집기에 전환이 동시에 들어가면 색이 투명한 채로 굳을 수 있어 직렬화한다. */
+export async function transitionEditorText(
+  input: HTMLElement,
+  originalText: string,
+  edits: InlineTransition[],
+  commit: () => Promise<boolean>,
+): Promise<boolean> {
+  return queueEditorWrite(input, () => runTransition(input, originalText, edits, commit));
+}
+
+async function runTransition(
+  input: HTMLElement,
+  originalText: string,
+  edits: InlineTransition[],
+  commit: () => Promise<boolean>,
+): Promise<boolean> {
+  if (!edits.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return commit();
+
   const rect = input.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) {
+  const computed = getComputedStyle(input);
+  const layer = document.createElement('div'); layer.className = 'transition-layer';
+  Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  const copy = document.createElement('div'); copy.className = 'transition-copy';
+  Object.assign(copy.style, {
+    boxSizing: computed.boxSizing, padding: computed.padding, border: computed.border,
+    font: computed.font, letterSpacing: computed.letterSpacing, lineHeight: computed.lineHeight,
+    color: computed.color, textAlign: computed.textAlign, textIndent: computed.textIndent,
+    whiteSpace: input instanceof HTMLInputElement ? 'pre' : 'pre-wrap', overflowWrap: 'break-word',
+    wordBreak: computed.wordBreak, direction: computed.direction, tabSize: computed.tabSize,
+    transform: `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`,
+  });
+  layer.appendChild(copy); getRoot().appendChild(layer);
+
+  const ordered = [...edits].sort((a, b) => a.start - b.start);
+  let cursor = 0;
+  const rolls: { node: HTMLSpanElement; width: number; delay: number }[] = [];
+  ordered.forEach((edit, index) => {
+    if (edit.start < cursor || edit.end > originalText.length) return;
+    copy.append(document.createTextNode(originalText.slice(cursor, edit.start)));
+    const roll = document.createElement('span'); roll.className = 'roll';
+    const before = document.createElement('span'); before.className = 'before'; before.textContent = originalText.slice(edit.start, edit.end);
+    const after = document.createElement('span'); after.className = 'after'; after.textContent = edit.replacement;
+    roll.append(before, after); copy.append(roll);
+    roll.style.height = `${parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.4}px`;
+    roll.style.width = `${before.getBoundingClientRect().width}px`;
+    rolls.push({ node: roll, width: after.getBoundingClientRect().width, delay: index * 70 });
+    cursor = edit.end;
+  });
+  copy.append(document.createTextNode(originalText.slice(cursor)));
+
+  let saved = colorState.get(input);
+  if (!saved) {
+    saved = {
+      color: input.style.getPropertyValue('color'), colorPriority: input.style.getPropertyPriority('color'),
+      caret: input.style.getPropertyValue('caret-color'), caretPriority: input.style.getPropertyPriority('caret-color'),
+      count: 0,
+    };
+    colorState.set(input, saved);
+  }
+  const state = saved;
+  state.count += 1;
+  if (state.count === 1) {
+    input.style.setProperty('color', 'transparent', 'important');
+    input.style.setProperty('caret-color', 'transparent', 'important');
+  }
+
+  const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  try {
+    await frame(); await frame();
+    const commitPromise = commit().catch(() => false);
+    requestAnimationFrame(() => {
+      layer.classList.add('go');
+      for (const roll of rolls) {
+        roll.node.style.transitionDelay = `${roll.delay}ms`;
+        for (const child of roll.node.children) (child as HTMLElement).style.transitionDelay = `${roll.delay}ms`;
+        roll.node.style.width = `${roll.width}px`;
+      }
+    });
+    const [committed] = await Promise.all([
+      commitPromise,
+      new Promise<void>((resolve) => window.setTimeout(resolve, 330 + rolls.length * 70)),
+    ]);
+    return committed;
+  } finally {
+    state.count -= 1;
+    if (state.count === 0) {
+      if (state.color) input.style.setProperty('color', state.color, state.colorPriority);
+      else input.style.removeProperty('color');
+      if (state.caret) input.style.setProperty('caret-color', state.caret, state.caretPriority);
+      else input.style.removeProperty('caret-color');
+      colorState.delete(input);
+    }
+    layer.remove();
+  }
+}
+
+function place(input: HTMLElement, badge: HTMLDivElement) {
+  const rect = input.getBoundingClientRect();
+  const view = views.get(input);
+  if (!input.isConnected || (rect.width === 0 && rect.height === 0) || (view && view.count === 0 && !view.hasChanges)) {
     badge.style.display = 'none';
     return;
   }
-  badge.style.display = 'block';
-  badge.style.top = `${rect.top - 10}px`;
-  badge.style.left = `${rect.right - 90}px`;
-  badge.textContent = `⚠ 개인정보 ${count}개`;
+  badge.style.display = 'flex';
+  badge.style.top = `${rect.bottom - 36}px`;
+  badge.style.left = `${Math.max(8, Math.min(innerWidth - 36, rect.right - 36))}px`;
 }
 
-export function updateBadge(input: HTMLElement, count: number) {
+function alternatives(detection: Detection): { choice: Choice; label: string }[] {
+  const map = new ReplacementMap();
+  const maskText = mask(detection, map);
+  const generalText = generalize(detection, map);
+  return [
+    { choice: 'keep', label: detection.text },
+    { choice: 'mask', label: maskText },
+    ...(generalText && generalText !== maskText ? [{ choice: 'generalize' as const, label: generalText }] : []),
+  ];
+}
+
+function closeWordMenu() { openWordMenu?.remove(); openWordMenu = null; }
+
+function setBadgeChoice(input: HTMLElement, choice: Choice | 'mixed') {
+  const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
+  const pill = menu?.querySelector<HTMLElement>('.choice-pill');
+  const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('.choice') ?? [])];
+  const selected = buttons.find((button) => button.dataset.choice === choice);
+  buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === selected)));
+  if (pill) {
+    if (selected) {
+      pill.style.opacity = '1';
+      pill.style.width = `${selected.offsetWidth}px`;
+      pill.style.transform = `translateX(${selected.offsetLeft}px)`;
+    } else {
+      pill.style.opacity = '0';
+    }
+  }
+}
+
+function setOpen(input: HTMLElement, open: boolean) {
+  const badge = badges.get(input);
+  if (!badge) return;
+  badge.classList.toggle('open', open);
+  if (open) requestAnimationFrame(() => place(input, badge));
+}
+
+function closeAllBadges() {
+  for (const input of badges.keys()) setOpen(input, false);
+}
+
+function openForDetection(input: HTMLElement, detection: Detection, focusFirst = false) {
+  closeWordMenu();
+  closeAllBadges();
+  const menu = document.createElement('div'); menu.className = 'word-menu';
+  menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', '민감 정보 대안');
+  alternatives(detection).filter((item) => item.choice !== 'keep').forEach(({ choice, label }) => {
+    const button = document.createElement('button'); button.textContent = label;
+    button.addEventListener('click', (event) => {
+      event.stopPropagation(); choiceHandlers.get(input)?.([detection], choice); closeWordMenu();
+    }); menu.appendChild(button);
+  });
+  getRoot().appendChild(menu);
+  const rect = getDetectionRect(input, detection);
+  menu.style.left = `${Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, rect.left))}px`;
+  menu.style.top = `${Math.min(innerHeight - 48, rect.bottom + 6)}px`;
+  openWordMenu = menu;
+  if (focusFirst) menu.querySelector<HTMLButtonElement>('button')?.focus();
+}
+
+function getEditorOffset(input: HTMLElement): number {
+  if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+    try { return input.selectionStart ?? -1; } catch { return -1; }
+  }
+  const selection = document.getSelection();
+  if (!selection?.rangeCount || !input.contains(selection.anchorNode)) return -1;
+  const range = document.createRange();
+  range.selectNodeContents(input);
+  range.setEnd(selection.anchorNode!, selection.anchorOffset);
+  return range.toString().length;
+}
+
+function getDetectionRect(input: HTMLElement, detection: Detection): DOMRect {
+  const map = mappers.get(input) ?? ((start: number, end: number) => ({ start, end }));
+  const { start: detectionStart, end: detectionEnd } = map(detection.start, detection.end);
+  if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+    const inputRect = input.getBoundingClientRect();
+    const style = getComputedStyle(input);
+    const mirror = document.createElement('div');
+    Object.assign(mirror.style, {
+      position: 'fixed', visibility: 'hidden', left: `${inputRect.left - input.scrollLeft}px`, top: `${inputRect.top - input.scrollTop}px`,
+      width: `${inputRect.width}px`, height: 'auto', boxSizing: style.boxSizing, padding: style.padding,
+      border: style.border, font: style.font, letterSpacing: style.letterSpacing, lineHeight: style.lineHeight,
+      whiteSpace: input instanceof HTMLTextAreaElement ? 'pre-wrap' : 'pre', overflowWrap: 'break-word',
+      wordBreak: style.wordBreak, overflow: 'hidden',
+    });
+    const value = input.value;
+    const start = Math.max(0, Math.min(detectionStart, value.length));
+    const end = Math.max(start, Math.min(detectionEnd, value.length));
+    mirror.textContent = value.slice(0, start);
+    const marker = document.createElement('span'); marker.textContent = value.slice(start, end) || '\u200b';
+    mirror.appendChild(marker); mirror.append(value.slice(end) || '\u200b');
+    document.documentElement.appendChild(mirror);
+    const rect = marker.getBoundingClientRect(); mirror.remove();
+    if (rect.width || rect.height) return rect;
+    return inputRect;
+  }
+  const walker = document.createTreeWalker(input, NodeFilter.SHOW_TEXT); let pos = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const len = node.textContent?.length ?? 0;
+    if (detectionStart < pos + len && detectionEnd <= pos + len) {
+      const range = document.createRange(); range.setStart(node, detectionStart - pos); range.setEnd(node, detectionEnd - pos);
+      return range.getBoundingClientRect();
+    }
+    pos += len;
+  }
+  return input.getBoundingClientRect();
+}
+
+export function updateBadge(
+  input: HTMLElement,
+  items: Detection[],
+  onChoice: (detections: Detection[], choice: Choice) => void,
+  view: BadgeView,
+) {
   let badge = badges.get(input);
   if (!badge) {
-    badge = document.createElement('div');
-    badge.className = 'badge';
+    badge = document.createElement('div'); badge.className = 'corner';
+    const menu = document.createElement('div'); menu.className = 'corner-menu';
+    const track = document.createElement('div'); track.className = 'choice-track';
+    const pill = document.createElement('span'); pill.className = 'choice-pill'; pill.setAttribute('aria-hidden', 'true');
+    track.appendChild(pill);
+    (['keep', 'mask', 'generalize'] as Choice[]).forEach((choice) => {
+      const button = document.createElement('button'); button.className = 'choice'; button.dataset.choice = choice;
+      button.setAttribute('aria-pressed', 'false');
+      button.textContent = choice === 'keep' ? '원문' : choice === 'mask' ? '마스킹' : '일반화';
+      button.addEventListener('click', (event) => {
+        event.stopPropagation(); choiceHandlers.get(input)?.(counts.get(input) ?? [], choice);
+      }); track.appendChild(button);
+    });
+    menu.appendChild(track);
+    const countButton = document.createElement('button'); countButton.className = 'count'; countButton.setAttribute('aria-label', '민감 정보 전체 처리');
+    badge.append(menu, countButton);
+    const menuEl = menu;
+    badge.addEventListener('mouseenter', () => { clearTimeout(closeTimer); setOpen(input, true); });
+    menuEl.addEventListener('mouseenter', () => { clearTimeout(closeTimer); setOpen(input, true); });
+    const closeLater = () => {
+      closeTimer = window.setTimeout(() => {
+        if (badge?.matches(':hover') || menuEl.matches(':hover')) return;
+        setOpen(input, false);
+      }, 250);
+    };
+    badge.addEventListener('mouseleave', closeLater);
+    badge.addEventListener('focusin', () => { clearTimeout(closeTimer); setOpen(input, true); });
+    badge.addEventListener('focusout', (event) => {
+      if (event.relatedTarget instanceof Node && badge?.contains(event.relatedTarget)) return;
+      closeLater();
+    });
+    countButton.addEventListener('click', () => {
+      const open = !badge?.classList.contains('open');
+      clearTimeout(closeTimer);
+      setOpen(input, open);
+    });
     badges.set(input, badge);
     getRoot().appendChild(badge);
   }
-  counts.set(input, count);
-  if (count === 0 || !input.isConnected) {
-    badge.style.display = 'none';
-    return;
-  }
-  place(input, badge, count);
+  counts.set(input, items); choiceHandlers.set(input, onChoice); views.set(input, view);
+  mappers.set(input, view.toRendered ?? ((start: number, end: number) => ({ start, end })));
+  setBadgeChoice(input, view.choice);
+
+  badge.classList.toggle('done', view.count === 0);
+  const counter = badge.querySelector<HTMLButtonElement>('.count');
+  if (counter) counter.textContent = view.count ? String(view.count) : '✓';
+  place(input, badge);
+
+  const oldListener = editorListeners.get(input);
+  if (oldListener) input.removeEventListener('click', oldListener);
+  const onEditorClick: EventListener = () => {
+    const list = counts.get(input) ?? [];
+    const map = mappers.get(input)!;
+    const offset = getEditorOffset(input);
+    const hit = list.find((d) => {
+      const r = map(d.start, d.end);
+      return offset >= r.start && offset <= r.end;
+    });
+    if (hit) openForDetection(input, hit); else closeWordMenu();
+  };
+  editorListeners.set(input, onEditorClick);
+  input.addEventListener('click', onEditorClick);
+
+  const onEditorKeyDown: EventListener = (rawEvent) => {
+    const event = rawEvent as KeyboardEvent;
+    if (event.key !== 'ArrowDown' || !event.altKey || event.isComposing) return;
+    const map = mappers.get(input)!;
+    const offset = getEditorOffset(input);
+    const hit = (counts.get(input) ?? []).find((d) => {
+      const r = map(d.start, d.end);
+      return offset >= r.start && offset <= r.end;
+    });
+    if (!hit) return;
+    event.preventDefault();
+    openForDetection(input, hit, true);
+  };
+  const oldKeyListener = editorKeyListeners.get(input);
+  if (oldKeyListener) input.removeEventListener('keydown', oldKeyListener);
+  editorKeyListeners.set(input, onEditorKeyDown);
+  input.addEventListener('keydown', onEditorKeyDown);
 }
+
+// 닫힌 shadow root 안에서 일어난 클릭은 document에서 보면 host로 리타게팅된다.
+// composedPath에 host가 있으면 '안쪽 클릭'이므로 메뉴를 닫지 않는다.
+document.addEventListener('pointerdown', (event) => {
+  if (host && event.composedPath().includes(host)) return;
+  closeWordMenu();
+  closeAllBadges();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  closeWordMenu(); closeAllBadges();
+});
+document.addEventListener('input', () => { closeWordMenu(); }, true);
 
 export function removeBadge(input: HTMLElement) {
   badges.get(input)?.remove();
   badges.delete(input);
   counts.delete(input);
+  choiceHandlers.delete(input);
+  views.delete(input);
+  mappers.delete(input);
+  const listener = editorListeners.get(input);
+  if (listener) input.removeEventListener('click', listener);
+  editorListeners.delete(input);
+  const keyListener = editorKeyListeners.get(input);
+  if (keyListener) input.removeEventListener('keydown', keyListener);
+  editorKeyListeners.delete(input);
+  closeWordMenu();
 }
 
 // 스크롤·화면 크기 변경으로 입력창이 움직이면 배지도 따라간다.
 let placeFrame = 0;
 function placeAll() {
   placeFrame = 0;
-  for (const [input, badge] of badges) {
-    const count = counts.get(input) ?? 0;
-    if (count === 0 || !input.isConnected) {
-      badge.style.display = 'none';
-      continue;
-    }
-    place(input, badge, count);
-  }
+  for (const [input, badge] of badges) place(input, badge);
 }
 const schedulePlace = () => {
   if (placeFrame === 0) placeFrame = requestAnimationFrame(placeAll);
@@ -111,10 +454,10 @@ export function showConfirm(
     const dialog = document.createElement('div');
     dialog.className = 'dialog';
     dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-label', '개인정보 확인');
+    dialog.setAttribute('aria-label', '민감 정보 확인');
 
     const title = document.createElement('h3');
-    title.textContent = `개인정보 ${detections.length}개가 포함되어 있어요`;
+    title.textContent = `민감 정보 ${detections.length}개가 포함되어 있어요`;
     dialog.appendChild(title);
 
     if (opts.l2Incomplete) {

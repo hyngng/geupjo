@@ -1,16 +1,17 @@
 // 설계 문서 5-3 입력 감시와 선검사
 // - IME(한글) 조합 중에는 실행하지 않는다
 // - 입력이 멈추면(idleDelayMs) 바뀐 문장만 검사하고 캐시한다
-// - L2(NER)는 백그라운드 → offscreen 으로 요청, 최신 요청만 유효
+// - 동기 L1·규칙 L2는 브라우저 안에서 실행한다. NER 연결 전까지 offscreen 요청은 하지 않는다.
 
 import { browser } from 'wxt/browser';
 import { readEditorText } from '../../src/adapters/editor';
 import type { Detection } from '../../src/shared/types';
 import type { Message, NerResponse } from '../../src/shared/messages';
 import { detectSync, filterAndMerge, splitSentences } from '../../src/engine';
+import { isDomainAllowlisted } from '../../src/shared/domain';
 import type { DocumentState } from './state';
 
-/** MVP(2주차)는 L1만 사용. Step 6에서 NER(offscreen)을 붙이면 true 로 바꾼다 */
+/** NER 실행 파일·모델이 확장에 포함되기 전까지 비활성화한다. */
 export const NER_ENABLED = false;
 
 export function watchInput(input: HTMLElement, doc: DocumentState) {
@@ -24,11 +25,19 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
   }
 
   input.addEventListener('compositionstart', () => { composing = true; });
-  input.addEventListener('compositionend', () => { composing = false; schedule(); });
+  input.addEventListener('compositionend', () => { composing = false; discardStaleDraft(); schedule(); });
   input.addEventListener('input', (e) => {
     if (composing || (e as InputEvent).isComposing) return;
+    discardStaleDraft();
     schedule();
   });
+
+  // 확장이 쓴 글자라면 draft.renderedText와 같으므로 남기고, 사용자가 직접 고친 글자면 폐기한다.
+  function discardStaleDraft() {
+    const draft = doc.draft;
+    if (!draft || readEditorText(input) === draft.renderedText) return;
+    doc.draft = null;
+  }
 
   function schedule() {
     clearTimeout(timer);
@@ -36,23 +45,45 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
   }
 }
 
-/** 전송 경로에서도 재사용: 캐시에 없는 문장만 추가로 검사 */
-export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = false) {
-  if (!doc.settings.enabled) return;
+/**
+ * 동기 부분만 실행한다. 전송 경로에서도 선택을 적용하기 직전에 기준 텍스트를 맞추기 위해 쓴다.
+ * NER이 꺼져 있으면 analyze()와 결과가 같다.
+ */
+export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
   const text = readEditorText(input);
+  if (doc.draft && text !== doc.draft.renderedText) doc.draft = null; // 다른 곳에서 글자가 바뀜
+
+  if (!doc.settings.enabled || isDomainAllowlisted(location.hostname, doc.settings.domainAllowlist)) {
+    doc.version += 1; // 처리 중인 비동기 탐지 결과를 무효화한다.
+    doc.pendingL2 = false;
+    doc.text = text;
+    doc.detections = [];
+    doc.cache.clear();
+    doc.onChange(input);
+    return;
+  }
+
   doc.text = text;
-  const version = ++doc.version;
+  doc.version += 1;
 
   const sentences = splitSentences(text);
   const missing = sentences.filter((s) => !doc.cache.has(s.text));
 
-  // 1) 동기 탐지: 바뀐 문장만 L1·규칙 (목표 10ms 이내)
+  // 바뀐 문장만 L1·규칙 (목표 10ms 이내)
   for (const s of missing) doc.cache.set(s.text, detectSync(s.text, doc.options()));
   doc.detections = collect(sentences, doc);
   doc.onChange(input);
+}
 
-  // 2) L2(NER): L1이 확정한 구간을 제외할 수 있도록 문장 단위로 요청
-  if (!NER_ENABLED || missing.length === 0) return;
+/** 전송 경로에서도 재사용: 캐시에 없는 문장만 추가로 검사 */
+export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = false) {
+  analyzeSync(input, doc);
+  if (!NER_ENABLED || doc.detections.length === 0) return;
+
+  const sentences = splitSentences(doc.text);
+  const missing = sentences.filter((s) => !doc.cache.has(s.text));
+  if (missing.length === 0) return;
+  const version = doc.version;
   doc.pendingL2 = true;
   const req = browser.runtime.sendMessage({
     target: 'background', kind: 'NER_REQUEST',
