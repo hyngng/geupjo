@@ -4,6 +4,12 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 008 | 선택 적용 흐름 재설계 (원문 복원·메뉴 유지·쓰기 직렬화) | [008-choice-flow-redesign.md](008-choice-flow-redesign.md) |
+| 007 | 광범위 감사 후 구현·문서 정합화 | [007-audit-alignment.md](007-audit-alignment.md) |
+| 006 | 이동 선택 알약 메뉴 | [006-choice-pill-menu.md](006-choice-pill-menu.md) |
+| 005 | 민감 정보 강조·메뉴 상태·문구 조정 | [005-sensitive-highlight.md](005-sensitive-highlight.md) |
+| 004 | 메뉴 펼침·글자 전환 애니메이션 | [004-transition-animation.md](004-transition-animation.md) |
+| 003 | 인라인 개인정보 대안 메뉴 | [003-inline-warning-menu.md](003-inline-warning-menu.md) |
 | 001 | 입력 요소·전송 자동 탐색 (사이트 셀렉터 제거) | [001-input-discovery.md](001-input-discovery.md) |
 | 002 | 팝업과 전체 설정 페이지 | [002-settings-ui.md](002-settings-ui.md) |
 
