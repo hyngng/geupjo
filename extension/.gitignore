@@ -24,3 +24,6 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+# 예전 모델 백업 (확장·저장소에 넣지 않음)
+model-backup/
