@@ -5,7 +5,7 @@
 // 메뉴의 열림 상태는 이 모듈만 소유한다. 배지 클릭이 '바깥 클릭'으로 오판되지 않게 한다.
 
 import type { Detection } from '../../src/shared/types';
-import { generalize, mask, ReplacementMap, type Choice, type InlineTransition } from '../../src/engine/transform';
+import { diffEdits, generalize, mask, ReplacementMap, type Choice, type InlineTransition } from '../../src/engine/transform';
 import { queueEditorWrite } from '../../src/adapters/editor';
 
 const LABEL: Record<string, string> = {
@@ -48,13 +48,13 @@ function getRoot(): ShadowRoot {
     .word-menu { position:fixed; z-index:2147483647; display:flex; gap:3px; padding:4px; border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px system-ui,sans-serif; }
     .word-menu button { background:#f7f7f7; }
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
-    .transition-copy { position:absolute; inset:0; overflow:hidden; }
+    .transition-copy { position:absolute; inset:0; overflow:hidden; transition:opacity .14s linear; }
     .roll { position:relative; display:inline-block; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
     .roll span { position:absolute; left:0; display:block; width:max-content; white-space:pre; transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s; }
     .roll .before { top:0; }
     .roll .after { top:100%; opacity:0; }
-    .transition-layer.go .roll .before { transform:translateY(-110%); opacity:0; }
-    .transition-layer.go .roll .after { transform:translateY(-100%); opacity:1; }
+    .transition-copy.go .roll .before { transform:translateY(-110%); opacity:0; }
+    .transition-copy.go .roll .after { transform:translateY(-100%); opacity:1; }
     @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } }
     .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
                display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
@@ -92,28 +92,77 @@ const editorKeyListeners = new Map<HTMLElement, EventListener>();
 let openWordMenu: HTMLDivElement | null = null;
 let closeTimer: number | undefined;
 
-interface SavedColor {
-  color: string; colorPriority: string; caret: string; caretPriority: string; count: number;
+/**
+ * 입력창 하나에 붙는 전환 오버레이. 새 선택이 들어와도 레이어를 버리지 않고
+ * 새 복사본을 위에 겹쳐 바꾼다. 이전 복사본은 짧게 사라지므로 글자가 끊기지 않는다.
+ */
+interface Overlay {
+  layer: HTMLDivElement;
+  computed: CSSStyleDeclaration;
+  /** 지금 복사본이 굴러온 기준 텍스트. 중간에 끼어들면 기준부터 다시 굴린다. */
+  from: string;
+  startedAt: number;
+  animMs: number;
+  color: string; colorPriority: string; caret: string; caretPriority: string;
 }
-const colorState = new WeakMap<HTMLElement, SavedColor>();
+const overlays = new WeakMap<HTMLElement, Overlay>();
+const generations = new WeakMap<HTMLElement, number>();
 
-/** 새 선택이 들어오면 이전 전환을 즉시 정리한다. 애니메이션이 겹쳐 글자가 투명해지지 않게 한다. */
-const activeTransitions = new WeakMap<HTMLElement, () => void>();
-const transitionTokens = new WeakMap<HTMLElement, number>();
+function ensureOverlay(input: HTMLElement): Overlay {
+  const existing = overlays.get(input);
+  if (existing) return existing;
+  const rect = input.getBoundingClientRect();
+  const computed = getComputedStyle(input);
+  const layer = document.createElement('div'); layer.className = 'transition-layer';
+  Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  getRoot().appendChild(layer);
+  const overlay: Overlay = {
+    layer, computed, from: '', startedAt: Number.NEGATIVE_INFINITY, animMs: 0,
+    color: input.style.getPropertyValue('color'), colorPriority: input.style.getPropertyPriority('color'),
+    caret: input.style.getPropertyValue('caret-color'), caretPriority: input.style.getPropertyPriority('caret-color'),
+  };
+  input.style.setProperty('color', 'transparent', 'important');
+  input.style.setProperty('caret-color', 'transparent', 'important');
+  overlays.set(input, overlay);
+  return overlay;
+}
 
+function disposeOverlay(input: HTMLElement) {
+  const overlay = overlays.get(input);
+  if (!overlay) return;
+  overlays.delete(input);
+  overlay.layer.remove();
+  if (overlay.color) input.style.setProperty('color', overlay.color, overlay.colorPriority);
+  else input.style.removeProperty('color');
+  if (overlay.caret) input.style.setProperty('caret-color', overlay.caret, overlay.caretPriority);
+  else input.style.removeProperty('caret-color');
+}
+
+/** 편집 목록을 텍스트에 적용해 도착 텍스트를 구한다. */
+function applyEdits(text: string, edits: InlineTransition[]): string {
+  let out = '';
+  let cursor = 0;
+  for (const edit of [...edits].sort((a, b) => a.start - b.start)) {
+    if (edit.start < cursor) continue;
+    out += text.slice(cursor, edit.start) + edit.replacement;
+    cursor = edit.end;
+  }
+  return out + text.slice(cursor);
+}
+
+/** 전환은 큐에 넣지 않는다. 마지막 선택의 전환만 화면을 소유한다. */
 export function transitionEditorText(
   input: HTMLElement,
   originalText: string,
   edits: InlineTransition[],
   commit: () => Promise<boolean>,
 ): Promise<boolean> {
-  const token = (transitionTokens.get(input) ?? 0) + 1;
-  transitionTokens.set(input, token);
-  activeTransitions.get(input)?.();
   if (!edits.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return queueEditorWrite(input, commit);
+    return queueEditorWrite(input, commit).catch(() => false);
   }
-  return runTransition(input, originalText, edits, commit, token);
+  const generation = (generations.get(input) ?? 0) + 1;
+  generations.set(input, generation);
+  return runTransition(input, originalText, edits, commit, generation);
 }
 
 async function runTransition(
@@ -121,12 +170,67 @@ async function runTransition(
   originalText: string,
   edits: InlineTransition[],
   commit: () => Promise<boolean>,
-  token: number,
+  generation: number,
 ): Promise<boolean> {
-  const rect = input.getBoundingClientRect();
-  const computed = getComputedStyle(input);
-  const layer = document.createElement('div'); layer.className = 'transition-layer';
-  Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  const overlay = ensureOverlay(input);
+  const now = performance.now();
+  // 굴러가는 도중이면 화면에 실제로 보이는 기준(from)부터 새 목표로 다시 굴린다.
+  // 도착 상태(to)에서 시작하면 마스킹 직후 원문을 누를 때 마스킹이 한 번 번쩍인다.
+  const midFlight = now - overlay.startedAt < overlay.animMs;
+  const targetText = applyEdits(originalText, edits);
+  const fromText = midFlight ? overlay.from : originalText;
+  const animEdits = fromText === originalText ? edits : diffEdits(fromText, targetText);
+
+  if (!animEdits.length) {
+    // 끼어든 선택이 지금 보이는 기준 텍스트로 되돌리는 경우. 굴림 없이 결과만 반영한다.
+    const done = queueEditorWrite(input, commit).catch(() => false);
+    done.then(() => { if (generations.get(input) === generation) disposeOverlay(input); });
+    return done;
+  }
+
+  const previous = overlay.layer.lastElementChild as HTMLElement | null;
+  const { copy, rolls } = appendCopy(overlay.layer, input, overlay.computed, fromText, animEdits);
+
+  // 새 전환은 이전 애니메이션을 기다리지 않고 지금 바로 시작한다.
+  // 레이아웃을 한 번 확정해 '전' 상태를 브라우저에 알린 뒤 '후' 상태로 바꾼다.
+  void copy.offsetHeight;
+  copy.classList.add('go');
+  for (const roll of rolls) {
+    roll.node.style.transitionDelay = `${roll.delay}ms`;
+    for (const child of roll.node.children) (child as HTMLElement).style.transitionDelay = `${roll.delay}ms`;
+    roll.node.style.width = `${roll.width}px`;
+  }
+  copy.style.opacity = '1';
+  if (previous) {
+    // 이전 복사본은 지금 보이는 상태에서 짧게 사라진다. 겹치는 동안 글자가 비지 않는다.
+    previous.style.opacity = '0';
+    setTimeout(() => previous.remove(), 160);
+  }
+  overlay.from = fromText;
+  overlay.startedAt = now;
+  overlay.animMs = 280 + Math.max(0, rolls.length - 1) * 70;
+
+  const duration = 300 + rolls.length * 70;
+  const started = performance.now();
+  // 쓰기만 직렬화한다. 애니메이션은 쓰기 큐와 무관하게 이미 시작됐다.
+  const commitPromise = queueEditorWrite(input, commit).catch(() => false);
+  commitPromise.then((ok) => {
+    if (!ok && generations.get(input) === generation) disposeOverlay(input);
+  });
+
+  const committed = await commitPromise;
+  await new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, duration - (performance.now() - started))));
+  if (generations.get(input) === generation) disposeOverlay(input);
+  return committed;
+}
+
+function appendCopy(
+  layer: HTMLDivElement,
+  input: HTMLElement,
+  computed: CSSStyleDeclaration,
+  originalText: string,
+  edits: InlineTransition[],
+): { copy: HTMLDivElement; rolls: { node: HTMLSpanElement; width: number; delay: number }[] } {
   const copy = document.createElement('div'); copy.className = 'transition-copy';
   Object.assign(copy.style, {
     boxSizing: computed.boxSizing, padding: computed.padding, border: computed.border,
@@ -135,8 +239,9 @@ async function runTransition(
     whiteSpace: input instanceof HTMLInputElement ? 'pre' : 'pre-wrap', overflowWrap: 'break-word',
     wordBreak: computed.wordBreak, direction: computed.direction, tabSize: computed.tabSize,
     transform: `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`,
+    opacity: '0',
   });
-  layer.appendChild(copy); getRoot().appendChild(layer);
+  layer.appendChild(copy);
 
   const ordered = [...edits].sort((a, b) => a.start - b.start);
   let cursor = 0;
@@ -154,68 +259,7 @@ async function runTransition(
     cursor = edit.end;
   });
   copy.append(document.createTextNode(originalText.slice(cursor)));
-
-  let saved = colorState.get(input);
-  if (!saved) {
-    saved = {
-      color: input.style.getPropertyValue('color'), colorPriority: input.style.getPropertyPriority('color'),
-      caret: input.style.getPropertyValue('caret-color'), caretPriority: input.style.getPropertyPriority('caret-color'),
-      count: 0,
-    };
-    colorState.set(input, saved);
-  }
-  const state = saved;
-  state.count += 1;
-  if (state.count === 1) {
-    input.style.setProperty('color', 'transparent', 'important');
-    input.style.setProperty('caret-color', 'transparent', 'important');
-  }
-
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    state.count -= 1;
-    if (state.count === 0) {
-      if (state.color) input.style.setProperty('color', state.color, state.colorPriority);
-      else input.style.removeProperty('color');
-      if (state.caret) input.style.setProperty('caret-color', state.caret, state.caretPriority);
-      else input.style.removeProperty('caret-color');
-      colorState.delete(input);
-    }
-    layer.remove();
-    if (activeTransitions.get(input) === finish) activeTransitions.delete(input);
-  };
-  activeTransitions.set(input, finish);
-  // 탭이 백그라운드에서 돌아오면 타이머보다 transitionend가 먼저 올 수 있다.
-  const lastAfter = rolls[rolls.length - 1]?.node.children[1];
-  if (lastAfter) {
-    layer.addEventListener('transitionend', (e) => {
-      if (e.target === lastAfter && e.propertyName === 'transform') finish();
-    });
-  }
-
-  const duration = 300 + rolls.length * 70;
-  const started = performance.now();
-  // 쓰기만 직렬화한다. 애니메이션 끝까지 큐에 잡아 두면 연속 클릭이 몇 초씩 밀린다.
-  const commitPromise = queueEditorWrite(input, commit).catch(() => false);
-  // 타이머와 requestAnimationFrame은 백그라운드 탭에서 크게 지연된다.
-  // 레이아웃을 한 번 강제해 전환 전 상태를 확정한 뒤 같은 작업에서 바로 시작한다.
-  void layer.offsetHeight;
-  if (token === transitionTokens.get(input)) {
-    layer.classList.add('go');
-    for (const roll of rolls) {
-      roll.node.style.transitionDelay = `${roll.delay}ms`;
-      for (const child of roll.node.children) (child as HTMLElement).style.transitionDelay = `${roll.delay}ms`;
-      roll.node.style.width = `${roll.width}px`;
-    }
-  }
-
-  const committed = await commitPromise;
-  const remaining = Math.max(0, duration - (performance.now() - started));
-  await new Promise<void>((resolve) => setTimeout(resolve, remaining));
-  finish();
-  return committed;
+  return { copy, rolls };
 }
 
 function place(input: HTMLElement, badge: HTMLDivElement) {
