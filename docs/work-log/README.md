@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 009 | 선택 UI 다듬기 (전환 지연·배지 위치·대비·연속 선택) | [009-choice-ui-polish.md](009-choice-ui-polish.md) |
 | 008 | 선택 적용 흐름 재설계 (원문 복원·메뉴 유지·쓰기 직렬화) | [008-choice-flow-redesign.md](008-choice-flow-redesign.md) |
 | 007 | 광범위 감사 후 구현·문서 정합화 | [007-audit-alignment.md](007-audit-alignment.md) |
 | 006 | 이동 선택 알약 메뉴 | [006-choice-pill-menu.md](006-choice-pill-menu.md) |
