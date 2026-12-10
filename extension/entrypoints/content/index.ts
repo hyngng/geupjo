@@ -35,7 +35,7 @@ export default defineContentScript({
     // 결과가 바뀔 때마다 밑줄·배지 갱신, 감지 건수 보고
     doc.onChange = (input) => {
       const shown = doc.visibleDetections();
-      renderHighlights(input, shown);
+      renderHighlights(input, shown, doc.text); // 위치는 doc.text(innerText) 기준
       updateBadge(input, shown.length);
       void sendToBackground({ target: 'background', kind: 'DETECTION_COUNT', count: shown.length });
     };

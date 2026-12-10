@@ -10,6 +10,30 @@ export type Choice = 'mask' | 'generalize' | 'keep';
 export class ReplacementMap {
   private map = new Map<string, string>();
   private counters = new Map<PiiType, number>();
+  /** 실제로 보낸 치환어 → 원래 단어들. AI 답변에서 원래 단어로 되돌릴 때 쓴다 (메모리에만) */
+  private sent = new Map<string, Set<string>>();
+
+  /** 전송에 쓴 치환을 기록 */
+  record(replacement: string, original: string) {
+    const set = this.sent.get(replacement) ?? new Set<string>();
+    set.add(original);
+    this.sent.set(replacement, set);
+  }
+
+  /**
+   * 되돌릴 수 있는 치환어 → 원래 단어.
+   * 하나의 원래 단어로만 쓰였고(김** 이 김민준·김정호 둘이면 제외), 글 속에서 치환어임이 분명한 것
+   * ([...] 기호이거나 * 가 들어간 것)만. 그래야 AI 답변의 평범한 글자를 잘못 바꾸지 않는다.
+   */
+  restorable(): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const [rep, origs] of this.sent) {
+      if (origs.size !== 1 || rep.length < 2) continue;
+      if (!/^\[.+\]$/.test(rep) && !rep.includes('*')) continue;
+      out.set(rep, [...origs][0]!);
+    }
+    return out;
+  }
 
   tokenFor(type: PiiType, value: string, label: string): string {
     const key = `${type}:${value}`;
@@ -20,6 +44,15 @@ export class ReplacementMap {
     const token = `[${label}${n}]`;
     this.map.set(key, token);
     return token;
+  }
+
+  /** 미리보기용 복사본: 확인 창에서 결과를 보여 줄 때 실제 번호를 소모하지 않는다 */
+  clone(): ReplacementMap {
+    const c = new ReplacementMap();
+    c.map = new Map(this.map);
+    c.counters = new Map(this.counters);
+    c.sent = new Map([...this.sent].map(([k, v]) => [k, new Set(v)]));
+    return c;
   }
 }
 
@@ -53,7 +86,7 @@ export function mask(d: Detection, map: ReplacementMap): string {
       return `${prefix}****`;
     }
     case 'name':
-      return map.tokenFor('name', d.text, '이름');
+      return maskName(d.text);
     case 'address':
       return map.tokenFor('address', d.text, '주소');
     case 'school':
@@ -89,6 +122,16 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
     default:
       return null;
   }
+}
+
+/**
+ * 이름 마스킹: 성(첫 글자)만 남기고 나머지는 * (홍길동 → 홍**, 김수 → 김*)
+ * 일반화([이름1])와 달리 "누군가의 이름"이라는 느낌은 남기되 특정은 못 하게 한다.
+ * 띄어쓰기는 그대로 둔다 (John Smith → J*** *****)
+ */
+function maskName(name: string): string {
+  const first = name.charAt(0);
+  return first + name.slice(1).replace(/\S/g, '*');
 }
 
 /** 학교급으로 일반화: 가천대학교 → [대학교], 진명여고 → [고등학교] */
@@ -128,17 +171,41 @@ function ageBandFromRrn(rrn: string): string {
   return ageBand(([1, 2, 5, 6].includes(g) ? 1900 : 2000) + yy);
 }
 
-/** 사용자가 고른 선택을 원문에 적용 (뒤쪽부터) */
-export function applyChoices(
-  text: string,
-  items: { detection: Detection; choice: Choice }[],
-  map: ReplacementMap,
-): string {
+/** 하나의 선택이 만드는 치환어. 그대로 두면 null. 일반화가 없는 종류는 마스킹으로 */
+export function replacementFor(d: Detection, choice: Choice, map: ReplacementMap): string | null {
+  if (choice === 'keep') return null;
+  return choice === 'mask' ? mask(d, map) : generalize(d, map) ?? mask(d, map);
+}
+
+type Item = { detection: Detection; choice: Choice };
+
+/**
+ * 치환어를 글에 나오는 순서대로 만든다 → 앞에 나온 이름이 [이름1].
+ * (예전에는 뒤에서부터 만들어서 마지막 이름이 [이름1]이 됐다)
+ * 결과는 items 와 같은 순서.
+ */
+function replacements(items: Item[], map: ReplacementMap): (string | null)[] {
+  const out: (string | null)[] = new Array(items.length).fill(null);
+  items
+    .map((it, i) => ({ it, i }))
+    .sort((a, b) => a.it.detection.start - b.it.detection.start)
+    .forEach(({ it, i }) => { out[i] = replacementFor(it.detection, it.choice, map); });
+  return out;
+}
+
+/** 확인 창 미리보기: 실제 맵은 건드리지 않고, 지금 고른 선택으로 바뀔 모습을 돌려준다 */
+export function previewChoices(items: Item[], map: ReplacementMap): (string | null)[] {
+  return replacements(items, map.clone());
+}
+
+/** 사용자가 고른 선택을 원문에 적용. 치환어는 앞에서부터 만들고, 바꾸기는 뒤쪽부터 (위치 어긋남 방지) */
+export function applyChoices(text: string, items: Item[], map: ReplacementMap): string {
+  const reps = replacements(items, map);
+  items.forEach((it, i) => { const rep = reps[i]; if (rep != null) map.record(rep, it.detection.text); });
   let out = text;
-  for (const { detection: d, choice } of [...items].sort((a, b) => b.detection.start - a.detection.start)) {
-    if (choice === 'keep') continue;
-    const rep = choice === 'mask' ? mask(d, map) : generalize(d, map) ?? mask(d, map);
-    out = out.slice(0, d.start) + rep + out.slice(d.end);
-  }
+  items
+    .map((it, i) => ({ d: it.detection, rep: reps[i] ?? null }))
+    .sort((a, b) => b.d.start - a.d.start)
+    .forEach(({ d, rep }) => { if (rep !== null) out = out.slice(0, d.start) + rep + out.slice(d.end); });
   return out;
 }

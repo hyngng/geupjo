@@ -5,7 +5,7 @@
 
 import type { SiteAdapter } from '../../src/adapters/types';
 import type { Settings } from '../../src/shared/types';
-import { applyChoices } from '../../src/engine/transform';
+import { applyChoices, previewChoices, type Choice } from '../../src/engine/transform';
 import { judge } from '../../src/engine';
 import type { DocumentState } from './state';
 import { analyze } from './watcher';
@@ -44,7 +44,12 @@ export function installSendHook(adapter: SiteAdapter, doc: DocumentState, getSet
 
       const targets = doc.detections.filter((d) => judge(d, settings.alertLevel, doc.isBlocklisted()) === 'popup');
       if (targets.length > 0) {
-        const choices = await showConfirm(targets, { l2Incomplete: doc.pendingL2, defaultAction: settings.defaultAction });
+        const choices = await showConfirm(targets, {
+          l2Incomplete: doc.pendingL2,
+          defaultAction: settings.defaultAction,
+          // 확인 창에서 항목별로 "원래 단어 → 바뀔 모습"을 보여 준다 (실제 번호는 소모하지 않음)
+          preview: (cs: Choice[]) => previewChoices(targets.map((d, i) => ({ detection: d, choice: cs[i] ?? 'mask' })), doc.replacements),
+        });
         if (!choices) return; // 취소: 전송하지 않음
 
         const next = applyChoices(doc.text, choices, doc.replacements);
