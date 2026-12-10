@@ -40,7 +40,11 @@ export function watchInput(input: HTMLElement, adapter: SiteAdapter, doc: Docume
 
 /** 전송 경로에서도 재사용: 캐시에 없는 문장만 추가로 검사 */
 export async function analyze(input: HTMLElement, adapter: SiteAdapter, doc: DocumentState, waitL2 = false) {
-  if (!doc.settings.enabled) return;
+  if (!doc.settings.enabled || doc.settings.domainAllowlist.includes(location.hostname)) {
+    // 설정에서 껐으면 밑줄·배지도 지운다
+    if (doc.detections.length > 0) { doc.detections = []; doc.onChange(input); }
+    return;
+  }
   const text = adapter.readText(input);
   doc.text = text;
   ++doc.version;

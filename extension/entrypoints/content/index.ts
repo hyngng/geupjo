@@ -7,7 +7,7 @@ import { getExceptions, getSettings } from '../../src/shared/storage';
 import type { Message } from '../../src/shared/messages';
 import type { Settings } from '../../src/shared/types';
 import { DocumentState } from './state';
-import { watchInput } from './watcher';
+import { analyze, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
 import { renderHighlights } from './highlight';
 import { updateBadge } from './ui';
@@ -31,6 +31,20 @@ export default defineContentScript({
         settings = msg.settings;
         doc.settings = settings;
       }
+    });
+
+    // 설정 화면(팝업)에서 바꾸면 바로 반영: 캐시를 비우고 지금 입력을 다시 검사
+    browser.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || (!changes.settings && !changes.exceptions)) return;
+      void (async () => {
+        settings = await getSettings();
+        doc.settings = settings;
+        doc.exceptions = await getExceptions();
+        doc.cache.clear();
+        doc.l2Done.clear();
+        const input = adapter.findInput();
+        if (input) await analyze(input, adapter, doc);
+      })();
     });
 
     // 결과가 바뀔 때마다 밑줄·배지 갱신, 감지 건수 보고
