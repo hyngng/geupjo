@@ -10,6 +10,7 @@ import type { Message, NerResponse } from '../../src/shared/messages';
 import { detectSync, filterAndMerge, splitSentences } from '../../src/engine';
 import { isDomainAllowlisted } from '../../src/shared/domain';
 import type { DocumentState } from './state';
+import { interruptTextTransition } from './ui';
 
 /** NER 실행 파일·모델이 확장에 포함되기 전까지 비활성화한다. */
 export const NER_ENABLED = false;
@@ -24,11 +25,21 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
     }, { once: true });
   }
 
-  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionstart', () => {
+    composing = true;
+    if (interruptTextTransition(input)) {
+      doc.writeToken += 1;
+      doc.draft = null;
+    }
+  });
   input.addEventListener('compositionend', () => { composing = false; discardStaleDraft(); schedule(); });
   input.addEventListener('input', (e) => {
     if (composing || (e as InputEvent).isComposing) return;
-    if (doc.pendingWrites > 0) return; // 확장이 쓰는 동안에는 분석을 예약하지 않는다
+    if (e.isTrusted && interruptTextTransition(input)) {
+      doc.writeToken += 1; // 이미 예약된 선택의 완료 처리는 사용자 입력을 덮지 않게 한다.
+      doc.draft = null;
+    }
+    if (!e.isTrusted && doc.pendingWrites > 0) return; // 확장 자신의 중간 입력은 분석하지 않는다
     discardStaleDraft();
     schedule();
   });

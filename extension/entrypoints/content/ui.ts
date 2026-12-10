@@ -50,11 +50,11 @@ function getRoot(): ShadowRoot {
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
     .transition-copy { position:absolute; inset:0; overflow:hidden; transition:opacity .14s linear; }
     .roll { position:relative; display:inline-block; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
-    .roll span { position:absolute; left:0; display:block; width:max-content; white-space:pre; transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s; }
-    .roll .before { top:0; }
-    .roll .after { top:100%; opacity:0; }
-    .transition-copy.go .roll .before { transform:translateY(-110%); opacity:0; }
-    .transition-copy.go .roll .after { transform:translateY(-100%); opacity:1; }
+    .roll span { display:block; transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s; white-space:pre; }
+    .roll .before { position:relative; }
+    .roll .after { position:absolute; left:0; top:0; width:max-content; transform:translateY(100%); opacity:0; }
+    .roll.go .before { transform:translateY(-100%); opacity:0; }
+    .roll.go .after { transform:none; opacity:1; }
     @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } }
     .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
                display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
@@ -107,6 +107,7 @@ interface Overlay {
 }
 const overlays = new WeakMap<HTMLElement, Overlay>();
 const generations = new WeakMap<HTMLElement, number>();
+const activeTransitions = new WeakMap<HTMLElement, number>();
 
 function ensureOverlay(input: HTMLElement): Overlay {
   const existing = overlays.get(input);
@@ -157,12 +158,35 @@ export function transitionEditorText(
   edits: InlineTransition[],
   commit: () => Promise<boolean>,
 ): Promise<boolean> {
-  if (!edits.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return queueEditorWrite(input, commit).catch(() => false);
-  }
   const generation = (generations.get(input) ?? 0) + 1;
   generations.set(input, generation);
-  return runTransition(input, originalText, edits, commit, generation);
+  activeTransitions.set(input, generation);
+  if (!edits.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return trackTransition(input, generation, queueTransitionWrite(input, generation, commit));
+  }
+  return trackTransition(input, generation, runTransition(input, originalText, edits, commit, generation));
+}
+
+/** 사용자 입력은 진행 중 오버레이와 아직 시작하지 않은 이전 쓰기를 무효화한다. */
+export function interruptTextTransition(input: HTMLElement): boolean {
+  const active = activeTransitions.has(input) || overlays.has(input);
+  if (!active) return false;
+  generations.set(input, (generations.get(input) ?? 0) + 1);
+  activeTransitions.delete(input);
+  disposeOverlay(input);
+  return true;
+}
+
+function trackTransition(input: HTMLElement, generation: number, result: Promise<boolean>): Promise<boolean> {
+  return result.finally(() => {
+    if (activeTransitions.get(input) === generation) activeTransitions.delete(input);
+  });
+}
+
+function queueTransitionWrite(input: HTMLElement, generation: number, commit: () => Promise<boolean>): Promise<boolean> {
+  return queueEditorWrite(input, () =>
+    generations.get(input) === generation ? commit() : Promise.resolve(false),
+  ).catch(() => false);
 }
 
 async function runTransition(
@@ -183,7 +207,7 @@ async function runTransition(
 
   if (!animEdits.length) {
     // 끼어든 선택이 지금 보이는 기준 텍스트로 되돌리는 경우. 굴림 없이 결과만 반영한다.
-    const done = queueEditorWrite(input, commit).catch(() => false);
+    const done = queueTransitionWrite(input, generation, commit);
     done.then(() => { if (generations.get(input) === generation) disposeOverlay(input); });
     return done;
   }
@@ -191,16 +215,26 @@ async function runTransition(
   const previous = overlay.layer.lastElementChild as HTMLElement | null;
   const { copy, rolls } = appendCopy(overlay.layer, input, overlay.computed, fromText, animEdits);
 
-  // 새 전환은 이전 애니메이션을 기다리지 않고 지금 바로 시작한다.
-  // 레이아웃을 한 번 확정해 '전' 상태를 브라우저에 알린 뒤 '후' 상태로 바꾼다.
-  void copy.offsetHeight;
-  copy.classList.add('go');
+  // 원본 목업과 같은 굴림: 새 복사본은 즉시 보이고, 두 프레임 뒤 구간별 이동을 시작한다.
+  // rAF가 멈춘 백그라운드 탭에서는 타이머로 시작을 보장한다.
+  let motionStarted = false;
+  let motionFallback: number | undefined;
+  const startMotion = () => {
+    if (motionStarted) return;
+    motionStarted = true;
+    clearTimeout(motionFallback);
+    if (generations.get(input) !== generation) { copy.remove(); return; }
+    for (const roll of rolls) {
+      roll.node.classList.add('go');
+      roll.node.style.width = `${roll.width}px`;
+    }
+  };
   for (const roll of rolls) {
     roll.node.style.transitionDelay = `${roll.delay}ms`;
     for (const child of roll.node.children) (child as HTMLElement).style.transitionDelay = `${roll.delay}ms`;
-    roll.node.style.width = `${roll.width}px`;
   }
-  copy.style.opacity = '1';
+  motionFallback = window.setTimeout(startMotion, 48);
+  requestAnimationFrame(() => requestAnimationFrame(startMotion));
   if (previous) {
     // 이전 복사본은 지금 보이는 상태에서 짧게 사라진다. 겹치는 동안 글자가 비지 않는다.
     previous.style.opacity = '0';
@@ -213,7 +247,7 @@ async function runTransition(
   const duration = 300 + rolls.length * 70;
   const started = performance.now();
   // 쓰기만 직렬화한다. 애니메이션은 쓰기 큐와 무관하게 이미 시작됐다.
-  const commitPromise = queueEditorWrite(input, commit).catch(() => false);
+  const commitPromise = queueTransitionWrite(input, generation, commit);
   commitPromise.then((ok) => {
     if (!ok && generations.get(input) === generation) disposeOverlay(input);
   });
@@ -239,7 +273,6 @@ function appendCopy(
     whiteSpace: input instanceof HTMLInputElement ? 'pre' : 'pre-wrap', overflowWrap: 'break-word',
     wordBreak: computed.wordBreak, direction: computed.direction, tabSize: computed.tabSize,
     transform: `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`,
-    opacity: '0',
   });
   layer.appendChild(copy);
 
@@ -292,21 +325,26 @@ function alternatives(detection: Detection): { choice: Choice; label: string }[]
 
 function closeWordMenu() { openWordMenu?.remove(); openWordMenu = null; }
 
-function setBadgeChoice(input: HTMLElement, choice: Choice | 'mixed') {
+/** 현재 눌린 버튼(aria-pressed)에 맞춰 알약 위치만 다시 잰다. 선택 상태는 건드리지 않는다. */
+function layoutPill(input: HTMLElement) {
   const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
   const pill = menu?.querySelector<HTMLElement>('.choice-pill');
-  const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('.choice') ?? [])];
-  const selected = buttons.find((button) => button.dataset.choice === choice);
-  buttons.forEach((button) => button.setAttribute('aria-pressed', String(button === selected)));
-  if (pill) {
-    if (selected) {
-      pill.style.opacity = '1';
-      pill.style.width = `${selected.offsetWidth}px`;
-      pill.style.transform = `translateX(${selected.offsetLeft}px)`;
-    } else {
-      pill.style.opacity = '0';
-    }
+  if (!pill) return;
+  const selected = menu?.querySelector<HTMLButtonElement>('.choice[aria-pressed="true"]');
+  if (selected) {
+    pill.style.opacity = '1';
+    pill.style.width = `${selected.offsetWidth}px`;
+    pill.style.transform = `translateX(${selected.offsetLeft}px)`;
+  } else {
+    pill.style.opacity = '0';
   }
+}
+
+function setBadgeChoice(input: HTMLElement, choice: Choice | 'mixed') {
+  const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
+  const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('.choice') ?? [])];
+  buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.choice === choice)));
+  layoutPill(input);
 }
 
 function setOpen(input: HTMLElement, open: boolean) {
@@ -314,8 +352,9 @@ function setOpen(input: HTMLElement, open: boolean) {
   if (!badge) return;
   badge.classList.toggle('open', open);
   if (open) {
-    // 접힌 상태에서 잰 알약 위치는 0이다. 펼칠 때 다시 계산해 준다.
-    setBadgeChoice(input, views.get(input)?.choice ?? 'keep');
+    // 접힌 상태에서 잰 알약 위치는 0이다. 펼칠 때 다시 계산한다.
+    // 선택 상태는 이미 눌린 버튼(aria-pressed)에 있으므로 views의 이전 값을 다시 적용하지 않는다.
+    layoutPill(input);
     requestAnimationFrame(() => place(input, badge));
   }
 }

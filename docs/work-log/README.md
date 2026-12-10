@@ -4,6 +4,8 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 013 | 첨부 목업의 텍스트 굴림 애니메이션 복원 | [013-text-roll-animation.md](013-text-roll-animation.md) |
+| 012 | 애니메이션 입력 끼어들기·알약 상태 복원 수정 | [012-interruptible-input.md](012-interruptible-input.md) |
 | 011 | 전환 애니메이션을 끼어들 수 있게 재구성 | [011-interruptible-animation.md](011-interruptible-animation.md) |
 | 010 | 선택 알약 즉시 이동 | [010-choice-pill-timing.md](010-choice-pill-timing.md) |
 | 009 | 선택 UI 다듬기 (전환 지연·배지 위치·대비·연속 선택) | [009-choice-ui-polish.md](009-choice-ui-polish.md) |
