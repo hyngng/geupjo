@@ -28,12 +28,21 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   return next;
 }
 
+export async function resetSettings(): Promise<Settings> {
+  await browser.storage.local.remove('settings');
+  return getSettings();
+}
+
 export type UserDictionary = { from: string; to: string }[];
 export type Exceptions = string[];
 
 export async function getDictionary(): Promise<UserDictionary> {
   const { dictionary } = await browser.storage.local.get('dictionary');
   return (dictionary as UserDictionary | undefined) ?? [];
+}
+
+export async function saveExceptions(list: Exceptions): Promise<void> {
+  await browser.storage.local.set({ exceptions: list });
 }
 
 export async function getExceptions(): Promise<Exceptions> {

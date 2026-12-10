@@ -3,15 +3,14 @@
 // - 캐시 조회 → 탐지 0건이면 통과, 있으면 확인 팝업
 // - fail-open: 오류가 나면 전송을 막지 않는다
 
-import { browser } from 'wxt/browser';
 import type { SiteAdapter } from '../../src/adapters/types';
-import type { Message } from '../../src/shared/messages';
 import type { Settings } from '../../src/shared/types';
-import { applyChoices } from '../../src/engine/transform';
+import { applyChoices, previewChoices, type Choice } from '../../src/engine/transform';
 import { judge } from '../../src/engine';
 import type { DocumentState } from './state';
 import { analyze } from './watcher';
 import { showConfirm, showNotice } from './ui';
+import { sendToBackground } from './runtime';
 
 const L2_TIMEOUT_MS = 400; // 설계 문서 9장 타임아웃 정책
 
@@ -45,7 +44,12 @@ export function installSendHook(adapter: SiteAdapter, doc: DocumentState, getSet
 
       const targets = doc.detections.filter((d) => judge(d, settings.alertLevel, doc.isBlocklisted()) === 'popup');
       if (targets.length > 0) {
-        const choices = await showConfirm(targets, { l2Incomplete: doc.pendingL2, defaultAction: settings.defaultAction });
+        const choices = await showConfirm(targets, {
+          l2Incomplete: doc.pendingL2,
+          defaultAction: settings.defaultAction,
+          // 확인 창에서 항목별로 "원래 단어 → 바뀔 모습"을 보여 준다 (실제 번호는 소모하지 않음)
+          preview: (cs: Choice[]) => previewChoices(targets.map((d, i) => ({ detection: d, choice: cs[i] ?? 'mask' })), doc.replacements),
+        });
         if (!choices) return; // 취소: 전송하지 않음
 
         const next = applyChoices(doc.text, choices, doc.replacements);
@@ -68,10 +72,10 @@ export function installSendHook(adapter: SiteAdapter, doc: DocumentState, getSet
 
         for (const c of choices) {
           if (c.choice === 'keep') continue;
-          browser.runtime.sendMessage({
+          void sendToBackground({
             target: 'background', kind: 'LOG_PROTECTION',
             domain: location.hostname, type: c.detection.type, action: c.choice,
-          } satisfies Message).catch(() => {});
+          });
         }
       }
     } catch {

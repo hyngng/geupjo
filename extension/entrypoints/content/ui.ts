@@ -7,11 +7,9 @@
 import type { Detection } from '../../src/shared/types';
 import type { Choice } from '../../src/engine/transform';
 
-const LABEL: Record<string, string> = {
-  rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
-  passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
-  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일',
-};
+import { PII_LABEL } from '../../src/shared/labels';
+
+const LABEL: Record<string, string> = PII_LABEL;
 
 let host: HTMLDivElement | null = null;
 let root: ShadowRoot | null = null;
@@ -25,10 +23,10 @@ function getRoot(): ShadowRoot {
   const style = document.createElement('style');
   style.textContent = `
     .badge { position: fixed; z-index: 2147483646; font: 12px sans-serif; background: #d93025; color: #fff;
-             border-radius: 10px; padding: 2px 8px; pointer-events: none; }
+             border-radius: 10px; padding: 2px 8px; pointer-events: none; white-space: nowrap; }
     .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
                display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
-    .dialog { background: #fff; color: #111; border-radius: 12px; padding: 20px; width: 420px; max-height: 80vh; overflow: auto; }
+    .dialog { background: #fff; color: #111; border-radius: 12px; padding: 20px; width: 460px; max-height: 80vh; overflow: auto; }
     .row { border-top: 1px solid #eee; padding: 10px 0; }
     .meta { color: #666; font-size: 12px; margin: 4px 0 6px; }
     .note { color: #b06000; font-size: 12px; margin-bottom: 8px; }
@@ -37,28 +35,74 @@ function getRoot(): ShadowRoot {
     .notice { position: fixed; z-index: 2147483647; left: 50%; bottom: 24px; transform: translateX(-50%);
               background: #202124; color: #fff; font: 14px sans-serif; padding: 10px 16px; border-radius: 8px; }
     button.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .count { color: #5f6368; font-weight: normal; margin-left: 4px; }
+    .item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0 0; }
+    .item select { font-size: 12px; }
+    .times { color: #5f6368; font-size: 12px; }
+    .change { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .orig, .result { font: 14px ui-monospace, Consolas, monospace; padding: 2px 8px; border-radius: 6px;
+                     max-width: 100%; overflow-wrap: anywhere; }
+    .orig { background: #fde8e6; color: #a50e0e; }
+    .result { background: #e6f4ea; color: #0d652d; }
+    .result.keep { background: #f1f3f4; color: #5f6368; }
+    .arrow { color: #5f6368; }
   `;
   root.appendChild(style);
   return root;
 }
 
 let badge: HTMLDivElement | null = null;
+let badgeInput: HTMLElement | null = null;
+let badgeWatching = false;
+
+/**
+ * 배지를 붙일 기준 상자. 입력란(contenteditable)은 테두리 상자보다 작아서,
+ * 그 위에 두면 상자 안쪽 글자·버튼을 가린다. 사이트의 입력 상자(form 등) 바깥 위에 둔다.
+ */
+function badgeAnchor(input: HTMLElement): HTMLElement {
+  return input.closest<HTMLElement>('form, fieldset') ?? input;
+}
+
+const BADGE_GAP = 6; // 입력 상자 윗변과 배지 사이 간격(px)
+
+function placeBadge() {
+  if (!badge || !badgeInput || badge.style.display === 'none') return;
+  const rect = badgeAnchor(badgeInput).getBoundingClientRect();
+  const h = badge.offsetHeight;
+  const w = badge.offsetWidth;
+  // 입력 상자 바로 위, 오른쪽 끝에 맞춤. 위쪽 공간이 없으면 화면 안으로 당긴다
+  badge.style.top = `${Math.max(4, rect.top - h - BADGE_GAP)}px`;
+  badge.style.left = `${Math.max(4, Math.min(rect.right - w, window.innerWidth - w - 4))}px`;
+}
 
 export function updateBadge(input: HTMLElement, count: number) {
   const r = getRoot();
   if (!badge) { badge = document.createElement('div'); badge.className = 'badge'; r.appendChild(badge); }
   if (count === 0) { badge.style.display = 'none'; return; }
-  const rect = input.getBoundingClientRect();
-  badge.style.display = 'block';
-  badge.style.top = `${rect.top - 10}px`;
-  badge.style.left = `${rect.right - 90}px`;
+  badgeInput = input;
   badge.textContent = `⚠ 개인정보 ${count}개`;
+  badge.style.display = 'block';
+  placeBadge();
+
+  // 입력창이 여러 줄로 커지거나, 창 크기·스크롤이 바뀌면 따라간다
+  if (!badgeWatching) {
+    badgeWatching = true;
+    window.addEventListener('resize', placeBadge);
+    window.addEventListener('scroll', placeBadge, true);
+    new ResizeObserver(placeBadge).observe(badgeAnchor(input));
+  }
 }
 
 /** 사용자가 고른 결과를 돌려준다. 취소하면 null */
 export function showConfirm(
   detections: Detection[],
-  opts: { l2Incomplete: boolean; defaultAction: 'mask' | 'generalize' },
+  opts: {
+    l2Incomplete: boolean;
+    defaultAction: 'mask' | 'generalize';
+    /** 지금 고른 선택으로 각 항목이 무엇으로 바뀌는지 (null = 그대로) */
+    preview?: (choices: Choice[]) => (string | null)[];
+  },
 ): Promise<{ detection: Detection; choice: Choice }[] | null> {
   const r = getRoot();
   return new Promise((resolve) => {
@@ -80,26 +124,118 @@ export function showConfirm(
       dialog.appendChild(note);
     }
 
-    const selects: HTMLSelectElement[] = [];
-    detections.forEach((d) => {
+    // 지문이 길면 항목이 많아지므로 종류별로 묶는다 (이름은 이름끼리, 주소는 주소끼리).
+    // 같은 단어가 여러 번 나오면 한 줄로 합치고(×2), 그 줄의 선택을 모든 위치에 적용한다.
+    // 원래 단어는 확장 안(닫힌 Shadow DOM)에서만 보여 주고 어디에도 저장하지 않는다.
+    const OPTIONS: [Choice, string][] = [['mask', '마스킹'], ['generalize', '일반화'], ['keep', '그대로']];
+    const makeSelect = (label: string, extra?: [string, string]) => {
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', label);
+      if (extra) { const o = document.createElement('option'); o.value = extra[0]; o.textContent = extra[1]; sel.appendChild(o); }
+      OPTIONS.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+      return sel;
+    };
+
+    type Line = { indices: number[]; select: HTMLSelectElement; result: HTMLSpanElement };
+    const lines: Line[] = [];
+    const groups = new Map<string, Map<string, number[]>>(); // 종류 → 단어 → detections 번호 (처음 나온 순서)
+    detections
+      .map((d, i) => ({ d, i }))
+      .sort((a, b) => a.d.start - b.d.start)
+      .forEach(({ d, i }) => {
+        const byText = groups.get(d.type) ?? new Map<string, number[]>();
+        groups.set(d.type, byText);
+        byText.set(d.text, [...(byText.get(d.text) ?? []), i]);
+      });
+
+    const choiceOf = new Array<Choice>(detections.length).fill(opts.defaultAction);
+
+    groups.forEach((byText, type) => {
+      const label = LABEL[type] ?? type;
       const row = document.createElement('div');
       row.className = 'row';
       const name = document.createElement('strong');
-      name.textContent = LABEL[d.type] ?? d.type; // 실제 값은 화면에도 다시 노출하지 않음
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = `근거: ${d.reason}`;
-      const sel = document.createElement('select');
-      sel.setAttribute('aria-label', `${LABEL[d.type]} 처리 방법`);
-      const OPTIONS: [string, string][] = [['mask', '마스킹'], ['generalize', '일반화'], ['keep', '그대로']];
-      OPTIONS.forEach(([v, t]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o);
+      name.textContent = label;
+      const count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = `${byText.size}개`;
+      name.appendChild(count);
+      // 묶음 선택: 바꾸면 아래 모든 단어에 적용. 단어별로 다르게 고르면 "직접 선택"으로 표시
+      const groupSel = makeSelect(`${label} 모두 처리 방법`, ['mixed', '직접 선택']);
+      groupSel.value = opts.defaultAction;
+      const head = document.createElement('div');
+      head.className = 'head';
+      head.append(name, groupSel);
+      row.appendChild(head);
+
+      const groupLines: Line[] = [];
+      byText.forEach((indices, text) => {
+        const item = document.createElement('div');
+        item.className = 'item';
+        const change = document.createElement('div');
+        change.className = 'change';
+        const orig = document.createElement('span');
+        orig.className = 'orig';
+        orig.textContent = text;
+        const arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.textContent = '→';
+        const result = document.createElement('span');
+        result.className = 'result';
+        change.append(orig, arrow, result);
+        if (indices.length > 1) {
+          const times = document.createElement('span');
+          times.className = 'times';
+          times.textContent = `×${indices.length}`;
+          change.appendChild(times);
+        }
+        const first = detections[indices[0]!]!;
+        change.title = `근거: ${first.reason}`;
+        const sel = makeSelect(`${label} ${text} 처리 방법`);
+        sel.value = opts.defaultAction;
+        // 단어가 하나뿐인 묶음은 위의 묶음 선택 하나로 충분하다
+        if (byText.size === 1) sel.style.display = 'none';
+        item.append(change, sel);
+        row.appendChild(item);
+        const line = { indices, select: sel, result };
+        lines.push(line);
+        groupLines.push(line);
+        sel.addEventListener('change', () => {
+          const vals = new Set(groupLines.map((l) => l.select.value));
+          groupSel.value = vals.size === 1 ? [...vals][0]! : 'mixed';
+          refresh();
+        });
       });
-      sel.value = opts.defaultAction;
-      selects.push(sel);
-      row.append(name, meta, sel);
+
+      // 종류가 하나뿐인 L1 형식(전화번호 등)은 근거를 한 줄로 보여 준다
+      const reasons = new Set([...byText.values()].map((ix) => detections[ix[0]!]!.reason));
+      if (reasons.size === 1) {
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = `근거: ${[...reasons][0]}`;
+        row.appendChild(meta);
+      }
+
+      groupSel.addEventListener('change', () => {
+        if (groupSel.value === 'mixed') return;
+        groupLines.forEach((l) => { l.select.value = groupSel.value; });
+        refresh();
+      });
       dialog.appendChild(row);
     });
+
+    // 선택을 바꿀 때마다 미리보기 갱신 (번호가 앞뒤 항목에 따라 달라지므로 전체를 다시 계산)
+    function refresh() {
+      lines.forEach((l) => l.indices.forEach((i) => { choiceOf[i] = l.select.value as Choice; }));
+      const reps = opts.preview?.(choiceOf) ?? choiceOf.map(() => null);
+      lines.forEach((l) => {
+        const i = l.indices[0]!;
+        const keep = choiceOf[i] === 'keep';
+        l.result.classList.toggle('keep', keep);
+        l.result.textContent = keep ? '그대로 전송' : reps[i] ?? '';
+      });
+    }
+    refresh();
 
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -112,7 +248,7 @@ export function showConfirm(
     dialog.appendChild(actions);
     overlay.appendChild(dialog);
     r.appendChild(overlay);
-    ok.focus();
+    ok.focus({ preventScroll: true }); // 항목이 많아도 맨 위(첫 항목)부터 보이게
 
     const close = (result: { detection: Detection; choice: Choice }[] | null) => {
       overlay.remove();
@@ -120,7 +256,7 @@ export function showConfirm(
     };
     cancel.addEventListener('click', () => close(null));
     ok.addEventListener('click', () =>
-      close(detections.map((d, i) => ({ detection: d, choice: (selects[i]?.value ?? 'mask') as Choice }))),
+      close(detections.map((d, i) => ({ detection: d, choice: choiceOf[i] ?? 'mask' }))),
     );
     overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(null); });
   });

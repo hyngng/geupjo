@@ -1,5 +1,5 @@
 import type { Detection } from '../../shared/types';
-import { around, clamp01, hasAny, isBounded, NEGATIVE_WORDS, SCORE } from '../context';
+import { around, clamp01, hasAny, hasNegativeContext, isBounded, SCORE } from '../context';
 
 // 휴대전화: 010-XXXX-XXXX, 구번호 011·016·017·018·019 (+3~4자리), 구분자는 하이픈·공백·점 허용
 const MOBILE = /01[016789][-. ]?\d{3,4}[-. ]?\d{4}/g;
@@ -25,7 +25,7 @@ export function detectPhone(text: string): Detection[] {
       let score = SCORE.pattern + SCORE.validated;
       const reasons = ['전화번호 형식'];
       if (hasAny(ctx, POSITIVE)) { score += SCORE.positiveContext; reasons.push('연락처 문맥'); }
-      if (hasAny(ctx, NEGATIVE_WORDS)) { score += SCORE.negativeContext; reasons.push('주문·금액 문맥(감점)'); }
+      if (hasNegativeContext(ctx)) { score += SCORE.negativeContext; reasons.push('주문·금액 문맥(감점)'); }
 
       out.push({
         type: 'phone', level: 'L1', start, end, text: m[0],
