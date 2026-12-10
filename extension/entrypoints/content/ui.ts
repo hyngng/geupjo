@@ -187,14 +187,21 @@ async function runTransition(
     if (activeTransitions.get(input) === finish) activeTransitions.delete(input);
   };
   activeTransitions.set(input, finish);
+  // 탭이 백그라운드에서 돌아오면 타이머보다 transitionend가 먼저 올 수 있다.
+  const lastAfter = rolls[rolls.length - 1]?.node.children[1];
+  if (lastAfter) {
+    layer.addEventListener('transitionend', (e) => {
+      if (e.target === lastAfter && e.propertyName === 'transform') finish();
+    });
+  }
 
   const duration = 300 + rolls.length * 70;
   const started = performance.now();
   // 쓰기만 직렬화한다. 애니메이션 끝까지 큐에 잡아 두면 연속 클릭이 몇 초씩 밀린다.
   const commitPromise = queueEditorWrite(input, commit).catch(() => false);
-  // 탭이 백그라운드면 requestAnimationFrame이 멈춰 색 복원·레이어 제거가 영구히 안 끝난다.
-  // 레이아웃은 위에서 이미 읽었으므로 타이머로 시작해도 화면 전환은 그대로 동작한다.
-  await new Promise<void>((resolve) => setTimeout(resolve, 32));
+  // 타이머와 requestAnimationFrame은 백그라운드 탭에서 크게 지연된다.
+  // 레이아웃을 한 번 강제해 전환 전 상태를 확정한 뒤 같은 작업에서 바로 시작한다.
+  void layer.offsetHeight;
   if (token === transitionTokens.get(input)) {
     layer.classList.add('go');
     for (const roll of rolls) {
@@ -262,7 +269,11 @@ function setOpen(input: HTMLElement, open: boolean) {
   const badge = badges.get(input);
   if (!badge) return;
   badge.classList.toggle('open', open);
-  if (open) requestAnimationFrame(() => place(input, badge));
+  if (open) {
+    // 접힌 상태에서 잰 알약 위치는 0이다. 펼칠 때 다시 계산해 준다.
+    setBadgeChoice(input, views.get(input)?.choice ?? 'keep');
+    requestAnimationFrame(() => place(input, badge));
+  }
 }
 
 function closeAllBadges() {
@@ -355,7 +366,10 @@ export function updateBadge(
       button.setAttribute('aria-pressed', 'false');
       button.textContent = choice === 'keep' ? '원문' : choice === 'mask' ? '마스킹' : '일반화';
       button.addEventListener('click', (event) => {
-        event.stopPropagation(); choiceHandlers.get(input)?.(counts.get(input) ?? [], choice);
+        event.stopPropagation();
+        // 쓰기·전환이 끝날 때까지 기다리지 말고 클릭 즉시 알약을 옮긴다.
+        setBadgeChoice(input, choice);
+        choiceHandlers.get(input)?.(counts.get(input) ?? [], choice);
       }); track.appendChild(button);
     });
     menu.appendChild(track);
