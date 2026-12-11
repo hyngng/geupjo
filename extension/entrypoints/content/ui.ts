@@ -57,6 +57,22 @@ function getRoot(): ShadowRoot {
     .roll .after { position:absolute; left:0; top:0; width:max-content; transform:translateY(100%); opacity:0; }
     .roll.go .before { transform:translateY(-100%); opacity:0; }
     .roll.go .after { transform:none; opacity:1; }
+    .corner-groups { position:absolute; right:0; bottom:36px; display:none; flex-direction:column; gap:2px; box-sizing:border-box;
+                     width:max-content; min-width:240px; max-width:360px; max-height:50vh; overflow:auto; padding:6px;
+                     border-radius:12px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px/1.35 system-ui,sans-serif; }
+    .corner:not(.menu-left) .corner-groups { right:auto; left:0; }
+    .corner.groups-down .corner-groups { bottom:auto; top:36px; }
+    .corner.open .corner-groups.has { display:flex; }
+    .g-row { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:8px; }
+    .g-row:hover { background:#f6f7f8; }
+    .g-info { flex:1; min-width:0; }
+    .g-head { font-weight:600; }
+    .g-head .g-n { color:#5f6368; font-weight:normal; margin-left:4px; }
+    .g-words { color:#5f6368; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+    .g-choices { display:flex; gap:2px; flex:0 0 auto; }
+    .corner .g-choices button { padding:4px 8px; font-size:12px; border-radius:999px; background:#f1f3f4; }
+    .corner .g-choices button[aria-pressed="true"] { background:#202124; color:#fff; }
+    .corner .g-choices button:disabled { opacity:.4; cursor:default; }
     @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } }
     .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
                display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
@@ -93,6 +109,8 @@ export interface BadgeView {
   hasChanges: boolean;       // 확장이 글자를 바꾼 적이 있는가
   choice: Choice | 'mixed';
   toRendered?: (start: number, end: number) => { start: number; end: number };
+  /** 항목별 지금 선택 (종류별 묶음 패널에 표시) */
+  choiceOf?: (d: Detection) => Choice;
 }
 
 // 입력 요소마다 배지를 따로 둔다. 화면에 입력창이 여러 개여도 각자의 감지 건수를 보여 준다.
@@ -348,6 +366,8 @@ function place(input: HTMLElement, badge: HTMLDivElement) {
   const top = above >= 4 ? above : Math.min(innerHeight - size - 4, rect.bottom + gap);
   // 메뉴가 화면 오른쪽에 잘리지 않도록 공간이 부족하면 배지의 왼쪽으로 펼친다.
   badge.classList.toggle('menu-left', left + size + 32 + 260 + 8 > innerWidth);
+  // 종류별 패널은 화면 위쪽 공간이 모자라면 배지 아래로 펼친다
+  badge.classList.toggle('groups-down', top < innerHeight / 2);
   badge.style.top = `${top}px`;
   badge.style.left = `${left}px`;
 }
@@ -377,6 +397,64 @@ function layoutPill(input: HTMLElement) {
     pill.style.transform = `translateX(${selected.offsetLeft}px)`;
   } else {
     pill.style.opacity = '0';
+  }
+}
+
+/** 항목을 종류별로 묶는다 (글에 처음 나온 순서). 같은 단어는 한 번만 보여 주고 개수를 센다 */
+function groupByType(items: Detection[]): { type: string; items: Detection[] }[] {
+  const order: string[] = [];
+  const map = new Map<string, Detection[]>();
+  for (const d of [...items].sort((a, b) => a.start - b.start)) {
+    if (!map.has(d.type)) { map.set(d.type, []); order.push(d.type); }
+    map.get(d.type)!.push(d);
+  }
+  return order.map((type) => ({ type, items: map.get(type)! }));
+}
+
+function renderGroups(input: HTMLElement, badge: HTMLDivElement) {
+  const panel = badge.querySelector<HTMLDivElement>('.corner-groups');
+  if (!panel) return;
+  const items = counts.get(input) ?? [];
+  const view = views.get(input);
+  const choiceOf = view?.choiceOf ?? (() => 'keep' as Choice);
+  panel.replaceChildren();
+  panel.classList.toggle('has', items.length > 0);
+  for (const group of groupByType(items)) {
+    const row = document.createElement('div'); row.className = 'g-row';
+    const info = document.createElement('div'); info.className = 'g-info';
+    const head = document.createElement('div'); head.className = 'g-head';
+    head.textContent = LABEL[group.type] ?? group.type;
+    const n = document.createElement('span'); n.className = 'g-n'; n.textContent = `${group.items.length}개`;
+    head.appendChild(n);
+    const words = document.createElement('div'); words.className = 'g-words';
+    const seen = new Map<string, number>();
+    group.items.forEach((d) => seen.set(d.text, (seen.get(d.text) ?? 0) + 1));
+    words.textContent = [...seen].map(([w, c]) => (c > 1 ? `${w} ×${c}` : w)).join(', ');
+    words.title = words.textContent;
+    info.append(head, words);
+
+    const choices = group.items.map(choiceOf);
+    const current = choices.every((c) => c === choices[0]) ? choices[0] : null;
+    // 일반화 규칙이 없는 종류(카드·계좌번호 등)는 일반화 버튼을 끈다
+    const canGeneralize = group.items.some((d) => {
+      const g = generalize(d, new ReplacementMap());
+      return g !== null && g !== mask(d, new ReplacementMap());
+    });
+    const box = document.createElement('div'); box.className = 'g-choices';
+    (['keep', 'mask', 'generalize'] as Choice[]).forEach((choice) => {
+      const button = document.createElement('button');
+      button.textContent = CHOICE_LABEL[choice];
+      button.setAttribute('aria-pressed', String(current === choice));
+      button.setAttribute('aria-label', `${LABEL[group.type] ?? group.type} ${CHOICE_LABEL[choice]}`);
+      button.disabled = choice === 'generalize' && !canGeneralize;
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        choiceHandlers.get(input)?.(group.items, choice);
+      });
+      box.appendChild(button);
+    });
+    row.append(info, box);
+    panel.appendChild(row);
   }
 }
 
@@ -494,7 +572,10 @@ export function updateBadge(
     });
     menu.appendChild(track);
     const countButton = document.createElement('button'); countButton.className = 'count'; countButton.setAttribute('aria-label', '민감 정보 전체 처리');
-    badge.append(menu, countButton);
+    // 종류별 묶음: 이름은 이름끼리, 주소는 주소끼리 한 줄에서 보고 한 번에 고른다
+    const groups = document.createElement('div'); groups.className = 'corner-groups';
+    groups.setAttribute('role', 'group'); groups.setAttribute('aria-label', '종류별 처리');
+    badge.append(menu, countButton, groups);
     const menuEl = menu;
     badge.addEventListener('mouseenter', () => { clearTimeout(closeTimer); setOpen(input, true); });
     menuEl.addEventListener('mouseenter', () => { clearTimeout(closeTimer); setOpen(input, true); });
@@ -525,6 +606,7 @@ export function updateBadge(
   badge.classList.toggle('done', view.count === 0);
   const counter = badge.querySelector<HTMLButtonElement>('.count');
   if (counter) counter.textContent = view.count ? String(view.count) : '✓';
+  renderGroups(input, badge);
   place(input, badge);
 
   const oldListener = editorListeners.get(input);

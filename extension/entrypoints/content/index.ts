@@ -14,6 +14,7 @@ import { clearHighlights, renderHighlights } from './highlight';
 import { removeBadge, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
 import { decisionKey, diffEdits, mapRange, recordPlan, renderPlan, type Choice } from '../../src/engine/transform';
 import { startRestore } from './restore';
+import { sendToBackground } from './runtime';
 
 export default defineContentScript({
   matches: SUPPORTED_SITES,
@@ -47,7 +48,9 @@ export default defineContentScript({
       }
       if (count === lastCount) return;
       lastCount = count;
-      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count } satisfies Message).catch(() => {});
+      // 확장을 새로고침하면 열린 탭의 예전 스크립트는 연결이 끊긴다. 그때 바로 부르면
+      // "Extension context invalidated" 가 동기적으로 던져지므로 runtime.ts 를 거친다
+      void sendToBackground({ target: 'background', kind: 'DETECTION_COUNT', count });
     };
 
     // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
@@ -87,6 +90,7 @@ export default defineContentScript({
           hasChanges: true,
           choice: first && choices.every((c) => c === first) ? first : 'mixed',
           toRendered: (start: number, end: number) => mapRange(start, end, draft.edits),
+          choiceOf: (d) => draft.decisions.get(decisionKey(d)) ?? 'keep',
         };
       }
       return { items, count: items.length, hasChanges: false, choice: 'keep' };
@@ -170,7 +174,8 @@ export default defineContentScript({
           else {
             // AI 답변에서 원래 단어로 되돌릴 수 있게 입력창에 넣은 치환을 기록 (메모리에만)
             recordPlan(doc.replacements, current.baseText, plan.edits);
-            analyzeSync(input, doc);
+            // 글이 바뀌면 문장도 새것이라 모델(L2) 검사도 다시 받는다. (안 하면 남은 이름·학교가 0개로 보였다)
+            void analyze(input, doc);
           }
         }).catch(() => { if (token === doc.writeToken) fail(); });
       };

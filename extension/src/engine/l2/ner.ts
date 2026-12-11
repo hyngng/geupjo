@@ -88,6 +88,7 @@ export function decodeBio(
  * - 숫자 중간에서 끊긴 구간은 버린다 ("977대대"의 "97")
  * - 주소가 단어 중간에서 시작하면 단어 시작까지 넓힌다 ("판교역로"의 "역로" → "판교역로")
  * - 주소 외 종류가 단어 중간에서 시작하면 버린다 ("부르조아"의 "조")
+ * - 이미 가린 글자는 버린다: "김**"의 "김", "[이름1]" 안쪽 (우리가 바꾼 결과를 다시 개인정보로 세지 않게)
  */
 export function refineSpans(text: string, spans: NerSpan[]): NerSpan[] {
   const out: NerSpan[] = [];
@@ -95,6 +96,8 @@ export function refineSpans(text: string, spans: NerSpan[]): NerSpan[] {
     let { start } = s;
     const { end } = s;
     if (end < text.length && /\d/.test(text.charAt(end - 1)) && /\d/.test(text.charAt(end))) continue;
+    if (text.slice(s.start, end).includes('*') || text.charAt(end) === '*') continue;
+    if (/\[[^\]\s]*$/.test(text.slice(0, s.start)) && /^[^[\s]*\]/.test(text.slice(end))) continue;
     if (start > 0 && WORD.test(text.charAt(start - 1))) {
       if (s.label !== 'ADDRESS') continue;
       while (start > 0 && WORD.test(text.charAt(start - 1))) start--;

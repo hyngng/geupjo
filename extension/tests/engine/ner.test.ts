@@ -79,6 +79,12 @@ describe('refineSpans: 후처리', () => {
     expect(refineSpans(t, [span(t, '97', 'BIRTH')])).toEqual([]);
   });
 
+  it('이미 가린 글자는 버림 (김**의 김, [이름1] 안쪽)', () => {
+    const t = '친구 김**이랑 [이름1] 만나';
+    expect(refineSpans(t, [span(t, '김', 'NAME')])).toEqual([]);
+    expect(refineSpans(t, [span(t, '이름1', 'NAME')])).toEqual([]);
+  });
+
   it('조사가 붙은 이름은 유지 (서희가의 서희)', () => {
     const t = '서희가 왔다';
     expect(refineSpans(t, [span(t, '서희', 'NAME')])).toHaveLength(1);
