@@ -12,7 +12,8 @@ import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
 import { clearHighlights, renderHighlights } from './highlight';
 import { removeBadge, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
-import { decisionKey, diffEdits, mapRange, renderPlan, type Choice } from '../../src/engine/transform';
+import { decisionKey, diffEdits, mapRange, recordPlan, renderPlan, type Choice } from '../../src/engine/transform';
+import { startRestore } from './restore';
 
 export default defineContentScript({
   matches: SUPPORTED_SITES,
@@ -51,13 +52,15 @@ export default defineContentScript({
 
     // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
     browser.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== 'local' || !changes.settings) return;
-      void getSettings()
-        .then((next) => {
+      if (areaName !== 'local' || (!changes.settings && !changes.exceptions)) return;
+      void Promise.all([getSettings(), getExceptions()])
+        .then(([next, nextExceptions]) => {
           settings = next;
           for (const [input, doc] of states) {
             doc.settings = next;
+            doc.exceptions = nextExceptions;
             doc.cache.clear(); // 종류·강도가 바뀌면 문장별 캐시를 다시 만든다
+            doc.l2Done.clear(); // 모델 결과도 새 설정으로 다시 받는다
             doc.draft = null;  // 예전 선택은 새 설정에 맞지 않으므로 버린다
           }
           if (!next.enabled) {
@@ -92,7 +95,7 @@ export default defineContentScript({
 
     const refreshUI = (input: HTMLElement, doc: DocumentState) => {
       const view = viewFor(doc);
-      renderHighlights(input, doc.visibleDetections());
+      renderHighlights(input, doc.visibleDetections(), doc.text); // 위치는 doc.text(innerText) 기준
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
       reportCount();
     };
@@ -149,7 +152,11 @@ export default defineContentScript({
         ).then((ok) => {
           if (token !== doc.writeToken) return; // 그 뒤에 고른 선택이 이 결과를 대신했다
           if (!ok) fail();
-          else analyzeSync(input, doc);
+          else {
+            // AI 답변에서 원래 단어로 되돌릴 수 있게 입력창에 넣은 치환을 기록 (메모리에만)
+            recordPlan(doc.replacements, current.baseText, plan.edits);
+            analyzeSync(input, doc);
+          }
         }).catch(() => { if (token === doc.writeToken) fail(); });
       };
 
@@ -203,5 +210,21 @@ export default defineContentScript({
       () => [...states.keys()],
       () => settings,
     );
+
+    // AI 답변 속 [이름1] 같은 치환어를 내 화면에서만 원래 단어로 보여 준다.
+    // 입력창마다 치환 맵이 따로라, 같은 치환어가 서로 다른 단어를 가리키면 그 치환어는 되돌리지 않는다.
+    startRestore(() => {
+      const table = new Map<string, string>();
+      const conflict = new Set<string>();
+      for (const doc of states.values()) {
+        for (const [rep, orig] of doc.replacements.restorable()) {
+          const prev = table.get(rep);
+          if (prev !== undefined && prev !== orig) conflict.add(rep);
+          else table.set(rep, orig);
+        }
+      }
+      conflict.forEach((rep) => table.delete(rep));
+      return table;
+    });
   },
 });

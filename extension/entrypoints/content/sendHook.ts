@@ -6,7 +6,7 @@
 
 import type { Settings } from '../../src/shared/types';
 import { isDomainAllowlisted } from '../../src/shared/domain';
-import { decisionKey, renderPlan, type DecisionMap } from '../../src/engine/transform';
+import { decisionKey, previewChoices, recordPlan, renderPlan, type Choice, type DecisionMap } from '../../src/engine/transform';
 import { judge } from '../../src/engine';
 import {
   SEND_CANDIDATE,
@@ -23,7 +23,7 @@ import type { DocumentState } from './state';
 import { analyze, analyzeSync } from './watcher';
 import { showConfirm, showNotice } from './ui';
 
-const L2_TIMEOUT_MS = 250; // 전송 지연 목표 300ms 내에서 모델 응답을 기다리는 상한
+const L2_TIMEOUT_MS = 400; // 설계 문서 9장 타임아웃 정책
 
 export function installSendHook(
   getState: (input: HTMLElement) => DocumentState | null,
@@ -63,7 +63,12 @@ export function installSendHook(
 
       const targets = doc.detections.filter((d) => judge(d, settings.alertLevel, doc.isBlocklisted()) === 'popup');
       if (targets.length > 0) {
-        const choices = await showConfirm(targets, { l2Incomplete: doc.pendingL2, defaultAction: settings.defaultAction });
+        const choices = await showConfirm(targets, {
+          l2Incomplete: doc.pendingL2,
+          defaultAction: settings.defaultAction,
+          // 확인 창에서 항목별로 "원래 단어 → 바뀔 모습"을 보여 준다 (실제 번호는 소모하지 않음)
+          preview: (cs: Choice[]) => previewChoices(targets.map((d, i) => ({ detection: d, choice: cs[i] ?? 'mask' })), doc.replacements),
+        });
         if (!choices) {
           shouldResume = false; // 취소: 전송하지 않음
         } else {
@@ -73,6 +78,8 @@ export function installSendHook(
             choices.map(({ detection, choice }) => [decisionKey(detection), choice]),
           );
           const plan = renderPlan(doc.text, doc.detections, decisions, doc.replacements);
+          // AI 답변에서 원래 단어로 되돌릴 수 있게 실제로 보낸 치환을 기록 (메모리에만)
+          recordPlan(doc.replacements, doc.text, plan.edits);
           if (plan.text !== doc.text) {
             doc.draft = null; // 전송 시점의 결과가 새 기준이 된다
             const ok = await queueEditorWrite(input, () => writeEditorText(input, plan.text));

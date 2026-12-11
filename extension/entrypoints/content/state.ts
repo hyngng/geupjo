@@ -29,6 +29,10 @@ export class DocumentState {
   sessionIgnored = new Set<string>();
   replacements = new ReplacementMap();
   pendingL2 = false;
+  /** L2 모델 검사를 마친 문장 / 지금 요청 중인 문장 / 진행 중인 요청 */
+  l2Done = new Set<string>();
+  l2InFlight = new Set<string>();
+  l2Requests = new Set<Promise<void>>();
   onChange: (input: HTMLElement) => void = () => {};
 
   constructor(public settings: Settings, public exceptions: string[]) {}

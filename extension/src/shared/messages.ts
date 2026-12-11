@@ -5,12 +5,11 @@ import { browser } from 'wxt/browser';
 
 import type { Settings } from './types';
 
-export interface NerEntity {
+import type { NerSpan } from '../engine/l2/ner';
+
+/** offscreen 이 돌려주는 구간. sentence 는 요청한 sentences 배열의 위치 */
+export interface NerEntity extends NerSpan {
   sentence: number;
-  start: number;
-  end: number;
-  label: 'PS' | 'LC' | 'OG';
-  score: number;
 }
 
 export type Message =
@@ -35,6 +34,12 @@ export interface DetectionCountResponse {
 }
 
 export type NerStatus = { state: 'loading' | 'ready' | 'error'; loadMs?: number; error?: string };
+
+/** offscreen 응답. 모델을 불러오지 못하면 error 를 채우고 entities 는 비운다 */
+export interface NerResult extends NerResponse {
+  error?: string;
+  inferMs?: number;
+}
 
 /** 타입이 맞는 메시지만 보내도록 감싼 함수 */
 export function send<T = unknown>(msg: Message): Promise<T> {

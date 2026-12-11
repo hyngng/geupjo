@@ -32,7 +32,18 @@ export const SCORE = {
 } as const;
 
 /** 공통 부정 문맥: 주문번호, 금액 등 */
-export const NEGATIVE_WORDS = ['주문번호', '주문 번호', '송장', '운송장', '원', '금액', '결제금액', '모델명', '제품번호'];
+export const NEGATIVE_WORDS = ['주문번호', '주문 번호', '송장', '운송장', '금액', '결제금액', '모델명', '제품번호'];
+
+/**
+ * 금액 표현: 숫자 바로 뒤의 '원' (5000원, 3만 원, 10,000원)
+ * '원' 한 글자를 단어 목록에 넣으면 회원·직원·병원·원해요 안에서도 걸려 점수가 깎인다
+ */
+const MONEY = /\d[\d,]*\s*(?:천|만|억)?\s*원/;
+
+/** 주문번호·금액 같은 부정 문맥이 있는지 */
+export function hasNegativeContext(ctx: string): boolean {
+  return hasAny(ctx, NEGATIVE_WORDS) || MONEY.test(ctx);
+}
 
 /** 전각 ASCII·숫자와 전각 공백을 같은 길이의 ASCII 문자로 바꿔 탐지한다. */
 export function normalizeDetectionText(text: string): string {

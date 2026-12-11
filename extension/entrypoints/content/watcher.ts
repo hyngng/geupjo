@@ -1,27 +1,30 @@
 // 설계 문서 5-3 입력 감시와 선검사
 // - IME(한글) 조합 중에는 실행하지 않는다
 // - 입력이 멈추면(idleDelayMs) 바뀐 문장만 검사하고 캐시한다
-// - 동기 L1·규칙 L2는 브라우저 안에서 실행한다. NER 연결 전까지 offscreen 요청은 하지 않는다.
+// - 동기 L1·규칙 L2는 브라우저 안에서 바로 실행하고,
+//   L2(NER 모델)는 백그라운드 → offscreen 으로 요청한다. 결과는 문장 단위로 캐시에 합친다
 
-import { browser } from 'wxt/browser';
 import { readEditorText } from '../../src/adapters/editor';
 import type { Detection } from '../../src/shared/types';
-import type { Message, NerResponse } from '../../src/shared/messages';
+import type { NerResult } from '../../src/shared/messages';
 import { detectSync, filterAndMerge, splitSentences } from '../../src/engine';
+import { toDetection } from '../../src/engine/l2/ner';
+import { sendToBackground } from './runtime';
 import { isDomainAllowlisted } from '../../src/shared/domain';
 import type { DocumentState } from './state';
 import { interruptTextTransition } from './ui';
 
-/** NER 실행 파일·모델이 확장에 포함되기 전까지 비활성화한다. */
-export const NER_ENABLED = false;
+/** L2 모델(offscreen) 사용 여부. 모델 파일이 없으면 오류만 나고 L1·규칙은 그대로 동작한다 (fail-open) */
+export const NER_ENABLED = true;
 
 export function watchInput(input: HTMLElement, doc: DocumentState) {
   let composing = false;
   let timer: number | undefined;
 
   if (NER_ENABLED) {
+    // 입력창을 누르는 순간 모델을 미리 불러와 첫 검사 지연을 줄인다
     input.addEventListener('focus', () => {
-      browser.runtime.sendMessage({ target: 'background', kind: 'NER_WARMUP' } satisfies Message).catch(() => {});
+      void sendToBackground({ target: 'background', kind: 'NER_WARMUP' });
     }, { once: true });
   }
 
@@ -72,6 +75,7 @@ export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
     doc.text = text;
     doc.detections = [];
     doc.cache.clear();
+    doc.l2Done.clear(); // 캐시를 비우면 모델 결과도 다시 받아야 한다
     doc.onChange(input);
     return;
   }
@@ -91,40 +95,58 @@ export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
 /** 전송 경로에서도 재사용: 캐시에 없는 문장만 추가로 검사 */
 export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = false) {
   analyzeSync(input, doc);
-  if (!NER_ENABLED || doc.detections.length === 0) return;
+  if (!NER_ENABLED || !doc.settings.enabled || isDomainAllowlisted(location.hostname, doc.settings.domainAllowlist)) return;
 
+  // L2(NER): 아직 모델 검사를 안 받았고, 지금 요청 중도 아닌 문장만 보낸다
   const sentences = splitSentences(doc.text);
-  const missing = sentences.filter((s) => !doc.cache.has(s.text));
-  if (missing.length === 0) return;
-  const version = doc.version;
-  doc.pendingL2 = true;
-  const req = browser.runtime.sendMessage({
-    target: 'background', kind: 'NER_REQUEST',
-    reqId: crypto.randomUUID(), docId: doc.docId, version,
-    sentences: missing.map((s) => s.text),
-  } satisfies Message) as Promise<NerResponse | null>;
+  const need = [...new Set(sentences.map((s) => s.text))].filter((t) => !doc.l2Done.has(t) && !doc.l2InFlight.has(t));
+  if (need.length > 0) {
+    need.forEach((t) => doc.l2InFlight.add(t));
+    doc.pendingL2 = true;
+    // 확장이 새로고침돼 연결이 끊긴 탭이면 undefined → L1 만으로 계속 동작
+    const req = sendToBackground<NerResult>({
+      target: 'background', kind: 'NER_REQUEST',
+      reqId: crypto.randomUUID(), docId: doc.docId, version: doc.version,
+      sentences: need,
+    }).then((res) => applyL2(input, doc, need, res));
+    doc.l2Requests.add(req);
+    void req.finally(() => doc.l2Requests.delete(req));
+  }
 
-  const apply = (res: NerResponse | null) => {
-    doc.pendingL2 = false;
-    if (!res || res.version !== doc.version) return; // 입력이 이미 바뀜 → 버림
-    res.entities.forEach((e) => {
-      const sentence = missing[e.sentence]?.text;
-      if (sentence === undefined) return;
-      const l2: Detection = {
-        type: e.label === 'PS' ? 'name' : e.label === 'LC' ? 'address' : 'company', // TODO: 학교/회사 구분 규칙
-        level: 'L2', start: e.start, end: e.end, text: sentence.slice(e.start, e.end),
-        score: e.score, reason: 'NER 모델',
-      };
-      const merged = filterAndMerge([...(doc.cache.get(sentence) ?? []), l2], doc.options());
-      doc.cache.set(sentence, merged);
-    });
-    doc.detections = collect(splitSentences(doc.text), doc);
-    // TODO(L3 담당): doc.detections 로 준식별자 점수 계산 후 경고 추가
-    doc.onChange(input);
-  };
+  // 전송 경로: 진행 중인 모든 L2 요청이 끝날 때까지 (타임아웃은 sendHook 이 건다)
+  if (waitL2) await Promise.all([...doc.l2Requests]);
+}
 
-  if (waitL2) apply(await req.catch(() => null));
-  else void req.then(apply).catch(() => { doc.pendingL2 = false; });
+/**
+ * L2 결과를 문장 캐시에 합친다.
+ * 입력이 그사이 바뀌어도 결과는 "그 문장"에 대한 것이므로 버리지 않는다.
+ */
+function applyL2(input: HTMLElement, doc: DocumentState, sent: string[], res: NerResult | undefined) {
+  sent.forEach((t) => doc.l2InFlight.delete(t));
+  doc.pendingL2 = doc.l2InFlight.size > 0;
+
+  if (!res || res.error) {
+    // 모델을 못 불러왔거나 오류: L1 결과만으로 계속 동작 (fail-open). 다음 검사 때 다시 시도한다
+    if (res?.error) console.warn('[개인정보 지킴이] 정밀 검사(L2)를 하지 못했어요:', res.error);
+    return;
+  }
+
+  sent.forEach((sentence, i) => {
+    doc.l2Done.add(sentence);
+    const l2 = res.entities
+      .filter((e) => e.sentence === i)
+      .map((e) => toDetection(sentence, e))
+      .filter((d): d is Detection => d !== null);
+    if (l2.length === 0) return;
+    const l1 = doc.cache.get(sentence) ?? detectSync(sentence, doc.options());
+    doc.cache.set(sentence, filterAndMerge([...l1, ...l2], doc.options()));
+  });
+
+  // 선택을 바꾸는 중(draft)에는 기준 텍스트가 고정돼 있으므로 화면만 다음 분석 때 맞춘다
+  if (doc.pendingWrites > 0) return;
+  doc.detections = collect(splitSentences(doc.text), doc);
+  // TODO(L3 담당): doc.detections 로 준식별자 점수 계산 후 경고 추가
+  doc.onChange(input);
 }
 
 /** 문장별 캐시 결과를 전체 텍스트 위치로 바꿔 모은다 */
