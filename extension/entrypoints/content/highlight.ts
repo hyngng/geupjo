@@ -1,13 +1,15 @@
 // 설계 문서 5-6: 감지 구간 강조
 // 사이트 DOM을 바꾸지 않고 글자 범위에만 스타일을 입힌다.
 // contenteditable은 CSS Custom Highlight API, textarea·input은 닫힌 shadow 안의 사각형 레이어를 쓴다.
-// 두 방식의 배경색은 같다 (빨강 50%).
+// 두 방식은 미처리 빨강, 처리 완료 초록 상태를 같은 색으로 표시한다.
 
 import type { Detection } from '../../src/shared/types';
 
 const HIGH = 'pg-pii-high';
 const REVIEW = 'pg-pii-review';
-const BACKGROUND = 'rgba(217, 48, 37, .5)';
+const PROCESSED = 'pg-pii-processed';
+const RED_BACKGROUND = 'rgba(217, 48, 37, .5)';
+const GREEN_BACKGROUND = 'rgba(24, 128, 56, .5)';
 let styleInjected = false;
 
 function injectStyle() {
@@ -16,10 +18,18 @@ function injectStyle() {
   const style = document.createElement('style');
   style.textContent = `
     ::highlight(${HIGH}), ::highlight(${REVIEW}) {
-      background-color: ${BACKGROUND};
+      background-color: ${RED_BACKGROUND};
       text-decoration-line: underline;
       text-decoration-style: solid;
       text-decoration-color: #d93025;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 2px;
+    }
+    ::highlight(${PROCESSED}) {
+      background-color: ${GREEN_BACKGROUND};
+      text-decoration-line: underline;
+      text-decoration-style: solid;
+      text-decoration-color: #188038;
       text-decoration-thickness: 2px;
       text-underline-offset: 2px;
     }
@@ -46,6 +56,7 @@ function clearCssHighlights() {
   if (!('highlights' in CSS)) return;
   CSS.highlights.delete(HIGH);
   CSS.highlights.delete(REVIEW);
+  CSS.highlights.delete(PROCESSED);
 }
 
 // textarea·input의 글자 위치는 텍스트 노드가 없어 Highlight API로 잡을 수 없다.
@@ -62,7 +73,8 @@ function getRoot(): ShadowRoot {
   const style = document.createElement('style');
   style.textContent = `
     .clip { position:fixed; overflow:hidden; pointer-events:none; z-index:2147483643; }
-    .mark { position:absolute; background:${BACKGROUND}; }
+    .mark { position:absolute; box-sizing:border-box; background:${RED_BACKGROUND}; box-shadow:inset 0 -2px #d93025; }
+    .mark.processed { background:${GREEN_BACKGROUND}; box-shadow:inset 0 -2px #188038; }
   `;
   root.appendChild(style);
   return root;
@@ -71,6 +83,7 @@ function getRoot(): ShadowRoot {
 interface TextHighlight {
   text: string;
   detections: Detection[];
+  processed: Set<string>;
 }
 const clips = new Map<HTMLElement, HTMLDivElement>();
 const highlights = new Map<HTMLElement, TextHighlight>();
@@ -81,12 +94,14 @@ function clearTextHighlight(input: HTMLElement) {
   highlights.delete(input);
 }
 
-interface Rect { x: number; y: number; width: number; height: number }
+interface Rect { x: number; y: number; width: number; height: number; processed: boolean }
 
 /** 복제본으로 감지 구간의 화면 사각형을 잰다. 여러 줄이면 줄마다 하나씩 돌려준다. */
-function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Detection[]): Rect[] {
+function rangeKey(d: Detection) { return `${d.type}:${d.start}:${d.end}`; }
+
+function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Detection[], processed: Set<string>): Rect[] {
   const ranges = [...detections]
-    .map((d) => ({ start: Math.max(0, Math.min(d.start, input.value.length)), end: Math.max(0, Math.min(d.end, input.value.length)) }))
+    .map((d) => ({ ...d, start: Math.max(0, Math.min(d.start, input.value.length)), end: Math.max(0, Math.min(d.end, input.value.length)), isProcessed: processed.has(rangeKey(d)) }))
     .filter((d) => d.end > d.start)
     .sort((a, b) => a.start - b.start);
   if (!ranges.length) return [];
@@ -113,6 +128,7 @@ function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Dete
     const marker = document.createElement('span');
     marker.textContent = input.value.slice(range.start, range.end);
     mirror.append(marker);
+    marker.classList.toggle('processed', range.isProcessed);
     markers.push(marker);
     cursor = range.end;
   }
@@ -121,6 +137,7 @@ function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Dete
   const rects = markers.flatMap((marker) =>
     [...marker.getClientRects()].map((r) => ({
       x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height,
+      processed: marker.classList.contains('processed'),
     })),
   ).filter((r) => r.width > 0 && r.height > 0);
   mirror.remove();
@@ -144,8 +161,9 @@ function paint(input: HTMLElement) {
     left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
   });
   clip.replaceChildren();
-  for (const r of measure(input, state.detections)) {
+  for (const r of measure(input, state.detections, state.processed)) {
     const mark = document.createElement('div'); mark.className = 'mark';
+    if (r.processed) mark.classList.add('processed');
     Object.assign(mark.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
     clip.appendChild(mark);
   }
@@ -168,7 +186,8 @@ export function clearHighlights() {
   for (const input of [...highlights.keys()]) clearTextHighlight(input);
 }
 
-export function renderHighlights(input: HTMLElement, detections: Detection[]) {
+export function renderHighlights(input: HTMLElement, detections: Detection[], processedDetections: Detection[] = []) {
+  const processed = new Set(processedDetections.map(rangeKey));
   if (input.isContentEditable) {
     clearTextHighlight(input);
     if (!('highlights' in CSS)) return;
@@ -183,20 +202,23 @@ export function renderHighlights(input: HTMLElement, detections: Detection[]) {
     injectStyle();
     const high: Range[] = [];
     const review: Range[] = [];
+    const done: Range[] = [];
     for (const d of detections) {
       const r = toRange(input, d.start, d.end);
       if (!r) continue;
-      (d.score >= 0.8 ? high : review).push(r);
+      if (processed.has(rangeKey(d))) done.push(r);
+      else (d.score >= 0.8 ? high : review).push(r);
     }
     // TODO: innerText 와 텍스트 노드 길이가 다를 수 있음(줄바꿈 등) → 사이트별 검증 필요
     CSS.highlights.set(HIGH, new Highlight(...high));
     CSS.highlights.set(REVIEW, new Highlight(...review));
+    CSS.highlights.set(PROCESSED, new Highlight(...done));
     return;
   }
 
   clearCssHighlights();
   if (!detections.length) { clearTextHighlight(input); return; }
   const value = input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement ? input.value : '';
-  highlights.set(input, { text: value, detections: [...detections] });
+  highlights.set(input, { text: value, detections: [...detections], processed });
   paint(input);
 }

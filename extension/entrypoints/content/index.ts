@@ -92,7 +92,22 @@ export default defineContentScript({
 
     const refreshUI = (input: HTMLElement, doc: DocumentState) => {
       const view = viewFor(doc);
-      renderHighlights(input, doc.visibleDetections());
+      const draft = doc.draft;
+      if (draft) {
+        const highlighted = draft.detections.map((d) => {
+          const range = mapRange(d.start, d.end, draft.edits);
+          return { ...d, ...range };
+        });
+        const processed = draft.detections
+          .filter((d) => {
+            const choice = draft.decisions.get(decisionKey(d));
+            return choice === 'mask' || choice === 'generalize';
+          })
+          .map((d) => ({ ...d, ...mapRange(d.start, d.end, draft.edits) }));
+        renderHighlights(input, highlighted, processed);
+      } else {
+        renderHighlights(input, doc.visibleDetections());
+      }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
       reportCount();
     };

@@ -141,18 +141,76 @@ export function renderPlan(
   return { text: text + baseText.slice(cursor), edits };
 }
 
-/** 두 텍스트를 한 구간 교체로 바꾸는 편집. 애니메이션은 이 결과만 쓰면 된다. */
+/** 두 텍스트의 바뀐 구간만 여러 개의 편집으로 만든다. */
 export function diffEdits(before: string, after: string): InlineTransition[] {
   if (before === after) return [];
-  let prefix = 0;
-  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
-  let suffix = 0;
-  while (
-    suffix < before.length - prefix &&
-    suffix < after.length - prefix &&
-    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
-  ) suffix++;
-  return [{ start: prefix, end: before.length - suffix, replacement: after.slice(prefix, after.length - suffix) }];
+
+  // Myers diff keeps unchanged text between separate sensitive values out of the
+  // rolling animation. Transformation edits are normally small; cap the search
+  // so a large unrelated rewrite never blocks input handling.
+  const n = before.length;
+  const m = after.length;
+  const maxDistance = Math.min(n + m, 512);
+  const trace: Map<number, number>[] = [];
+  let frontier = new Map<number, number>([[1, 0]]);
+  let distance = -1;
+
+  for (let d = 0; d <= maxDistance; d++) {
+    trace.push(new Map(frontier));
+    let reachedEnd = false;
+    for (let k = -d; k <= d; k += 2) {
+      const down = k === -d || (k !== d && (frontier.get(k - 1) ?? -1) < (frontier.get(k + 1) ?? -1));
+      let x = down ? (frontier.get(k + 1) ?? 0) : (frontier.get(k - 1) ?? 0) + 1;
+      let y = x - k;
+      while (x < n && y < m && before[x] === after[y]) { x++; y++; }
+      frontier.set(k, x);
+      if (x >= n && y >= m) { distance = d; reachedEnd = true; break; }
+    }
+    if (reachedEnd) break;
+  }
+
+  // If the strings are radically different, skip animation rather than treating
+  // the entire editor contents as one changed block.
+  if (distance < 0) return [];
+
+  const reversed: ('equal' | 'delete' | 'insert')[] = [];
+  let x = n;
+  let y = m;
+  for (let d = distance; d > 0; d--) {
+    const previous = trace[d]!;
+    const k = x - y;
+    const down = k === -d || (k !== d && (previous.get(k - 1) ?? -1) < (previous.get(k + 1) ?? -1));
+    const previousK = down ? k + 1 : k - 1;
+    const previousX = previous.get(previousK) ?? 0;
+    const previousY = previousX - previousK;
+    while (x > previousX && y > previousY) { reversed.push('equal'); x--; y--; }
+    if (x === previousX) { reversed.push('insert'); y--; }
+    else { reversed.push('delete'); x--; }
+  }
+  while (x > 0 && y > 0) { reversed.push('equal'); x--; y--; }
+  while (x-- > 0) reversed.push('delete');
+  while (y-- > 0) reversed.push('insert');
+  reversed.reverse();
+
+  const edits: InlineTransition[] = [];
+  let beforeOffset = 0;
+  let active: InlineTransition | null = null;
+  let afterOffset = 0;
+  const flush = () => {
+    if (active) edits.push(active);
+    active = null;
+  };
+  for (const op of reversed) {
+    if (op === 'equal') {
+      flush(); beforeOffset++; afterOffset++;
+    } else {
+      active ??= { start: beforeOffset, end: beforeOffset, replacement: '' };
+      if (op === 'delete') { beforeOffset++; active.end = beforeOffset; }
+      else { active.replacement += after[afterOffset++]; }
+    }
+  }
+  flush();
+  return edits;
 }
 
 /** 기준 텍스트 좌표를 현재 렌더된 텍스트 좌표로 옮긴다. (편집기는 기준 좌표를 모른다) */

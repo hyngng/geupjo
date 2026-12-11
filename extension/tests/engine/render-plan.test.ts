@@ -44,9 +44,10 @@ describe('renderPlan', () => {
 });
 
 describe('diffEdits', () => {
-  it('바뀐 구간만 한 편집으로 만든다', () => {
+  it('서로 떨어진 변경 구간을 각각 편집으로 만든다', () => {
     expect(diffEdits(base, 'contact 010-****-****')).toEqual([
-      { start: 12, end: 21, replacement: '****-****' },
+      { start: 12, end: 16, replacement: '****' },
+      { start: 17, end: 21, replacement: '****' },
     ]);
   });
 
