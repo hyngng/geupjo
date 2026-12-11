@@ -94,19 +94,17 @@ export default defineContentScript({
       const view = viewFor(doc);
       const draft = doc.draft;
       if (draft) {
-        const highlighted = draft.detections.map((d) => {
+        renderHighlights(input, draft.detections.map((d) => {
           const range = mapRange(d.start, d.end, draft.edits);
-          return { ...d, ...range };
-        });
-        const processed = draft.detections
-          .filter((d) => {
-            const choice = draft.decisions.get(decisionKey(d));
-            return choice === 'mask' || choice === 'generalize';
-          })
-          .map((d) => ({ ...d, ...mapRange(d.start, d.end, draft.edits) }));
-        renderHighlights(input, highlighted, processed);
+          const choice = draft.decisions.get(decisionKey(d));
+          return {
+            key: decisionKey(d), detection: { ...d, ...range },
+            processed: choice === 'mask' || choice === 'generalize',
+          };
+        }));
       } else {
-        renderHighlights(input, doc.visibleDetections());
+        const highlighted = doc.visibleDetections().map((d) => ({ key: decisionKey(d), detection: d, processed: false }));
+        renderHighlights(input, highlighted);
       }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
       reportCount();
