@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 020 | 전환 중 최신 입력·레이아웃 동기화 안정화 | [020-transition-state-stability.md](020-transition-state-stability.md) |
 | 019 | 민감 구간별 전환 애니메이션과 처리 상태 강조 | [019-sensitive-range-animation.md](019-sensitive-range-animation.md) |
 | 018 | 로컬 ONNX NER 모델과 일반화 연결 | [018-local-ner-model.md](018-local-ner-model.md) |
 | 017 | 개별 항목 메뉴를 선택 이름으로 표시 | [017-word-menu-choice-labels.md](017-word-menu-choice-labels.md) |

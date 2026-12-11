@@ -102,12 +102,14 @@ let closeTimer: number | undefined;
  */
 interface Overlay {
   layer: HTMLDivElement;
+  copies: Set<HTMLDivElement>;
+  resizeObserver: ResizeObserver | null;
+  scrollListener: EventListener;
   /** textarea를 투명하게 만든 뒤에도 복사 레이어가 원래 색을 유지하도록 불변 값으로 보관한다. */
   computed: EditorTextStyle;
   /** 지금 복사본이 굴러온 기준 텍스트. 중간에 끼어들면 기준부터 다시 굴린다. */
   from: string;
-  startedAt: number;
-  animMs: number;
+  visualUntil: number;
   color: string; colorPriority: string; caret: string; caretPriority: string;
 }
 
@@ -118,11 +120,41 @@ type EditorTextStyle = Pick<CSSStyleDeclaration,
 const overlays = new WeakMap<HTMLElement, Overlay>();
 const generations = new WeakMap<HTMLElement, number>();
 const activeTransitions = new WeakMap<HTMLElement, number>();
+const overlayInputs = new Set<HTMLElement>();
+let overlayGeometryFrame = 0;
+
+function syncOverlayGeometry(input: HTMLElement, overlay: Overlay) {
+  if (!input.isConnected) { disposeOverlay(input); return; }
+  const rect = input.getBoundingClientRect();
+  Object.assign(overlay.layer.style, {
+    left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+  });
+  const transform = `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`;
+  for (const copy of overlay.copies) copy.style.transform = transform;
+}
+
+function syncAllOverlayGeometry() {
+  for (const input of [...overlayInputs]) {
+    const overlay = overlays.get(input);
+    if (overlay) syncOverlayGeometry(input, overlay);
+    else overlayInputs.delete(input);
+  }
+}
+
+function scheduleOverlayGeometrySync() {
+  if (overlayGeometryFrame) return;
+  overlayGeometryFrame = requestAnimationFrame(() => {
+    overlayGeometryFrame = 0;
+    syncAllOverlayGeometry();
+  });
+}
+
+window.addEventListener('scroll', scheduleOverlayGeometrySync, true);
+window.addEventListener('resize', scheduleOverlayGeometrySync);
 
 function ensureOverlay(input: HTMLElement): Overlay {
   const existing = overlays.get(input);
   if (existing) return existing;
-  const rect = input.getBoundingClientRect();
   const liveStyle = getComputedStyle(input);
   // getComputedStyle() 결과는 live CSSStyleDeclaration이다. 아래에서 input 색을 투명하게 바꾸면
   // 참조해 둔 computed.color도 투명으로 바뀌어, 오버레이의 두 글자 모두 보이지 않는다.
@@ -134,16 +166,21 @@ function ensureOverlay(input: HTMLElement): Overlay {
     fontSize: liveStyle.fontSize,
   };
   const layer = document.createElement('div'); layer.className = 'transition-layer';
-  Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
   getRoot().appendChild(layer);
   const overlay: Overlay = {
-    layer, computed, from: '', startedAt: Number.NEGATIVE_INFINITY, animMs: 0,
+    layer, copies: new Set(), resizeObserver: null, scrollListener: scheduleOverlayGeometrySync,
+    computed, from: '', visualUntil: Number.NEGATIVE_INFINITY,
     color: input.style.getPropertyValue('color'), colorPriority: input.style.getPropertyPriority('color'),
     caret: input.style.getPropertyValue('caret-color'), caretPriority: input.style.getPropertyPriority('caret-color'),
   };
   input.style.setProperty('color', 'transparent', 'important');
   input.style.setProperty('caret-color', 'transparent', 'important');
   overlays.set(input, overlay);
+  overlayInputs.add(input);
+  overlay.resizeObserver = new ResizeObserver(() => scheduleOverlayGeometrySync());
+  overlay.resizeObserver.observe(input);
+  input.addEventListener('scroll', overlay.scrollListener, true);
+  syncOverlayGeometry(input, overlay);
   return overlay;
 }
 
@@ -151,7 +188,11 @@ function disposeOverlay(input: HTMLElement) {
   const overlay = overlays.get(input);
   if (!overlay) return;
   overlays.delete(input);
+  overlayInputs.delete(input);
+  overlay.resizeObserver?.disconnect();
+  input.removeEventListener('scroll', overlay.scrollListener, true);
   overlay.layer.remove();
+  overlay.copies.clear();
   if (overlay.color) input.style.setProperty('color', overlay.color, overlay.colorPriority);
   else input.style.removeProperty('color');
   if (overlay.caret) input.style.setProperty('caret-color', overlay.caret, overlay.caretPriority);
@@ -219,7 +260,7 @@ async function runTransition(
   const now = performance.now();
   // 굴러가는 도중이면 화면에 실제로 보이는 기준(from)부터 새 목표로 다시 굴린다.
   // 도착 상태(to)에서 시작하면 마스킹 직후 원문을 누를 때 마스킹이 한 번 번쩍인다.
-  const midFlight = now - overlay.startedAt < overlay.animMs;
+  const midFlight = now < overlay.visualUntil;
   const targetText = applyEdits(originalText, edits);
   const fromText = midFlight ? overlay.from : originalText;
   const animEdits = fromText === originalText ? edits : diffEdits(fromText, targetText);
@@ -231,8 +272,8 @@ async function runTransition(
     return done;
   }
 
-  const previous = overlay.layer.lastElementChild as HTMLElement | null;
-  const { copy, rolls } = appendCopy(overlay.layer, input, overlay.computed, fromText, animEdits);
+  const previous = overlay.layer.lastElementChild as HTMLDivElement | null;
+  const { copy, rolls } = appendCopy(overlay, input, overlay.computed, fromText, animEdits);
 
   // 원본 목업과 같은 굴림: 새 복사본은 즉시 보이고, 두 프레임 뒤 구간별 이동을 시작한다.
   // rAF가 멈춘 백그라운드 탭에서는 타이머로 시작을 보장한다.
@@ -242,11 +283,12 @@ async function runTransition(
     if (motionStarted) return;
     motionStarted = true;
     clearTimeout(motionFallback);
-    if (generations.get(input) !== generation) { copy.remove(); return; }
+    if (generations.get(input) !== generation) { overlay.copies.delete(copy); copy.remove(); return; }
     for (const roll of rolls) {
       roll.node.classList.add('go');
       roll.node.style.width = `${roll.width}px`;
     }
+    overlay.visualUntil = performance.now() + 280 + Math.max(0, ...rolls.map((roll) => roll.delay));
   };
   for (const roll of rolls) {
     roll.node.style.transitionDelay = `${roll.delay}ms`;
@@ -257,11 +299,10 @@ async function runTransition(
   if (previous) {
     // 이전 복사본은 지금 보이는 상태에서 짧게 사라진다. 겹치는 동안 글자가 비지 않는다.
     previous.style.opacity = '0';
-    setTimeout(() => previous.remove(), 160);
+    setTimeout(() => { overlay.copies.delete(previous); previous.remove(); }, 160);
   }
   overlay.from = fromText;
-  overlay.startedAt = now;
-  overlay.animMs = 280 + Math.max(0, rolls.length - 1) * 70;
+  overlay.visualUntil = now + 48 + 280 + Math.max(0, ...rolls.map((roll) => roll.delay));
 
   const duration = 300 + rolls.length * 70;
   const started = performance.now();
@@ -278,7 +319,7 @@ async function runTransition(
 }
 
 function appendCopy(
-  layer: HTMLDivElement,
+  overlay: Overlay,
   input: HTMLElement,
   computed: EditorTextStyle,
   originalText: string,
@@ -293,7 +334,8 @@ function appendCopy(
     wordBreak: computed.wordBreak, direction: computed.direction, tabSize: computed.tabSize,
     transform: `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`,
   });
-  layer.appendChild(copy);
+  overlay.layer.appendChild(copy);
+  overlay.copies.add(copy);
 
   const ordered = [...edits].sort((a, b) => a.start - b.start);
   let cursor = 0;
@@ -562,6 +604,7 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('input', () => { closeWordMenu(); }, true);
 
 export function removeBadge(input: HTMLElement) {
+  interruptTextTransition(input);
   badges.get(input)?.remove();
   badges.delete(input);
   counts.delete(input);

@@ -45,10 +45,35 @@ describe('renderPlan', () => {
 
 describe('diffEdits', () => {
   it('서로 떨어진 변경 구간을 각각 편집으로 만든다', () => {
-    expect(diffEdits(base, 'contact 010-****-****')).toEqual([
+    const edits = diffEdits(base, 'contact 010-****-****');
+    expect(edits).toEqual([
       { start: 12, end: 16, replacement: '****' },
       { start: 17, end: 21, replacement: '****' },
     ]);
+    let rendered = '';
+    let cursor = 0;
+    for (const edit of edits) {
+      rendered += base.slice(cursor, edit.start) + edit.replacement;
+      cursor = edit.end;
+    }
+    rendered += base.slice(cursor);
+    expect(rendered).toBe('contact 010-****-****');
+  });
+
+  it('여러 문장에 흩어진 변경과 길이 변화도 원문 좌표를 보존한다', () => {
+    const before = 'A alpha, B beta, C gamma.';
+    const after = 'A [one], B [two], C gamma.';
+    const edits = diffEdits(before, after);
+    let rendered = '';
+    let cursor = 0;
+    for (const edit of edits) {
+      rendered += before.slice(cursor, edit.start) + edit.replacement;
+      cursor = edit.end;
+    }
+    rendered += before.slice(cursor);
+    const unchangedSuffix = before.indexOf('C gamma.');
+    expect(edits.every((edit) => edit.end <= unchangedSuffix)).toBe(true);
+    expect(rendered).toBe(after);
   });
 
   it('같은 텍스트는 편집이 없다', () => {

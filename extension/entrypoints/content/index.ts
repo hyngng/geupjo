@@ -157,7 +157,9 @@ export default defineContentScript({
         current.renderedText = plan.text;
         const commit = () => {
           doc.pendingWrites += 1;
-          return writeEditorText(input, plan.text).finally(() => { doc.pendingWrites -= 1; });
+          const isCurrent = () => input.isConnected && doc.writeToken === token &&
+            doc.draft === current && current.renderedText === plan.text;
+          return writeEditorText(input, plan.text, isCurrent).finally(() => { doc.pendingWrites -= 1; });
         };
         void transitionEditorText(
           input, previousRendered, diffEdits(previousRendered, plan.text), commit,
