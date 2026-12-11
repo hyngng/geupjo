@@ -8,6 +8,8 @@ import type { Detection } from '../../src/shared/types';
 import { diffEdits, generalize, mask, ReplacementMap, type Choice, type InlineTransition } from '../../src/engine/transform';
 import { queueEditorWrite } from '../../src/adapters/editor';
 
+const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹', generalize: '일반화' };
+
 const LABEL: Record<string, string> = {
   rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
   passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
@@ -48,6 +50,7 @@ function getRoot(): ShadowRoot {
     .corner.done button.count:hover { background:#188038; color:#fff; }
     .word-menu { position:fixed; z-index:2147483647; display:flex; gap:3px; padding:4px; border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px system-ui,sans-serif; }
     .word-menu button { background:#f7f7f7; }
+    .word-menu button:disabled { opacity:.45; cursor:default; }
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
     .transition-copy { position:absolute; inset:0; overflow:hidden; transition:opacity .14s linear; }
     .roll { position:relative; display:inline-block; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
@@ -330,14 +333,14 @@ function place(input: HTMLElement, badge: HTMLDivElement) {
   badge.style.left = `${left}px`;
 }
 
-function alternatives(detection: Detection): { choice: Choice; label: string }[] {
+function alternatives(detection: Detection): { choice: Choice; label: string; available: boolean }[] {
   const map = new ReplacementMap();
   const maskText = mask(detection, map);
   const generalText = generalize(detection, map);
   return [
-    { choice: 'keep', label: detection.text },
-    { choice: 'mask', label: maskText },
-    ...(generalText && generalText !== maskText ? [{ choice: 'generalize' as const, label: generalText }] : []),
+    { choice: 'keep', label: CHOICE_LABEL.keep, available: true },
+    { choice: 'mask', label: CHOICE_LABEL.mask, available: true },
+    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: !!generalText && generalText !== maskText },
   ];
 }
 
@@ -386,9 +389,12 @@ function openForDetection(input: HTMLElement, detection: Detection, focusFirst =
   closeAllBadges();
   const menu = document.createElement('div'); menu.className = 'word-menu';
   menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', '민감 정보 대안');
-  alternatives(detection).filter((item) => item.choice !== 'keep').forEach(({ choice, label }) => {
+  alternatives(detection).forEach(({ choice, label, available }) => {
     const button = document.createElement('button'); button.textContent = label;
+    button.dataset.choice = choice;
+    button.disabled = !available;
     button.addEventListener('click', (event) => {
+      if (!available) return;
       event.stopPropagation(); choiceHandlers.get(input)?.([detection], choice); closeWordMenu();
     }); menu.appendChild(button);
   });
@@ -465,7 +471,7 @@ export function updateBadge(
     (['keep', 'mask', 'generalize'] as Choice[]).forEach((choice) => {
       const button = document.createElement('button'); button.className = 'choice'; button.dataset.choice = choice;
       button.setAttribute('aria-pressed', 'false');
-      button.textContent = choice === 'keep' ? '원문' : choice === 'mask' ? '마스킹' : '일반화';
+      button.textContent = CHOICE_LABEL[choice];
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         // 쓰기·전환이 끝날 때까지 기다리지 말고 클릭 즉시 알약을 옮긴다.
