@@ -1,0 +1,61 @@
+import { env, pipeline } from '@huggingface/transformers';
+import { browser } from 'wxt/browser';
+import { decodeNerTokens, type NerTokenPrediction } from '../../src/engine/ner';
+import type { Message, NerResponse } from '../../src/shared/messages';
+
+const MODEL_ID = 'l2-onnx-aug-birth-addr-1209-1752';
+const wasmUrl = (file: string) => new URL(`wasm/${file}`, browser.runtime.getURL('/offscreen.html')).href;
+
+// 모델·ONNX 런타임은 확장에 동봉한 로컬 파일만 사용한다.
+env.allowLocalModels = true;
+env.allowRemoteModels = false;
+env.useBrowserCache = false;
+const wasmBackend = env.backends.onnx.wasm;
+if (wasmBackend) {
+  wasmBackend.numThreads = 1;
+  wasmBackend.wasmPaths = {
+    mjs: wasmUrl('ort-wasm-simd-threaded.asyncify.mjs'),
+    // Vite emits the pinned ONNX Runtime WASM with this content hash. Keeping this asset
+    // reference avoids copying a second 27MB WASM file into public/.
+    wasm: new URL('assets/ort-wasm-simd-threaded.asyncify-CxOG5pUO.wasm', browser.runtime.getURL('/offscreen.html')).href,
+  };
+}
+
+type TokenClassifier = (
+  texts: string[],
+  options: { aggregation_strategy: 'none'; ignore_labels: string[] },
+) => Promise<NerTokenPrediction[][]>;
+
+let classifierPromise: Promise<TokenClassifier> | null = null;
+
+function getClassifier(): Promise<TokenClassifier> {
+  if (!classifierPromise) {
+    classifierPromise = pipeline('token-classification', MODEL_ID, {
+      model_file_name: 'model',
+      local_files_only: true,
+    }) as unknown as Promise<TokenClassifier>;
+    classifierPromise.catch(() => { classifierPromise = null; });
+  }
+  return classifierPromise;
+}
+
+async function infer(message: Extract<Message, { target: 'offscreen'; kind: 'NER_REQUEST' }>): Promise<NerResponse> {
+  const classifier = await getClassifier();
+  const batches = await classifier(message.sentences, { aggregation_strategy: 'none', ignore_labels: [] });
+  const entities = batches.flatMap((tokens, sentence) =>
+    decodeNerTokens(message.sentences[sentence] ?? '', tokens).map((span) => ({ sentence, ...span })),
+  );
+  return { reqId: message.reqId, docId: message.docId, version: message.version, entities };
+}
+
+browser.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
+  if (message.target !== 'offscreen') return;
+  if (message.kind === 'NER_WARMUP') {
+    void getClassifier().then(() => sendResponse({ ready: true })).catch(() => sendResponse({ ready: false }));
+    return true;
+  }
+  if (message.kind === 'NER_REQUEST') {
+    void infer(message).then(sendResponse).catch(() => sendResponse(null));
+    return true;
+  }
+});

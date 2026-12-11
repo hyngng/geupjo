@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { decodeNerTokens } from '../../src/engine/ner';
+
+describe('decodeNerTokens', () => {
+  it('WordPiece 토큰을 원문 UTF-16 범위와 L2 종류로 묶는다', () => {
+    const text = '제 이름은 홍테스트입니다.';
+    const spans = decodeNerTokens(text, [
+      { entity: 'O', score: 0.99, index: 1, word: '제' },
+      { entity: 'O', score: 0.99, index: 2, word: '이름' },
+      { entity: 'O', score: 0.99, index: 3, word: '##은' },
+      { entity: 'B-NAME', score: 0.9, index: 4, word: '홍' },
+      { entity: 'I-NAME', score: 0.8, index: 5, word: '##테스트' },
+      { entity: 'O', score: 0.99, index: 6, word: '##입니다' },
+    ]);
+
+    expect(spans).toHaveLength(1);
+    expect(spans[0]).toMatchObject({ type: 'name', start: 6, end: 10 });
+    expect(spans[0]!.score).toBeCloseTo(0.85);
+    expect(text.slice(spans[0]!.start, spans[0]!.end)).toBe('홍테스트');
+  });
+
+  it('주소·학교·회사·생년월일 라벨을 generalization 타입에 맞춰 보존한다', () => {
+    const spans = decodeNerTokens('주소 입니다 학교 회사 생일', [
+      { entity: 'B-ADDRESS', score: 0.9, index: 1, word: '주소' },
+      { entity: 'O', score: 0.99, index: 2, word: '입니다' },
+      { entity: 'B-SCHOOL', score: 0.8, index: 3, word: '학교' },
+      { entity: 'B-COMPANY', score: 0.85, index: 4, word: '회사' },
+      { entity: 'B-BIRTH', score: 0.95, index: 5, word: '생일' },
+    ]);
+
+    expect(spans.map(({ type }) => type)).toEqual(['address', 'school', 'company', 'birthdate']);
+    expect(spans.map(({ start, end }) => [start, end])).toEqual([[0, 2], [7, 9], [10, 12], [13, 15]]);
+  });
+
+  it('표면형이 원문에 없으면 엉뚱한 원문 구간으로 추정하지 않는다', () => {
+    expect(decodeNerTokens('가짜 주소', [
+      { entity: 'B-ADDRESS', score: 0.9, index: 1, word: '없는토큰' },
+    ])).toEqual([]);
+  });
+});

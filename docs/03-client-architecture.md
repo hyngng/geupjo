@@ -4,12 +4,13 @@
 
 ## 1. 구성
 
-확장은 content script, 팝업·설정 페이지, background bootstrap으로 구성한다. NER offscreen 실행 문서는 아직 포함하지 않았다.
+확장은 content script, background, 로컬 모델용 offscreen 문서, 팝업·설정 페이지로 구성한다.
 
 | 실행 위치 | 폴더 | 하는 일 |
 | --- | --- | --- |
-| content script | `entrypoints/content/` | 입력창 감시, 정규화·L1·규칙 L2 탐지, 밑줄·인라인 처리 메뉴, 전송 가로채기, 확인 팝업, 치환 |
-| background | `entrypoints/background.ts` | WXT 초기화만 수행. 메시지 중계·이력 저장은 아직 구현하지 않음 |
+| content script | `entrypoints/content/` | 입력창 감시, 정규화·L1·규칙 L2 탐지, 로컬 NER 요청, 밑줄·인라인 처리 메뉴, 전송 가로채기, 확인 팝업, 치환 |
+| background | `entrypoints/background.ts` | offscreen 문서를 열고 content와 모델 실행 문서 사이의 메시지를 중계 |
+| offscreen | `entrypoints/offscreen/` | 확장에 포함된 ONNX 모델과 WASM 런타임을 브라우저 안에서 실행 |
 | 팝업 | `entrypoints/popup/` | 아이콘 클릭 시 보호 상태와 감지 건수 표시, ON/OFF, 설정으로 이동 |
 | 설정 페이지 | `entrypoints/options/` | 전체 탭에서 설정값 편집 |
 
@@ -26,7 +27,7 @@
 
 | 항목 | 값 | 이유 |
 | --- | --- | --- |
-| 권한 | `storage`, `offscreen` | 설정 저장. offscreen 권한은 NER 구현 전까지 사용하지 않음 |
+| 권한 | `storage`, `offscreen` | 설정 저장, 로컬 ONNX 실행 문서 |
 | 호스트 | ChatGPT · Gemini · Claude 3곳 | 지원 사이트만 접근 |
 | CSP | `'wasm-unsafe-eval'` 만 추가 | 브라우저에서 모델을 돌리는 데 필요한 **최소** 허용 |
 | 외부 코드 | 받지 않음 | MV3 확장은 CDN 코드를 실행할 수 없어 onnxruntime의 wasm 파일을 확장 안에 포함 |
@@ -40,8 +41,10 @@ flowchart LR
   A["사용자 입력"] --> B{"0.4초 멈춤?<br/>한글 조합 중이 아님?"}
   B -- 아니오 --> A
   B -- 예 --> C["바뀐 문장만 추출"]
-  C --> D["정규화·L1·규칙 L2 탐지<br/>(NER는 꺼져 있음)"]
+  C --> D["정규화·L1·규칙 L2 탐지"]
+  D --> N["로컬 NER 비동기 탐지"]
   D --> E["문장별 결과 캐시"]
+  N --> E
   E --> F["밑줄·코너 메뉴 갱신"]
 ```
 

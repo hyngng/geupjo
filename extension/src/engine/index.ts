@@ -1,5 +1,5 @@
 // 설계 문서 5-4 탐지 파이프라인 (동기 부분)
-// 현재 동기 경로: 정규화 → L1 → 규칙 L2 → 예외·활성 유형 필터 → 병합. NER·L3는 미연결.
+// 동기 경로: 정규화 → L1 → 규칙 L2 → 예외·활성 유형 필터 → 병합. 로컬 NER 결과는 watcher에서 비동기로 병합한다.
 
 import type { Detection, PiiType, Settings } from '../shared/types';
 import { detectL1 } from './l1';

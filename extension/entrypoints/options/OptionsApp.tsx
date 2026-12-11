@@ -136,8 +136,8 @@ export default function OptionsApp() {
             <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
               onChange={(checked) => setType(type, checked)} note="규칙 기반 정밀 검사" />
           ) : NER_L2_TYPES.includes(type) ? (
-            <Switch key={type} label={LABEL[type]} checked={false} disabled
-              onChange={() => {}} note="NER 모델을 사용할 수 있을 때 제공됩니다." />
+            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
+              onChange={(checked) => setType(type, checked)} note="로컬 NER 모델" />
           ) : (
             <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
               onChange={(checked) => setType(type, checked)} />
@@ -176,7 +176,7 @@ export default function OptionsApp() {
 
       <Section title="정보">
         <p className="note">지원 사이트: {SUPPORTED_SITES.map((pattern) => new URL(pattern).hostname).join(', ')}</p>
-        <p className="note">권한: 설정 저장(`storage`), 모델 실행 준비(`offscreen`), 위 사이트 3곳. offscreen 모델은 아직 포함되지 않았으며 서버나 원격 모델은 없습니다.</p>
+        <p className="note">권한: 설정 저장(`storage`), 로컬 모델 실행(`offscreen`), 위 사이트 3곳. 개인정보 탐지 모델은 확장 안에서 실행되며 서버나 원격 모델은 없습니다.</p>
       </Section>
 
       {error && <p className="error">{error}</p>}

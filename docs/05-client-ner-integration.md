@@ -4,19 +4,19 @@
 
 ## 1. 현재 상태
 
-- `extension/entrypoints/offscreen/`과 `extension/public/models/`에는 실행 코드와 모델 파일이 없다.
-- `extension/entrypoints/background.ts`는 초기화만 하며 NER 요청 중계를 구현하지 않았다.
-- `NER_ENABLED`는 `false`다. 이름·주소·송장·생년월일은 `src/engine/l2Rules.ts`의 로컬 규칙으로 탐지하고, 회사·학교는 탐지하지 않는다.
-- 외부 모델 다운로드는 저장소 프라이버시 규칙상 허용하지 않는다. 모델 파일과 런타임 자산이 확장에 포함되기 전까지 NER은 연결하지 않는다.
+- `extension/entrypoints/offscreen/`에서 Transformers.js와 ONNX Runtime Web으로 로컬 토큰 분류 모델을 실행한다.
+- `extension/entrypoints/background.ts`는 offscreen 문서를 열고 요청·응답을 중계한다. content script는 문장별 NER 결과를 L1·규칙 L2 결과와 병합한다.
+- `NER_ENABLED`는 켜져 있다. 모델 로딩이나 추론에 실패하면 기존 규칙 탐지로 계속 진행한다.
+- 모델과 ONNX WASM은 확장에 동봉된 로컬 파일만 사용한다. Transformers.js의 원격 모델과 브라우저 캐시는 비활성화한다.
 
 ## 2. NER 연결에 필요한 작업
 
-1. 승인된 모델 산출물과 실행 런타임을 `extension/public/models/` 아래 로컬 파일로 전달한다.
-2. offscreen 엔트리와 background 중계기를 추가하고, 요청에 버전·문장 오프셋을 연결한다.
-3. L1이 이미 확정한 구간을 제외한 후보만 전달하고, 반환된 오프셋을 원문 위치로 복원한다.
-4. 가짜 입력으로 모델 로딩, 동시 L1·NER 탐지, 지연, 외부 네트워크 요청 0건을 확인한 뒤 스위치를 켠다.
+1. 모델 파일을 Git 밖에서 받아 `extension/public/models/`에 둔다. 전달 모델의 목록과 라벨은 `06-model-handoff.md`를 따른다.
+2. offscreen 모델 요청은 문장 단위로 실행하고 WordPiece 결과를 원문 UTF-16 구간으로 복원한다.
+3. 모델 오류는 fail-open으로 기존 L1·규칙 L2 결과를 유지한다.
+4. 지원 사이트에서 모델 로딩, 일반화 메뉴, 지연, 외부 네트워크 요청 0건을 확인한다.
 
-모델이 포함되지 않은 현재 빌드에서는 아래 실행 절차를 사용할 수 없다.
+모델 파일은 Git에서 제외되므로 모델이 없는 checkout에서는 규칙 기반 탐지만 동작한다. 모델을 받은 환경에서는 아래 절차로 시험한다.
 
 ## 3. 직접 실행해 보기
 
@@ -44,6 +44,6 @@ export default defineWebExtConfig({
 
 | 순서 | 할 일 | 상태 |
 | --- | --- | --- |
-| 1 | 승인된 로컬 모델·런타임 전달 및 무결성 확인 | 미착수 |
-| 2 | offscreen 실행과 background 중계 구현 | 미착수 |
-| 3 | NER 후보 구간·오프셋 연결, 성능·프라이버시 검증 | 미착수 |
+| 1 | 승인된 로컬 모델·런타임 전달 및 Git 추적 제외 | 구현 완료 |
+| 2 | offscreen 실행과 background 중계 구현 | 구현 완료 |
+| 3 | NER 구간·일반화 타입 연결 | 구현 완료. 지원 사이트 성능·네트워크 확인은 남음 |
