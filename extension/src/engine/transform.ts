@@ -210,32 +210,92 @@ export function recordPlan(map: ReplacementMap, baseText: string, edits: InlineT
   for (const e of edits) map.record(e.replacement, baseText.slice(e.start, e.end));
 }
 
-/** 두 텍스트를 한 구간 교체로 바꾸는 편집. 애니메이션은 이 결과만 쓰면 된다. */
+/** 두 텍스트의 바뀐 구간만 여러 개의 편집으로 만든다. */
 export function diffEdits(before: string, after: string): InlineTransition[] {
   if (before === after) return [];
-  let prefix = 0;
-  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
-  let suffix = 0;
-  while (
-    suffix < before.length - prefix &&
-    suffix < after.length - prefix &&
-    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
-  ) suffix++;
-  return [{ start: prefix, end: before.length - suffix, replacement: after.slice(prefix, after.length - suffix) }];
+
+  // Myers diff keeps unchanged text between separate sensitive values out of the
+  // rolling animation. Transformation edits are normally small; cap the search
+  // so a large unrelated rewrite never blocks input handling.
+  const n = before.length;
+  const m = after.length;
+  const maxDistance = Math.min(n + m, 512);
+  const trace: Map<number, number>[] = [];
+  let frontier = new Map<number, number>([[1, 0]]);
+  let distance = -1;
+
+  for (let d = 0; d <= maxDistance; d++) {
+    trace.push(new Map(frontier));
+    let reachedEnd = false;
+    for (let k = -d; k <= d; k += 2) {
+      const down = k === -d || (k !== d && (frontier.get(k - 1) ?? -1) < (frontier.get(k + 1) ?? -1));
+      let x = down ? (frontier.get(k + 1) ?? 0) : (frontier.get(k - 1) ?? 0) + 1;
+      let y = x - k;
+      while (x < n && y < m && before[x] === after[y]) { x++; y++; }
+      frontier.set(k, x);
+      if (x >= n && y >= m) { distance = d; reachedEnd = true; break; }
+    }
+    if (reachedEnd) break;
+  }
+
+  // If the strings are radically different, skip animation rather than treating
+  // the entire editor contents as one changed block.
+  if (distance < 0) return [];
+
+  const reversed: ('equal' | 'delete' | 'insert')[] = [];
+  let x = n;
+  let y = m;
+  for (let d = distance; d > 0; d--) {
+    const previous = trace[d]!;
+    const k = x - y;
+    const down = k === -d || (k !== d && (previous.get(k - 1) ?? -1) < (previous.get(k + 1) ?? -1));
+    const previousK = down ? k + 1 : k - 1;
+    const previousX = previous.get(previousK) ?? 0;
+    const previousY = previousX - previousK;
+    while (x > previousX && y > previousY) { reversed.push('equal'); x--; y--; }
+    if (x === previousX) { reversed.push('insert'); y--; }
+    else { reversed.push('delete'); x--; }
+  }
+  while (x > 0 && y > 0) { reversed.push('equal'); x--; y--; }
+  while (x-- > 0) reversed.push('delete');
+  while (y-- > 0) reversed.push('insert');
+  reversed.reverse();
+
+  const edits: InlineTransition[] = [];
+  let beforeOffset = 0;
+  let active: InlineTransition | null = null;
+  let afterOffset = 0;
+  const flush = () => {
+    if (active) edits.push(active);
+    active = null;
+  };
+  for (const op of reversed) {
+    if (op === 'equal') {
+      flush(); beforeOffset++; afterOffset++;
+    } else {
+      active ??= { start: beforeOffset, end: beforeOffset, replacement: '' };
+      if (op === 'delete') { beforeOffset++; active.end = beforeOffset; }
+      else { active.replacement += after[afterOffset++]; }
+    }
+  }
+  flush();
+  return edits;
 }
 
 /** 기준 텍스트 좌표를 현재 렌더된 텍스트 좌표로 옮긴다. (편집기는 기준 좌표를 모른다) */
 export function mapRange(start: number, end: number, edits: InlineTransition[]): { start: number; end: number } {
+  // start·end 와 edit 는 모두 기준 텍스트 좌표로 비교한다.
+  // (예전에는 화면 좌표와 섞어 비교해서, 치환어가 원래 단어보다 길면 "[대학" 처럼 잘렸다)
   let shift = 0;
   for (const edit of edits) {
-    const renderedStart = edit.start + shift;
-    const renderedEnd = renderedStart + edit.replacement.length;
-    if (end <= renderedStart) break;
-    if (start < renderedEnd && end > renderedStart) {
-      // 범위가 교체 구간을 일부만 덮거나 통째로 덮거나, 어느 쪽이든 화면의 대체 글자로 좁혀 준다.
+    if (end <= edit.start) break;
+    if (start < edit.end) {
+      // 범위가 교체 구간과 겹치면 화면의 대체 글자로 좁혀 준다.
+      const renderedStart = edit.start + shift;
+      const renderedEnd = renderedStart + edit.replacement.length;
       return {
-        start: Math.max(start + shift, renderedStart),
-        end: Math.min(end + shift, renderedEnd),
+        start: start <= edit.start ? renderedStart : Math.min(start + shift, renderedEnd),
+        end: end >= edit.end ? renderedEnd : Math.min(end + shift, renderedEnd),
       };
     }
     shift += edit.replacement.length - (edit.end - edit.start);

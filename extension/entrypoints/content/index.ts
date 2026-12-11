@@ -60,7 +60,6 @@ export default defineContentScript({
             doc.settings = next;
             doc.exceptions = nextExceptions;
             doc.cache.clear(); // 종류·강도가 바뀌면 문장별 캐시를 다시 만든다
-            doc.l2Done.clear(); // 모델 결과도 새 설정으로 다시 받는다
             doc.draft = null;  // 예전 선택은 새 설정에 맞지 않으므로 버린다
           }
           if (!next.enabled) {
@@ -95,7 +94,23 @@ export default defineContentScript({
 
     const refreshUI = (input: HTMLElement, doc: DocumentState) => {
       const view = viewFor(doc);
-      renderHighlights(input, doc.visibleDetections(), doc.text); // 위치는 doc.text(innerText) 기준
+      const draft = doc.draft;
+      if (draft) {
+        const highlighted = draft.detections.map((d) => {
+          const range = mapRange(d.start, d.end, draft.edits);
+          return { ...d, ...range };
+        });
+        const processed = draft.detections
+          .filter((d) => {
+            const choice = draft.decisions.get(decisionKey(d));
+            return choice === 'mask' || choice === 'generalize';
+          })
+          .map((d) => ({ ...d, ...mapRange(d.start, d.end, draft.edits) }));
+        // 위치는 doc.text(innerText) 기준. 처리한(마스킹·일반화) 구간은 초록으로 표시
+        renderHighlights(input, highlighted, doc.text, processed);
+      } else {
+        renderHighlights(input, doc.visibleDetections(), doc.text);
+      }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
       reportCount();
     };

@@ -75,19 +75,22 @@ export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
     doc.text = text;
     doc.detections = [];
     doc.cache.clear();
-    doc.l2Done.clear(); // 캐시를 비우면 모델 결과도 다시 받아야 한다
     doc.onChange(input);
     return;
   }
 
+  if (doc.text !== text) doc.version += 1;
   doc.text = text;
-  doc.version += 1;
 
   const sentences = splitSentences(text);
   const missing = sentences.filter((s) => !doc.cache.has(s.text));
 
-  // 바뀐 문장만 L1·규칙 (목표 10ms 이내)
-  for (const s of missing) doc.cache.set(s.text, detectSync(s.text, doc.options()));
+  // 바뀐 문장만 L1·규칙 (목표 10ms 이내). 같은 문장의 모델 결과가 있으면 함께 합친다.
+  for (const s of missing) {
+    const rules = detectSync(s.text, doc.options());
+    const ner = doc.nerCache.get(s.text) ?? [];
+    doc.cache.set(s.text, filterAndMerge([...rules, ...ner], doc.options()));
+  }
   doc.detections = collect(sentences, doc);
   doc.onChange(input);
 }
@@ -99,7 +102,7 @@ export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = f
 
   // L2(NER): 아직 모델 검사를 안 받았고, 지금 요청 중도 아닌 문장만 보낸다
   const sentences = splitSentences(doc.text);
-  const need = [...new Set(sentences.map((s) => s.text))].filter((t) => !doc.l2Done.has(t) && !doc.l2InFlight.has(t));
+  const need = [...new Set(sentences.map((s) => s.text))].filter((t) => !doc.nerCache.has(t) && !doc.l2InFlight.has(t));
   if (need.length > 0) {
     need.forEach((t) => doc.l2InFlight.add(t));
     doc.pendingL2 = true;
@@ -132,11 +135,12 @@ function applyL2(input: HTMLElement, doc: DocumentState, sent: string[], res: Ne
   }
 
   sent.forEach((sentence, i) => {
-    doc.l2Done.add(sentence);
     const l2 = res.entities
       .filter((e) => e.sentence === i)
       .map((e) => toDetection(sentence, e))
       .filter((d): d is Detection => d !== null);
+    // 모델 원본 결과는 따로 보관: 설정·예외가 바뀌어도 모델을 다시 돌리지 않고 다시 합친다
+    doc.nerCache.set(sentence, l2);
     if (l2.length === 0) return;
     const l1 = doc.cache.get(sentence) ?? detectSync(sentence, doc.options());
     doc.cache.set(sentence, filterAndMerge([...l1, ...l2], doc.options()));

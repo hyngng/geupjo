@@ -2,7 +2,7 @@
 // 1) 토큰 → 원문 글자 위치
 // 2) 토큰별 BIO 라벨 → 글자 구간
 // 3) 후처리 (model/eval/README.md 평가 결과 기준)
-// 4) 모델 확신도 → 탐지 점수 (종류별 기준)
+// 4) 모델 확신도 → 탐지 점수 (0.8 이상 팝업, 0.5~0.8 확인 필요, 그 아래는 버림)
 
 import type { Detection, PiiType } from '../../shared/types';
 
@@ -12,8 +12,10 @@ export interface NerSpan {
   label: NerLabel;
   start: number; // 문장 기준, end 미포함
   end: number;
-  score: number; // 구간 안 토큰 확신도의 최솟값 (0~1)
+  score: number; // 구간 안 토큰 확신도의 평균 (0~1)
 }
+
+type Building = NerSpan & { sum: number; count: number };
 
 const SPECIAL = new Set(['[CLS]', '[SEP]', '[PAD]']);
 const BREAK = /[\s.,!?()[\]/:~'"]/; // [UNK] 이 덮는 범위의 끝
@@ -51,8 +53,8 @@ export function decodeBio(
   numLabels: number,
   id2label: Record<string | number, string>,
 ): NerSpan[] {
-  const spans: NerSpan[] = [];
-  let cur: NerSpan | null = null;
+  const spans: Building[] = [];
+  let cur: Building | null = null;
   for (let i = 0; i < offsets.length; i++) {
     const off = offsets[i];
     if (!off) continue;
@@ -70,13 +72,15 @@ export function decodeBio(
     const [tag, type] = label.split('-') as ['B' | 'I', NerLabel];
     if (cur && cur.label === type && (tag === 'I' || off[0] === cur.end)) {
       cur.end = off[1];
-      cur.score = Math.min(cur.score, conf);
+      cur.sum += conf;
+      cur.count += 1;
+      cur.score = cur.sum / cur.count;
     } else {
-      cur = { label: type, start: off[0], end: off[1], score: conf };
+      cur = { label: type, start: off[0], end: off[1], score: conf, sum: conf, count: 1 };
       spans.push(cur);
     }
   }
-  return spans;
+  return spans.map(({ label, start, end, score }) => ({ label, start, end, score }));
 }
 
 /**
@@ -108,30 +112,23 @@ const KO: Record<NerLabel, string> = {
 };
 
 /**
- * 종류별 기준 확신도. 이 값 이상이면 팝업 대상(점수 0.8~1.0).
- * 기준보다 REVIEW_MARGIN 만큼 낮은 구간은 "확인 필요"(0.5~0.8), 그 아래는 버린다.
- * 주소는 맞게 잡아도 확신도가 0.4~0.6으로 낮게 나와 기준을 낮게 둔다. (model/eval/README.md)
+ * 모델 확신도를 그대로 판정 점수로 쓴다. 0.5 미만이면 버린다(null).
+ * 예전에는 종류별 기준(이름 0.85 등)으로 걸렀는데, 300문장 평가에서 이름 14개를 놓쳐
+ * 팀원 방식(평균 확신도, 0.5 이상 표시)으로 바꿨다. 0.8 이상은 팝업, 0.5~0.8 은 "확인 필요".
  */
-export const NER_THRESHOLDS: Record<NerLabel, number> = {
-  NAME: 0.85, SCHOOL: 0.6, COMPANY: 0.5, ADDRESS: 0.4, BIRTH: 0.85,
-};
-const REVIEW_MARGIN = 0.2;
+export const NER_MIN_SCORE = 0.5;
 
-/** 모델 확신도를 판정 점수로 바꾼다. 버릴 구간이면 null */
-export function nerScore(label: NerLabel, confidence: number): number | null {
-  const th = NER_THRESHOLDS[label];
-  if (confidence >= th) return 0.8 + 0.2 * ((confidence - th) / Math.max(1 - th, 1e-6));
-  if (confidence >= th - REVIEW_MARGIN) return 0.5 + 0.3 * ((confidence - (th - REVIEW_MARGIN)) / REVIEW_MARGIN);
-  return null;
+export function nerScore(confidence: number): number | null {
+  return confidence >= NER_MIN_SCORE ? Math.min(1, confidence) : null;
 }
 
 export function toDetection(sentence: string, s: NerSpan): Detection | null {
-  const score = nerScore(s.label, s.score);
+  const score = nerScore(s.score);
   if (score === null) return null;
   return {
     type: TYPE[s.label], level: 'L2', start: s.start, end: s.end,
     text: sentence.slice(s.start, s.end),
-    score: Math.min(1, score),
+    score,
     reason: `AI 모델이 ${KO[s.label]}(으)로 판단 (확신도 ${Math.round(s.score * 100)}%)`,
   };
 }

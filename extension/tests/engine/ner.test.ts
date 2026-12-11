@@ -51,9 +51,9 @@ describe('decodeBio: BIO 라벨 → 구간', () => {
     expect(spans.map((s) => s.label)).toEqual(['NAME', 'SCHOOL']);
   });
 
-  it('구간 점수는 토큰 확신도의 최솟값', () => {
+  it('구간 점수는 토큰 확신도의 평균', () => {
     const logits = [...logitsFor([0, 0, 0, 1], 0.95), ...logitsFor([2], 0.6), ...logitsFor([2, 0, 0], 0.95)];
-    expect(decodeBio(off, logits, 11, ID2LABEL)[0]!.score).toBeCloseTo(0.6, 5);
+    expect(decodeBio(off, logits, 11, ID2LABEL)[0]!.score).toBeCloseTo((0.95 + 0.6 + 0.95) / 3, 5);
   });
 });
 
@@ -85,19 +85,12 @@ describe('refineSpans: 후처리', () => {
   });
 });
 
-describe('nerScore: 종류별 기준', () => {
-  it('기준 이상이면 팝업, 조금 낮으면 확인 필요, 많이 낮으면 버림', () => {
-    expect(nerScore('NAME', 0.93)).toBeGreaterThanOrEqual(0.8);
-    const review = nerScore('NAME', 0.75)!;
-    expect(review).toBeGreaterThanOrEqual(0.5);
-    expect(review).toBeLessThan(0.8);
-    expect(nerScore('NAME', 0.5)).toBeNull();
-  });
-
-  it('주소는 확신도 0.45 여도 팝업 대상 (주소는 확신도가 낮게 나옴)', () => {
-    const d = toDetection('복정동 495', { label: 'ADDRESS', start: 0, end: 8, score: 0.45 })!;
-    expect(d.type).toBe('address');
-    expect(judge(d, 'normal')).toBe('popup');
+describe('nerScore: 확신도 그대로', () => {
+  it('0.8 이상 팝업, 0.5~0.8 확인 필요, 0.5 미만 버림', () => {
+    expect(judge(toDetection('김민준', { label: 'NAME', start: 0, end: 3, score: 0.93 })!, 'normal')).toBe('popup');
+    expect(judge(toDetection('김민준', { label: 'NAME', start: 0, end: 3, score: 0.7 })!, 'normal')).toBe('review');
+    expect(nerScore(0.49)).toBeNull();
+    expect(toDetection('복정동 495', { label: 'ADDRESS', start: 0, end: 8, score: 0.45 })).toBeNull();
   });
 
   it('근거 문구에 종류와 확신도', () => {

@@ -1,7 +1,8 @@
 // 설계 문서 5-6: 감지 구간 강조
 // 사이트 DOM을 바꾸지 않고 글자 범위에만 스타일을 입힌다.
 // contenteditable은 CSS Custom Highlight API, textarea·input은 닫힌 shadow 안의 사각형 레이어를 쓴다.
-// 표시는 밑줄: 확실(0.8 이상)은 빨간 물결, 확인 필요는 주황 점선. 색만으로 구분하지 않도록 모양도 다르게.
+// 표시는 밑줄: 확실(0.8 이상)은 빨간 물결, 확인 필요는 주황 점선, 마스킹·일반화로 처리한 곳은 초록 실선.
+// 색만으로 구분하지 않도록 모양도 다르게.
 
 import type { Detection } from '../../src/shared/types';
 import { alignOffsets } from '../../src/shared/textMap';
@@ -9,8 +10,10 @@ import { readEditorText } from '../../src/adapters/editor';
 
 const HIGH = 'pg-pii-high';
 const REVIEW = 'pg-pii-review';
+const PROCESSED = 'pg-pii-processed';
 const HIGH_COLOR = '#d93025';
 const REVIEW_COLOR = '#f29900';
+const DONE_COLOR = '#188038';
 let styleInjected = false;
 
 function injectStyle() {
@@ -20,6 +23,7 @@ function injectStyle() {
   style.textContent = `
     ::highlight(${HIGH}) { text-decoration: underline wavy ${HIGH_COLOR}; text-decoration-thickness: 2px; }
     ::highlight(${REVIEW}) { text-decoration: underline dotted ${REVIEW_COLOR}; text-decoration-thickness: 2px; }
+    ::highlight(${PROCESSED}) { text-decoration: underline solid ${DONE_COLOR}; text-decoration-thickness: 2px; }
   `;
   document.head.appendChild(style);
 }
@@ -74,6 +78,7 @@ function clearCssHighlights() {
   if (!('highlights' in CSS)) return;
   CSS.highlights.delete(HIGH);
   CSS.highlights.delete(REVIEW);
+  CSS.highlights.delete(PROCESSED);
 }
 
 // textarea·input의 글자 위치는 텍스트 노드가 없어 Highlight API로 잡을 수 없다.
@@ -92,6 +97,7 @@ function getRoot(): ShadowRoot {
     .clip { position:fixed; overflow:hidden; pointer-events:none; z-index:2147483643; }
     .mark { position:absolute; box-sizing:border-box; border-bottom:2px solid ${HIGH_COLOR}; }
     .mark.review { border-bottom:2px dotted ${REVIEW_COLOR}; }
+    .mark.processed { border-bottom:2px solid ${DONE_COLOR}; }
   `;
   root.appendChild(style);
   return root;
@@ -100,6 +106,7 @@ function getRoot(): ShadowRoot {
 interface TextHighlight {
   text: string;
   detections: Detection[];
+  processed: Set<string>;
 }
 const clips = new Map<HTMLElement, HTMLDivElement>();
 const highlights = new Map<HTMLElement, TextHighlight>();
@@ -110,12 +117,15 @@ function clearTextHighlight(input: HTMLElement) {
   highlights.delete(input);
 }
 
-interface Rect { x: number; y: number; width: number; height: number; review: boolean }
+type Mark = 'high' | 'review' | 'processed';
+interface Rect { x: number; y: number; width: number; height: number; mark: Mark }
+
+function rangeKey(d: Detection) { return `${d.type}:${d.start}:${d.end}`; }
 
 /** 복제본으로 감지 구간의 화면 사각형을 잰다. 여러 줄이면 줄마다 하나씩 돌려준다. */
-function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Detection[]): Rect[] {
+function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Detection[], processed: Set<string>): Rect[] {
   const ranges = [...detections]
-    .map((d) => ({ start: Math.max(0, Math.min(d.start, input.value.length)), end: Math.max(0, Math.min(d.end, input.value.length)), review: d.score < 0.8 }))
+    .map((d) => ({ start: Math.max(0, Math.min(d.start, input.value.length)), end: Math.max(0, Math.min(d.end, input.value.length)), mark: (processed.has(rangeKey(d)) ? 'processed' : d.score < 0.8 ? 'review' : 'high') as Mark }))
     .filter((d) => d.end > d.start)
     .sort((a, b) => a.start - b.start);
   if (!ranges.length) return [];
@@ -134,7 +144,7 @@ function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Dete
     overflowWrap: 'break-word', wordBreak: style.wordBreak, direction: style.direction, tabSize: style.tabSize,
   });
 
-  const markers: { el: HTMLElement; review: boolean }[] = [];
+  const markers: { el: HTMLElement; mark: Mark }[] = [];
   let cursor = 0;
   for (const range of ranges) {
     if (range.start < cursor) continue;
@@ -142,14 +152,14 @@ function measure(input: HTMLTextAreaElement | HTMLInputElement, detections: Dete
     const marker = document.createElement('span');
     marker.textContent = input.value.slice(range.start, range.end);
     mirror.append(marker);
-    markers.push({ el: marker, review: range.review });
+    markers.push({ el: marker, mark: range.mark });
     cursor = range.end;
   }
   mirror.append(document.createTextNode(input.value.slice(cursor)));
   document.documentElement.appendChild(mirror);
   const rects = markers.flatMap((marker) =>
     [...marker.el.getClientRects()].map((r) => ({
-      x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height, review: marker.review,
+      x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height, mark: marker.mark,
     })),
   ).filter((r) => r.width > 0 && r.height > 0);
   mirror.remove();
@@ -173,8 +183,8 @@ function paint(input: HTMLElement) {
     left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
   });
   clip.replaceChildren();
-  for (const r of measure(input, state.detections)) {
-    const mark = document.createElement('div'); mark.className = r.review ? 'mark review' : 'mark';
+  for (const r of measure(input, state.detections, state.processed)) {
+    const mark = document.createElement('div'); mark.className = r.mark === 'high' ? 'mark' : `mark ${r.mark}`;
     Object.assign(mark.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` });
     clip.appendChild(mark);
   }
@@ -197,8 +207,12 @@ export function clearHighlights() {
   for (const input of [...highlights.keys()]) clearTextHighlight(input);
 }
 
-/** text: 탐지 위치의 기준 텍스트 (doc.text = innerText). 없으면 지금 입력창에서 읽는다 */
-export function renderHighlights(input: HTMLElement, detections: Detection[], text?: string) {
+/**
+ * text: 탐지 위치의 기준 텍스트 (doc.text = innerText). 없으면 지금 입력창에서 읽는다
+ * processedDetections: 마스킹·일반화로 이미 처리한 구간 (초록으로 표시)
+ */
+export function renderHighlights(input: HTMLElement, detections: Detection[], text?: string, processedDetections: Detection[] = []) {
+  const processed = new Set(processedDetections.map(rangeKey));
   if (input.isContentEditable) {
     clearTextHighlight(input);
     if (!('highlights' in CSS)) return;
@@ -213,20 +227,23 @@ export function renderHighlights(input: HTMLElement, detections: Detection[], te
     injectStyle();
     const high: Range[] = [];
     const review: Range[] = [];
+    const done: Range[] = [];
     const toRange = rangeMapper(input, text);
     for (const d of detections) {
       const r = toRange(d.start, d.end);
       if (!r) continue;
-      (d.score >= 0.8 ? high : review).push(r);
+      if (processed.has(rangeKey(d))) done.push(r);
+      else (d.score >= 0.8 ? high : review).push(r);
     }
     CSS.highlights.set(HIGH, new Highlight(...high));
     CSS.highlights.set(REVIEW, new Highlight(...review));
+    CSS.highlights.set(PROCESSED, new Highlight(...done));
     return;
   }
 
   clearCssHighlights();
   if (!detections.length) { clearTextHighlight(input); return; }
   const value = input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement ? input.value : '';
-  highlights.set(input, { text: value, detections: [...detections] });
+  highlights.set(input, { text: value, detections: [...detections], processed });
   paint(input);
 }

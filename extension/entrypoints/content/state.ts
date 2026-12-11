@@ -24,13 +24,14 @@ export class DocumentState {
   writeToken = 0;
   /** 문장 텍스트 → 그 문장에서 찾은 탐지 (문장 기준 위치) */
   cache = new Map<string, Detection[]>();
+  /** NER 모델 원본 결과. 설정/예외가 바뀌면 규칙 탐지와 다시 병합한다. */
+  nerCache = new Map<string, Detection[]>();
   /** 현재 전체 텍스트 기준 탐지 결과 */
   detections: Detection[] = [];
   sessionIgnored = new Set<string>();
   replacements = new ReplacementMap();
   pendingL2 = false;
-  /** L2 모델 검사를 마친 문장 / 지금 요청 중인 문장 / 진행 중인 요청 */
-  l2Done = new Set<string>();
+  /** 지금 L2 요청 중인 문장 / 진행 중인 요청 (검사를 마친 문장은 nerCache 에 있다) */
   l2InFlight = new Set<string>();
   l2Requests = new Set<Promise<void>>();
   onChange: (input: HTMLElement) => void = () => {};
