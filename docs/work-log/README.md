@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 017 | 개별 항목 메뉴를 선택 이름으로 표시 | [017-word-menu-choice-labels.md](017-word-menu-choice-labels.md) |
 | 016 | 감지 텍스트 배경 강조 통일 | [016-detected-text-highlight.md](016-detected-text-highlight.md) |
 | 015 | 상태 배지를 입력창 왼쪽으로 이동 | [015-status-badge-position.md](015-status-badge-position.md) |
 | 014 | 텍스트 전환 오버레이 글자색 고정 | [014-transition-copy-color.md](014-transition-copy-color.md) |
