@@ -27,10 +27,11 @@ function getRoot(): ShadowRoot {
   style.textContent = `
     .corner { position: fixed; z-index: 2147483646; display:flex; align-items:center; width:28px; height:28px; font: 13px/1.2 system-ui,sans-serif;
               padding:0; border:0; border-radius:999px; background:transparent; color:#202124; }
-    .corner-menu { position:absolute; right:32px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
+    .corner-menu { position:absolute; left:32px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
                    box-sizing:border-box; height:36px; max-width:0; padding:0; overflow:hidden; white-space:nowrap;
                    border:0 solid transparent; border-radius:999px; background:#fff; box-shadow:0 3px 12px #0002;
                    opacity:0; transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,padding .28s,border-width .28s; }
+    .corner.menu-left .corner-menu { left:auto; right:32px; }
     .corner.open .corner-menu { max-width:260px; padding:3px; border-width:1px; opacity:1; }
     .choice-track { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:2px; padding:0; }
     .choice-pill { position:absolute; z-index:0; top:0; left:0; height:28px; border-radius:999px; background:#e8eaed;
@@ -318,11 +319,13 @@ function place(input: HTMLElement, badge: HTMLDivElement) {
     return;
   }
   badge.style.display = 'flex';
-  // 입력창 안쪽이 아니라 아래쪽 모서리 밖에 둔다. 아래에 자리가 없으면 위쪽에 둔다.
+  // 오른쪽 툴바를 피하도록 왼쪽 아래 바깥에 둔다. 아래에 자리가 없으면 위쪽에 둔다.
   const size = 28;
-  const left = Math.max(8, Math.min(innerWidth - size - 8, rect.right - size));
+  const left = Math.max(8, Math.min(innerWidth - size - 8, rect.left));
   const below = rect.bottom + 6;
   const top = below + size + 4 <= innerHeight ? below : Math.max(4, rect.top - size - 6);
+  // 메뉴가 화면 오른쪽에 잘리지 않도록 공간이 부족하면 배지의 왼쪽으로 펼친다.
+  badge.classList.toggle('menu-left', left + size + 32 + 260 + 8 > innerWidth);
   badge.style.top = `${top}px`;
   badge.style.left = `${left}px`;
 }
