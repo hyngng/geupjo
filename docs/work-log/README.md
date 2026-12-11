@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 014 | 텍스트 전환 오버레이 글자색 고정 | [014-transition-copy-color.md](014-transition-copy-color.md) |
 | 013 | 첨부 목업의 텍스트 굴림 애니메이션 복원 | [013-text-roll-animation.md](013-text-roll-animation.md) |
 | 012 | 애니메이션 입력 끼어들기·알약 상태 복원 수정 | [012-interruptible-input.md](012-interruptible-input.md) |
 | 011 | 전환 애니메이션을 끼어들 수 있게 재구성 | [011-interruptible-animation.md](011-interruptible-animation.md) |

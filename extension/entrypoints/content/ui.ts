@@ -98,13 +98,19 @@ let closeTimer: number | undefined;
  */
 interface Overlay {
   layer: HTMLDivElement;
-  computed: CSSStyleDeclaration;
+  /** textarea를 투명하게 만든 뒤에도 복사 레이어가 원래 색을 유지하도록 불변 값으로 보관한다. */
+  computed: EditorTextStyle;
   /** 지금 복사본이 굴러온 기준 텍스트. 중간에 끼어들면 기준부터 다시 굴린다. */
   from: string;
   startedAt: number;
   animMs: number;
   color: string; colorPriority: string; caret: string; caretPriority: string;
 }
+
+type EditorTextStyle = Pick<CSSStyleDeclaration,
+  'boxSizing' | 'padding' | 'border' | 'font' | 'letterSpacing' | 'lineHeight' |
+  'color' | 'textAlign' | 'textIndent' | 'wordBreak' | 'direction' | 'tabSize' | 'fontSize'>;
+
 const overlays = new WeakMap<HTMLElement, Overlay>();
 const generations = new WeakMap<HTMLElement, number>();
 const activeTransitions = new WeakMap<HTMLElement, number>();
@@ -113,7 +119,16 @@ function ensureOverlay(input: HTMLElement): Overlay {
   const existing = overlays.get(input);
   if (existing) return existing;
   const rect = input.getBoundingClientRect();
-  const computed = getComputedStyle(input);
+  const liveStyle = getComputedStyle(input);
+  // getComputedStyle() 결과는 live CSSStyleDeclaration이다. 아래에서 input 색을 투명하게 바꾸면
+  // 참조해 둔 computed.color도 투명으로 바뀌어, 오버레이의 두 글자 모두 보이지 않는다.
+  const computed: EditorTextStyle = {
+    boxSizing: liveStyle.boxSizing, padding: liveStyle.padding, border: liveStyle.border,
+    font: liveStyle.font, letterSpacing: liveStyle.letterSpacing, lineHeight: liveStyle.lineHeight,
+    color: liveStyle.color, textAlign: liveStyle.textAlign, textIndent: liveStyle.textIndent,
+    wordBreak: liveStyle.wordBreak, direction: liveStyle.direction, tabSize: liveStyle.tabSize,
+    fontSize: liveStyle.fontSize,
+  };
   const layer = document.createElement('div'); layer.className = 'transition-layer';
   Object.assign(layer.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
   getRoot().appendChild(layer);
@@ -261,7 +276,7 @@ async function runTransition(
 function appendCopy(
   layer: HTMLDivElement,
   input: HTMLElement,
-  computed: CSSStyleDeclaration,
+  computed: EditorTextStyle,
   originalText: string,
   edits: InlineTransition[],
 ): { copy: HTMLDivElement; rolls: { node: HTMLSpanElement; width: number; delay: number }[] } {
