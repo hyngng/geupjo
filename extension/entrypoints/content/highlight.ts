@@ -37,21 +37,14 @@ function getRoot(): ShadowRoot {
     .clip { position:fixed; overflow:hidden; pointer-events:none; z-index:2147483643; }
     .mark {
       position:absolute; box-sizing:border-box; overflow:hidden;
-      background:rgba(217,48,37,.5); box-shadow:inset 0 -2px #d93025;
+      background-color:rgba(217,48,37,.5); box-shadow:inset 0 -2px #d93025;
       transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),
         width .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1),
         background-color .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1);
     }
-    .mark::before {
-      content:""; position:absolute; inset:0 0 2px; pointer-events:none;
-      transform:scaleX(0); transform-origin:left center;
-      background:linear-gradient(90deg,rgba(24,128,56,.5),rgba(24,128,56,.5));
-      transition:transform .28s cubic-bezier(.2,.8,.2,1);
-    }
-    .mark.processed { background:transparent; box-shadow:inset 0 -2px #188038; }
-    .mark.processed::before { transform:scaleX(1); }
+    .mark.processed { background-color:rgba(24,128,56,.5); box-shadow:inset 0 -2px #188038; }
     @media (prefers-reduced-motion: reduce) {
-      .mark,.mark::before { transition:none !important; }
+      .mark { transition:none !important; }
     }
   `;
   root.appendChild(style);

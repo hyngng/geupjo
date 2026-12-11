@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 022 | 색상 자체의 곡선 보간으로 전환 수정 | [022-color-interpolation.md](022-color-interpolation.md) |
 | 021 | 민감 상태 색 그라데이션 전환 | [021-highlight-state-transition.md](021-highlight-state-transition.md) |
 | 020 | 전환 중 최신 입력·레이아웃 동기화 안정화 | [020-transition-state-stability.md](020-transition-state-stability.md) |
 | 019 | 민감 구간별 전환 애니메이션과 처리 상태 강조 | [019-sensitive-range-animation.md](019-sensitive-range-animation.md) |
