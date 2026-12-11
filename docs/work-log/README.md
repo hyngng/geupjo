@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 016 | 감지 텍스트 배경 강조 통일 | [016-detected-text-highlight.md](016-detected-text-highlight.md) |
 | 015 | 상태 배지를 입력창 왼쪽으로 이동 | [015-status-badge-position.md](015-status-badge-position.md) |
 | 014 | 텍스트 전환 오버레이 글자색 고정 | [014-transition-copy-color.md](014-transition-copy-color.md) |
 | 013 | 첨부 목업의 텍스트 굴림 애니메이션 복원 | [013-text-roll-animation.md](013-text-roll-animation.md) |
