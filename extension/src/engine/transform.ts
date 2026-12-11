@@ -216,18 +216,22 @@ export function diffEdits(before: string, after: string): InlineTransition[] {
 /** 기준 텍스트 좌표를 현재 렌더된 텍스트 좌표로 옮긴다. (편집기는 기준 좌표를 모른다) */
 export function mapRange(start: number, end: number, edits: InlineTransition[]): { start: number; end: number } {
   let shift = 0;
-  for (const edit of edits) {
-    const renderedStart = edit.start + shift;
-    const renderedEnd = renderedStart + edit.replacement.length;
-    if (end <= renderedStart) break;
-    if (start < renderedEnd && end > renderedStart) {
-      // 범위가 교체 구간을 일부만 덮거나 통째로 덮거나, 어느 쪽이든 화면의 대체 글자로 좁혀 준다.
-      return {
-        start: Math.max(start + shift, renderedStart),
-        end: Math.min(end + shift, renderedEnd),
-      };
+  for (const edit of [...edits].sort((a, b) => a.start - b.start)) {
+    // 겹침은 기준 텍스트 좌표끼리 판단한다. 렌더 좌표와 섞으면 뒤 항목이 앞 편집에 잘못 매칭된다.
+    if (end <= edit.start) break;
+    if (start >= edit.end) {
+      shift += edit.replacement.length - (edit.end - edit.start);
+      continue;
     }
-    shift += edit.replacement.length - (edit.end - edit.start);
+    const overlapStart = Math.max(start, edit.start);
+    const overlapEnd = Math.min(end, edit.end);
+    const renderedStart = overlapStart === edit.start
+      ? edit.start + shift
+      : edit.start + shift + (overlapStart - edit.start);
+    const renderedEnd = overlapEnd === edit.end
+      ? edit.start + shift + edit.replacement.length
+      : renderedStart + (overlapEnd - overlapStart);
+    return { start: renderedStart, end: renderedEnd };
   }
   return { start: start + shift, end: end + shift };
 }

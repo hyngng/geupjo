@@ -92,6 +92,15 @@ describe('mapRange', () => {
     expect(mapRange(0, 8, edits)).toEqual({ start: 0, end: 8 });
     expect(mapRange(23, 30, edits)).toEqual({ start: 16, end: 23 });
   });
+
+  it('여러 항목이 바뀌어도 각 항목은 자기 교체 구간에만 매칭된다', () => {
+    const many = [
+      { start: 4, end: 8, replacement: 'A' },
+      { start: 12, end: 20, replacement: 'B' },
+    ];
+    expect(mapRange(4, 8, many)).toEqual({ start: 4, end: 5 });
+    expect(mapRange(12, 20, many)).toEqual({ start: 9, end: 10 });
+  });
 });
 
 describe('applyChoices', () => {
