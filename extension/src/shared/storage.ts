@@ -4,6 +4,7 @@ import { browser } from 'wxt/browser';
 
 import { ALL_PII_TYPES, type Settings } from './types';
 import { cleanPhrase } from '../engine/phrases';
+import { emptyStats, normalizeStats, type Stats } from './stats';
 
 export const DEFAULT_SETTINGS: Settings = {
   schemaVersion: 1,
@@ -15,6 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   domainBlocklist: [],
   strictMode: false,      // 보류 사항: 기본값 미결
   idleDelayMs: 400,       // 보류 사항: 측정 후 확정
+  statsEnabled: false,    // 옵트인: 사용자가 켜야만 개수를 모은다
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -32,6 +34,23 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
 export async function resetSettings(): Promise<Settings> {
   await browser.storage.local.remove('settings');
   return getSettings();
+}
+
+// ── 보호 통계 (개수만) ────────────────────────────────────────────
+// 쓰기는 background 한 곳에서만 한다(여러 탭이 동시에 쓰면 값이 덮어써지므로).
+// 화면(팝업·설정)은 읽기와 '기록 지우기'만 한다.
+
+export async function getStats(): Promise<Stats> {
+  const { stats } = await browser.storage.local.get('stats');
+  return stats ? normalizeStats(stats) : emptyStats();
+}
+
+export async function saveStats(stats: Stats): Promise<void> {
+  await browser.storage.local.set({ stats });
+}
+
+export async function clearStats(): Promise<void> {
+  await browser.storage.local.remove('stats');
 }
 
 export type UserDictionary = { from: string; to: string }[];
