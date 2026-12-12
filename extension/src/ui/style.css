@@ -129,3 +129,22 @@ button.danger { color: #b42318; }
 .note { color: #667085; font-size: 13px; }
 .error { color: #b42318; font-size: 13px; margin: 8px 0; }
 .footer { color: #667085; font-size: 12px; margin-top: 20px; line-height: 1.7; }
+
+/* 단축키 */
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #f2f4f7;
+}
+.shortcut-row:first-child { border-top: 0; }
+kbd {
+  padding: 2px 8px;
+  border: 1px solid #d0d5dd;
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: #f9fafb;
+  font: 600 12px/1.6 ui-monospace, 'Consolas', monospace;
+}

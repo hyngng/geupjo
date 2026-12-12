@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { browser } from 'wxt/browser';
 import { normalizeDomain } from '../../src/shared/domain';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { ALL_PII_TYPES, type PiiType, type Settings } from '../../src/shared/types';
@@ -90,6 +91,56 @@ function DomainList({
   );
 }
 
+type ShortcutInfo = { name?: string; description?: string; shortcut?: string };
+
+/**
+ * 단축키 목록. 키 자체는 Chrome이 관리하므로(확장이 직접 바꿀 수 없음)
+ * 여기서는 현재 키를 보여 주고, 바꾸는 화면으로 바로 보내 준다.
+ */
+function ShortcutSection() {
+  const [items, setItems] = useState<ShortcutInfo[] | null>(null);
+
+  useEffect(() => {
+    const load = () => {
+      void browser.commands.getAll()
+        .then((all) => setItems(all.filter((c) => c.name !== '_execute_action' && c.description)))
+        .catch(() => setItems([]));
+    };
+    load();
+    // 단축키 화면에서 키를 바꾸고 돌아오면 다시 읽는다.
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', load);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', load);
+    };
+  }, []);
+
+  return (
+    <Section title="단축키" hint="채팅 입력창에서 누르면 감지된 개인정보를 한 번에 처리합니다.">
+      {items === null && <p className="note">불러오는 중…</p>}
+      {items?.map((item) => (
+        <div className="shortcut-row" key={item.name}>
+          <span>{item.description}</span>
+          {item.shortcut
+            ? <kbd>{item.shortcut}</kbd>
+            : <span className="note">지정 안 됨</span>}
+        </div>
+      ))}
+      <div className="actions">
+        <button type="button" className="primary"
+          onClick={() => { void browser.tabs.create({ url: 'chrome://extensions/shortcuts' }); }}>
+          단축키 바꾸기
+        </button>
+      </div>
+      <p className="note">
+        Chrome 보안 정책상 키는 Chrome의 단축키 화면에서 바꿉니다. 다른 확장과 키가 겹치면 '지정 안 됨'으로 보일 수 있어요.
+      </p>
+    </Section>
+  );
+}
+
 export default function OptionsApp() {
   const { settings, error, update, reset } = useSettings();
 
@@ -154,6 +205,8 @@ export default function OptionsApp() {
         </div>
         <p className="note">확인 창이 뜰 때 미리 선택되어 있는 값입니다. 그대로 전송도 그때 선택할 수 있습니다.</p>
       </Section>
+
+      <ShortcutSection />
 
       <Section title="도메인" hint="허용 목록의 사이트는 검사하지 않고, 차단 목록의 사이트는 더 엄격하게 알립니다.">
         <DomainList

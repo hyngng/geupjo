@@ -1,4 +1,4 @@
-import type { Message } from '../src/shared/messages';
+import { COMMAND_CHOICES, type Message } from '../src/shared/messages';
 
 export default defineBackground(() => {
   let openingOffscreen: Promise<void> | null = null;
@@ -25,5 +25,19 @@ export default defineBackground(() => {
       return browser.runtime.sendMessage(forwarded);
     })().then(sendResponse).catch(() => sendResponse(null));
     return true;
+  });
+
+  // 단축키: 지금 보고 있는 탭의 content script 에 '전체 처리'를 부탁한다.
+  // 지원하지 않는 사이트(content script 없음)에서는 조용히 무시한다.
+  browser.commands.onCommand.addListener((command, tab) => {
+    const choice = COMMAND_CHOICES[command];
+    if (!choice) return;
+    void (async () => {
+      const target = tab?.id !== undefined
+        ? tab
+        : (await browser.tabs.query({ active: true, currentWindow: true }))[0];
+      if (target?.id === undefined) return;
+      await browser.tabs.sendMessage(target.id, { target: 'content', kind: 'APPLY_ALL', choice } satisfies Message);
+    })().catch(() => {});
   });
 });
