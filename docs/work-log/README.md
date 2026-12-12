@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 024 | 문구 허용·차단 목록 | [024-phrase-lists.md](024-phrase-lists.md) |
 | 023 | 처리 구간 강조가 앞 문구까지 덮던 문제 | [023-map-range-highlight.md](023-map-range-highlight.md) |
 | 022 | 색상 자체의 곡선 보간으로 전환 수정 | [022-color-interpolation.md](022-color-interpolation.md) |
 | 021 | 민감 상태 색 그라데이션 전환 | [021-highlight-state-transition.md](021-highlight-state-transition.md) |

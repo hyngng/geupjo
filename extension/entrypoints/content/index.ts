@@ -4,7 +4,7 @@ import { browser } from 'wxt/browser';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { findAdapter } from '../../src/adapters';
 import { collectTextEntries, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
-import { getExceptions, getSettings } from '../../src/shared/storage';
+import { getPhraseLists, getSettings } from '../../src/shared/storage';
 import type { DetectionCountResponse, Message } from '../../src/shared/messages';
 import type { Detection, Settings } from '../../src/shared/types';
 import { DocumentState } from './state';
@@ -22,7 +22,7 @@ export default defineContentScript({
     if (!findAdapter()) return;
 
     let settings: Settings = await getSettings();
-    const exceptions = await getExceptions();
+    let phrases = await getPhraseLists(); // 허용·차단 문구 (설정에서 바꾸면 아래 onChanged 로 갱신)
     // 화면에 있는 입력 요소마다 상태를 따로 둔다 (글자·탐지 결과·치환 맵이 서로 섞이지 않게)
     const states = new Map<HTMLElement, DocumentState>();
 
@@ -51,7 +51,24 @@ export default defineContentScript({
 
     // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
     browser.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== 'local' || !changes.settings) return;
+      if (areaName !== 'local') return;
+      if (changes.exceptions || changes.blockedPhrases) {
+        void getPhraseLists()
+          .then((next) => {
+            phrases = next;
+            for (const [input, doc] of states) {
+              doc.exceptions = next.allow;
+              doc.blockedPhrases = next.block;
+              doc.cache.clear(); // 목록이 바뀌면 문장별 결과를 다시 만든다
+              doc.draft = null;
+              if (doc.settings.enabled) void analyze(input, doc);
+              refreshUI(input, doc);
+            }
+            reportCount();
+          })
+          .catch(() => {});
+      }
+      if (!changes.settings) return;
       void getSettings()
         .then((next) => {
           settings = next;
@@ -171,7 +188,7 @@ export default defineContentScript({
     const attach = (input: HTMLElement) => {
       if (states.has(input)) return;
       input.dataset.pgAttached = '1';
-      const doc = new DocumentState(settings, exceptions);
+      const doc = new DocumentState(settings, phrases.allow, phrases.block);
       doc.onChange = (changed) => refreshUI(changed, doc);
       states.set(input, doc);
       watchInput(input, doc);
