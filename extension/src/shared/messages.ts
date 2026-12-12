@@ -5,6 +5,7 @@ import { browser } from 'wxt/browser';
 
 import type { Settings } from './types';
 import type { Choice } from '../engine/transform';
+import type { StatEntry } from './stats';
 import type { NerEntityType } from '../engine/ner';
 
 export interface NerEntity {
@@ -22,6 +23,8 @@ export type Message =
   | { target: 'offscreen'; kind: 'NER_WARMUP' }
   | { target: 'background'; kind: 'DETECTION_COUNT'; count: number }
   | { target: 'background'; kind: 'GET_TAB_COUNT'; tabId: number }
+  /** 전송 직후 처리 개수 기록. 사이트는 보낸 탭 주소에서 background 가 직접 읽는다. */
+  | { target: 'background'; kind: 'STATS_RECORD'; entries: StatEntry[] }
   | { target: 'content'; kind: 'SETTINGS_CHANGED'; settings: Settings }
   | { target: 'content'; kind: 'GET_DETECTION_COUNT' }
   | { target: 'content'; kind: 'APPLY_ALL'; choice: Choice };
