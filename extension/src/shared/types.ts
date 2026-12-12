@@ -42,6 +42,8 @@ export interface Settings {
   domainBlocklist: string[];
   strictMode: boolean;
   idleDelayMs: number;
+  /** 보호 통계 기록 (개수만, 기본 꺼짐 — PRD F-09 옵트인) */
+  statsEnabled: boolean;
 }
 
 export const ALL_PII_TYPES: PiiType[] = [

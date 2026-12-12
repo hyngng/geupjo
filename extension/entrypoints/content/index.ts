@@ -3,7 +3,8 @@
 import { browser } from 'wxt/browser';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { findAdapter } from '../../src/adapters';
-import { collectTextEntries, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
+import { collectTextEntries, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
+import { isDomainAllowlisted } from '../../src/shared/domain';
 import { getExceptions, getSettings } from '../../src/shared/storage';
 import type { DetectionCountResponse, Message } from '../../src/shared/messages';
 import type { Detection, Settings } from '../../src/shared/types';
@@ -35,6 +36,9 @@ export default defineContentScript({
       if (msg.target === 'content' && msg.kind === 'SETTINGS_CHANGED') {
         settings = msg.settings;
         for (const doc of states.values()) doc.settings = settings;
+      }
+      if (msg.target === 'content' && msg.kind === 'APPLY_ALL') {
+        applyAll(msg.choice);
       }
     });
 
@@ -168,6 +172,44 @@ export default defineContentScript({
         }).catch(() => { if (token === doc.writeToken) fail(); });
       };
 
+    // ── 단축키: 입력창의 모든 항목을 한 번에 처리 ──────────────────────────
+    // 배지의 '전체' 버튼과 같은 길(makeChoiceHandler)을 쓰므로 결과·애니메이션·되돌리기가 똑같다.
+    let lastInput: HTMLElement | null = null; // 단축키를 누를 때 포커스가 잠깐 빠져 있어도 쓰도록 기억
+
+    const pickInput = (): HTMLElement | null => {
+      const focused = nearestTextEntry(document.activeElement);
+      if (focused && states.has(focused)) return focused;
+      if (lastInput && lastInput.isConnected && states.has(lastInput)) return lastInput;
+      return [...states.keys()].find((el) => el.isConnected && isVisible(el)) ?? null;
+    };
+
+    const DONE_LABEL: Record<Choice, string> = { mask: '마스킹했어요', generalize: '일반화했어요', keep: '원문으로 되돌렸어요' };
+
+    const applyAll = (choice: Choice) => {
+      if (!settings.enabled || isDomainAllowlisted(location.hostname, settings.domainAllowlist)) {
+        showNotice('보호가 꺼져 있는 사이트라서 처리하지 않았어요.');
+        return;
+      }
+      const input = pickInput();
+      const doc = input ? states.get(input) : undefined;
+      if (!input || !doc) return;
+
+      // 마지막 분석 뒤에 글자가 바뀌었으면 지금 텍스트로 다시 맞춘다.
+      if (readEditorText(input) !== (doc.draft?.renderedText ?? doc.text)) analyzeSync(input, doc);
+
+      if (choice === 'keep' && !doc.draft) {
+        showNotice('되돌릴 항목이 없어요.');
+        return;
+      }
+      const items = viewFor(doc).items;
+      if (items.length === 0) {
+        showNotice('처리할 개인정보가 없어요.');
+        return;
+      }
+      makeChoiceHandler(input, doc)(items, choice);
+      showNotice(`개인정보 ${items.length}개를 ${DONE_LABEL[choice]}.`, 2500);
+    };
+
     const attach = (input: HTMLElement) => {
       if (states.has(input)) return;
       input.dataset.pgAttached = '1';
@@ -202,6 +244,7 @@ export default defineContentScript({
       const input = nearestTextEntry(e.target);
       if (!input) return;
       attach(input);
+      lastInput = input;
       const doc = states.get(input);
       if (!doc) return;
       refreshUI(input, doc);

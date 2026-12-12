@@ -4,6 +4,9 @@
 // - 캐시 조회 → 탐지 0건이면 통과, 있으면 확인 팝업
 // - fail-open: 오류가 나면 전송을 막지 않는다
 
+import { browser } from 'wxt/browser';
+import type { Message } from '../../src/shared/messages';
+import type { StatEntry } from '../../src/shared/stats';
 import type { Settings } from '../../src/shared/types';
 import { isDomainAllowlisted } from '../../src/shared/domain';
 import { decisionKey, renderPlan, type DecisionMap } from '../../src/engine/transform';
@@ -24,6 +27,31 @@ import { analyze, analyzeSync } from './watcher';
 import { showConfirm, showNotice } from './ui';
 
 const L2_TIMEOUT_MS = 250; // 전송 지연 목표 300ms 내에서 모델 응답을 기다리는 상한
+
+/**
+ * 전송 직전에 배지·단축키로 이미 처리해 둔 항목. 입력창 글자가 확장이 쓴 결과 그대로일 때만 센다.
+ * (사용자가 그 뒤에 직접 고쳤으면 무엇이 남았는지 알 수 없으므로 세지 않는다)
+ */
+function draftEntries(input: HTMLElement, doc: DocumentState): StatEntry[] {
+  const draft = doc.draft;
+  if (!draft || readEditorText(input) !== draft.renderedText) return [];
+  const out: StatEntry[] = [];
+  for (const d of draft.detections) {
+    const choice = draft.decisions.get(decisionKey(d));
+    if (choice === 'mask' || choice === 'generalize') out.push({ type: d.type, action: choice });
+  }
+  return out;
+}
+
+/** 종류·처리 방식만 보낸다. 값(text)·위치·문장은 보내지 않는다. */
+function recordStats(settings: Settings, entries: StatEntry[]) {
+  if (!settings.statsEnabled || entries.length === 0) return;
+  const message = {
+    target: 'background', kind: 'STATS_RECORD',
+    entries: entries.map(({ type, action }) => ({ type, action })),
+  } satisfies Message;
+  browser.runtime.sendMessage(message).catch(() => {});
+}
 
 export function installSendHook(
   getState: (input: HTMLElement) => DocumentState | null,
@@ -55,6 +83,8 @@ export function installSendHook(
 
     busy = true;
     let shouldResume = true;
+    // 이번 전송에서 처리된 항목(개수 통계용). 확인 창을 거치기 전에 미리 처리한 것부터 담는다.
+    const sent: StatEntry[] = draftEntries(input, doc);
     try {
       // 캐시에 없는 변경분만 검사. L2는 타임아웃까지만 기다린다 (strict 모드면 끝까지)
       const work = analyze(input, doc, true);
@@ -99,6 +129,7 @@ export function installSendHook(
               }
             }
           }
+          for (const { detection, choice } of choices) sent.push({ type: detection.type, action: choice });
         }
       }
     } catch {
@@ -108,7 +139,10 @@ export function installSendHook(
       busy = false;
     }
 
-    if (shouldResume) finish(resume);
+    if (shouldResume) {
+      recordStats(settings, sent);
+      finish(resume);
+    }
   };
 
   // Enter: form 안이거나 contenteditable 채팅 편집기일 때만 전송으로 본다.
