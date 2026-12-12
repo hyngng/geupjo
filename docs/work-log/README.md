@@ -4,6 +4,18 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 023 | 처리 구간 강조가 앞 문구까지 덮던 문제 | [023-map-range-highlight.md](023-map-range-highlight.md) |
+| 022 | 색상 자체의 곡선 보간으로 전환 수정 | [022-color-interpolation.md](022-color-interpolation.md) |
+| 021 | 민감 상태 색 그라데이션 전환 | [021-highlight-state-transition.md](021-highlight-state-transition.md) |
+| 020 | 전환 중 최신 입력·레이아웃 동기화 안정화 | [020-transition-state-stability.md](020-transition-state-stability.md) |
+| 019 | 민감 구간별 전환 애니메이션과 처리 상태 강조 | [019-sensitive-range-animation.md](019-sensitive-range-animation.md) |
+| 018 | 로컬 ONNX NER 모델과 일반화 연결 | [018-local-ner-model.md](018-local-ner-model.md) |
+| 017 | 개별 항목 메뉴를 선택 이름으로 표시 | [017-word-menu-choice-labels.md](017-word-menu-choice-labels.md) |
+| 016 | 감지 텍스트 배경 강조 통일 | [016-detected-text-highlight.md](016-detected-text-highlight.md) |
+| 015 | 상태 배지를 입력창 왼쪽으로 이동 | [015-status-badge-position.md](015-status-badge-position.md) |
+| 014 | 텍스트 전환 오버레이 글자색 고정 | [014-transition-copy-color.md](014-transition-copy-color.md) |
+| 013 | 첨부 목업의 텍스트 굴림 애니메이션 복원 | [013-text-roll-animation.md](013-text-roll-animation.md) |
+| 012 | 애니메이션 입력 끼어들기·알약 상태 복원 수정 | [012-interruptible-input.md](012-interruptible-input.md) |
 | 011 | 전환 애니메이션을 끼어들 수 있게 재구성 | [011-interruptible-animation.md](011-interruptible-animation.md) |
 | 010 | 선택 알약 즉시 이동 | [010-choice-pill-timing.md](010-choice-pill-timing.md) |
 | 009 | 선택 UI 다듬기 (전환 지연·배지 위치·대비·연속 선택) | [009-choice-ui-polish.md](009-choice-ui-polish.md) |

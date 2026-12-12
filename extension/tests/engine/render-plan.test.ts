@@ -44,10 +44,36 @@ describe('renderPlan', () => {
 });
 
 describe('diffEdits', () => {
-  it('바뀐 구간만 한 편집으로 만든다', () => {
-    expect(diffEdits(base, 'contact 010-****-****')).toEqual([
-      { start: 12, end: 21, replacement: '****-****' },
+  it('서로 떨어진 변경 구간을 각각 편집으로 만든다', () => {
+    const edits = diffEdits(base, 'contact 010-****-****');
+    expect(edits).toEqual([
+      { start: 12, end: 16, replacement: '****' },
+      { start: 17, end: 21, replacement: '****' },
     ]);
+    let rendered = '';
+    let cursor = 0;
+    for (const edit of edits) {
+      rendered += base.slice(cursor, edit.start) + edit.replacement;
+      cursor = edit.end;
+    }
+    rendered += base.slice(cursor);
+    expect(rendered).toBe('contact 010-****-****');
+  });
+
+  it('여러 문장에 흩어진 변경과 길이 변화도 원문 좌표를 보존한다', () => {
+    const before = 'A alpha, B beta, C gamma.';
+    const after = 'A [one], B [two], C gamma.';
+    const edits = diffEdits(before, after);
+    let rendered = '';
+    let cursor = 0;
+    for (const edit of edits) {
+      rendered += before.slice(cursor, edit.start) + edit.replacement;
+      cursor = edit.end;
+    }
+    rendered += before.slice(cursor);
+    const unchangedSuffix = before.indexOf('C gamma.');
+    expect(edits.every((edit) => edit.end <= unchangedSuffix)).toBe(true);
+    expect(rendered).toBe(after);
   });
 
   it('같은 텍스트는 편집이 없다', () => {
@@ -65,6 +91,15 @@ describe('mapRange', () => {
   it('뒤에 있는 좌표만큼 밀어 준다', () => {
     expect(mapRange(0, 8, edits)).toEqual({ start: 0, end: 8 });
     expect(mapRange(23, 30, edits)).toEqual({ start: 16, end: 23 });
+  });
+
+  it('여러 항목이 바뀌어도 각 항목은 자기 교체 구간에만 매칭된다', () => {
+    const many = [
+      { start: 4, end: 8, replacement: 'A' },
+      { start: 12, end: 20, replacement: 'B' },
+    ];
+    expect(mapRange(4, 8, many)).toEqual({ start: 4, end: 5 });
+    expect(mapRange(12, 20, many)).toEqual({ start: 9, end: 10 });
   });
 });
 

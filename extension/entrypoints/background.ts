@@ -1,3 +1,29 @@
+import type { Message } from '../src/shared/messages';
+
 export default defineBackground(() => {
-  console.log('Hello background!', { id: browser.runtime.id });
+  let openingOffscreen: Promise<void> | null = null;
+
+  const ensureOffscreen = async () => {
+    if (await browser.offscreen.hasDocument()) return;
+    if (!openingOffscreen) {
+      openingOffscreen = browser.offscreen.createDocument({
+        url: 'offscreen.html',
+        reasons: ['WORKERS'],
+        justification: '확장에 포함된 ONNX 개인정보 탐지 모델을 브라우저 안에서 실행합니다.',
+      }).finally(() => { openingOffscreen = null; });
+    }
+    await openingOffscreen;
+  };
+
+  browser.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
+    if (message.target !== 'background' || sender.id !== browser.runtime.id) return;
+    if (message.kind !== 'NER_REQUEST' && message.kind !== 'NER_WARMUP') return;
+
+    void (async () => {
+      await ensureOffscreen();
+      const forwarded = { ...message, target: 'offscreen' } as Message;
+      return browser.runtime.sendMessage(forwarded);
+    })().then(sendResponse).catch(() => sendResponse(null));
+    return true;
+  });
 });

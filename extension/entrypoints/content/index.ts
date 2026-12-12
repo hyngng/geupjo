@@ -92,7 +92,20 @@ export default defineContentScript({
 
     const refreshUI = (input: HTMLElement, doc: DocumentState) => {
       const view = viewFor(doc);
-      renderHighlights(input, doc.visibleDetections());
+      const draft = doc.draft;
+      if (draft) {
+        renderHighlights(input, draft.detections.map((d) => {
+          const range = mapRange(d.start, d.end, draft.edits);
+          const choice = draft.decisions.get(decisionKey(d));
+          return {
+            key: decisionKey(d), detection: { ...d, ...range },
+            processed: choice === 'mask' || choice === 'generalize',
+          };
+        }));
+      } else {
+        const highlighted = doc.visibleDetections().map((d) => ({ key: decisionKey(d), detection: d, processed: false }));
+        renderHighlights(input, highlighted);
+      }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
       reportCount();
     };
@@ -142,7 +155,9 @@ export default defineContentScript({
         current.renderedText = plan.text;
         const commit = () => {
           doc.pendingWrites += 1;
-          return writeEditorText(input, plan.text).finally(() => { doc.pendingWrites -= 1; });
+          const isCurrent = () => input.isConnected && doc.writeToken === token &&
+            doc.draft === current && current.renderedText === plan.text;
+          return writeEditorText(input, plan.text, isCurrent).finally(() => { doc.pendingWrites -= 1; });
         };
         void transitionEditorText(
           input, previousRendered, diffEdits(previousRendered, plan.text), commit,

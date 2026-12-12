@@ -72,7 +72,8 @@ export function readEditorText(el: HTMLElement): string {
  * 쓴 뒤 화면 글자가 기대와 같으면 true. false 면 전송하지 말고 사용자에게 알린다.
  */
 /** contenteditable에 붙여넣기 흉내를 넣고, 화면 글이 기대와 같아질 때까지 짧게 기다린다. */
-async function pasteInto(el: HTMLElement, text: string): Promise<boolean> {
+async function pasteInto(el: HTMLElement, text: string, canWrite: () => boolean): Promise<boolean> {
+  if (!canWrite()) return false;
   el.focus();
   if (document.activeElement !== el && !el.contains(document.activeElement)) return false;
 
@@ -80,6 +81,8 @@ async function pasteInto(el: HTMLElement, text: string): Promise<boolean> {
   // 전체 선택 → 0.05초 대기 → 붙여넣기 순서를 지킨다.
   document.execCommand('selectAll');
   await wait(50);
+  // 선택 대기 중에 사용자가 입력하거나 더 최신 선택이 오면 오래된 붙여넣기를 취소한다.
+  if (!canWrite()) return false;
   const selection = document.getSelection();
   if (!selection?.rangeCount || !selection.anchorNode || !el.contains(selection.anchorNode)) return false;
 
@@ -89,14 +92,15 @@ async function pasteInto(el: HTMLElement, text: string): Promise<boolean> {
 
   const deadline = Date.now() + 250;
   while (Date.now() < deadline) {
+    if (!canWrite()) return false;
     if (normalize(readEditorText(el)) === normalize(text)) return true;
     await wait(25);
   }
   return false;
 }
 
-export async function writeEditorText(el: HTMLElement, text: string): Promise<boolean> {
-  if (!el.isConnected) return false;
+export async function writeEditorText(el: HTMLElement, text: string, canWrite: () => boolean = () => true): Promise<boolean> {
+  if (!el.isConnected || !canWrite()) return false;
   const before = readEditorText(el);
   if (normalize(before) === normalize(text)) return true;
 
@@ -104,17 +108,19 @@ export async function writeEditorText(el: HTMLElement, text: string): Promise<bo
     // React 같은 프레임워크가 값 변경을 알아차리도록 프로토타입 setter + input 이벤트를 쓴다.
     const proto = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
     const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+    if (!canWrite()) return false;
     if (setter) setter.call(el, text);
     else el.value = text;
     el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
     await wait(50); // 편집기가 값을 다시 읽을 시간
-    return normalize(readEditorText(el)) === normalize(text);
+    return canWrite() && normalize(readEditorText(el)) === normalize(text);
   }
 
-  if (await pasteInto(el, text)) return true;
+  if (await pasteInto(el, text, canWrite)) return true;
+  if (!canWrite()) return false; // 새 입력·선택이 우선이면 원래 글자를 되붙여 덮지 않는다
   // 실패하면 전체 선택만 남기지 않도록 원래 글자를 한 번 되돌린다. 그래도 실패하면 false.
-  await pasteInto(el, before);
+  await pasteInto(el, before, canWrite);
   return false;
 }
 

@@ -24,6 +24,9 @@ export class DocumentState {
   writeToken = 0;
   /** 문장 텍스트 → 그 문장에서 찾은 탐지 (문장 기준 위치) */
   cache = new Map<string, Detection[]>();
+  /** NER 모델 원본 결과. 설정/예외가 바뀌면 규칙 탐지와 다시 병합한다. */
+  nerCache = new Map<string, Detection[]>();
+  nerPending = new Map<string, Promise<void>>();
   /** 현재 전체 텍스트 기준 탐지 결과 */
   detections: Detection[] = [];
   sessionIgnored = new Set<string>();

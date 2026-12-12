@@ -4,12 +4,13 @@ import { browser } from 'wxt/browser';
 // target 필드로 받는 쪽을 구분한다.
 
 import type { Settings } from './types';
+import type { NerEntityType } from '../engine/ner';
 
 export interface NerEntity {
   sentence: number;
   start: number;
   end: number;
-  label: 'PS' | 'LC' | 'OG';
+  type: NerEntityType;
   score: number;
 }
 
