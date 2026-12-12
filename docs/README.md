@@ -13,6 +13,7 @@
 | [`05-client-ner-integration.md`](05-client-ner-integration.md) | 클라이언트 | NER 연결 구조, Step 6 확인, 실행 방법, 클라이언트 할 일 |
 | [`06-model-handoff.md`](06-model-handoff.md) | 모델 | 변환 결과, 전달 규칙, 모델 할 일, 발표 대비 |
 | [`07-animation.md`](07-animation.md) | 클라이언트 | 글자 전환·메뉴 애니메이션 규칙 (끼어들기·겹침·정리) |
+| [`08-file-scan.md`](08-file-scan.md) | 클라이언트 | 파일 첨부 텍스트 감지 범위, 인코딩·상한, 결과 전달, 한계 |
 | [`model-plan.md`](model-plan.md) | 모델 | L2 모델 계획, 용어, 데이터·평가 기준 |
 | [`training-01-baseline.md`](training-01-baseline.md) | 모델 | 1차 학습 결과, 라벨별 precision/recall |
 | [`training-02-onnx-postprocess.md`](training-02-onnx-postprocess.md) | 모델 | ONNX int8 변환, 속도·정확도, 조사 후처리 |
@@ -23,7 +24,7 @@
 ## 읽는 순서
 
 - **처음 보는 팀원:** `01` → `03` → 필요한 상세 문서
-- **확장 코드를 만지는 사람:** `03` → `04` → `05`
+- **확장 코드를 만지는 사람:** `03` → `04` → `05` → 파일 첨부를 만질 때 `08`
 - **모델을 학습·전달하는 사람:** `model-plan` → `training-01`~`03` → `06`
 - **PR을 올리기 전:** `02`
 - **최근에 무엇이 바뀌었는지:** `work-log/` 최신 번호부터

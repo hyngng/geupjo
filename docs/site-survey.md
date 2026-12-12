@@ -10,6 +10,14 @@
 - 화면에 보이고, `disabled`·`readonly`가 아닌 것. `contenteditable` 자식은 부모로 합친다
 - 화면이 바뀔 때마다(`MutationObserver`)와 포커스가 들어올 때(`focusin`) 다시 찾는다
 
+**파일 첨부 트리거** (`fileWatcher.ts`)
+
+- 지원 호스트의 모든 `input[type=file]`을 대상으로 한다. 채팅 첨부만 고르는 사이트별 셀렉터는 두지 않는다
+- `window` capture에서 `change`·`input`·`drop`·`paste`를 본다
+- `preventDefault`·`stopPropagation`을 하지 않는다. 사이트 업로드 흐름을 바꾸지 않는다
+- File 객체는 이벤트 리스너 안에서 동기적으로 꺼내고, `WeakSet<File>`로 `change`·`input` 중복을 막는다
+- 검사 대상 종류·인코딩·상한은 [`08-file-scan.md`](08-file-scan.md)에 있다
+
 **전송 트리거** (`sendHook.ts`)
 
 - **Enter**: 커서가 편집기 안에 있고, form 안이거나 `contenteditable` 채팅 편집기일 때만. Shift+Enter와 한글 조합 중 Enter는 제외. form 밖의 `input`·`textarea`는 Enter를 건드리지 않는다(검색·줄바꿈일 수 있음)
@@ -43,6 +51,7 @@ ChatGPT 첫 화면의 `textarea`는 폼 안에 있고, Enter를 누르면 `/unau
 - 세 사이트 모두 메시지를 보내면 입력칸을 새로 만든다. 한 번 찾은 입력칸을 계속 쓰지 않고 화면이 바뀔 때마다 다시 찾는다.
 - Gemini는 답변 생성 중 전송 버튼이 '중지' 버튼으로 바뀐다. 버튼 클릭과 Enter 키를 함께 가로채 보완한다.
 - 전송 버튼을 "마지막으로 보이는 버튼"으로 고르므로, 사이트가 전송 버튼 뒤에 다른 버튼을 두면 오탐할 수 있다. 그때는 전송 버튼 판별 규칙만 고친다.
+- 파일 첨부가 iframe·`showOpenFilePicker`·닫힌 shadow DOM에서 일어나면 현재 수집 규칙으로는 잡지 못한다.
 - 테스트에는 가짜 값(`010-1234-5678` 등)만 사용했다. 확인한 시나리오는 `04-client-implementation.md` §7에 있다.
 
 글자를 입력칸에 쓰는 방법과 그렇게 정한 이유는 [`04-client-implementation.md`](04-client-implementation.md) §2에 있다.

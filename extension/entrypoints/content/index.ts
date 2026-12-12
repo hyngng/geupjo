@@ -10,6 +10,7 @@ import type { Detection, Settings } from '../../src/shared/types';
 import { DocumentState } from './state';
 import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
+import { installFileWatcher } from './fileWatcher';
 import { clearHighlights, renderHighlights } from './highlight';
 import { removeBadge, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
 import { decisionKey, diffEdits, mapRange, renderPlan, type Choice } from '../../src/engine/transform';
@@ -218,5 +219,11 @@ export default defineContentScript({
       () => [...states.keys()],
       () => settings,
     );
+
+    // 파일 첨부는 입력창과 별개 경로다. 결과는 아직 UI 없이 내부 이벤트로만 남긴다.
+    installFileWatcher({
+      getSettings: () => settings,
+      getExceptions,
+    });
   },
 });
