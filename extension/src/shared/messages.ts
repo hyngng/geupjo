@@ -4,6 +4,7 @@ import { browser } from 'wxt/browser';
 // target 필드로 받는 쪽을 구분한다.
 
 import type { Settings } from './types';
+import type { Choice } from '../engine/transform';
 import type { NerEntityType } from '../engine/ner';
 
 export interface NerEntity {
@@ -22,7 +23,15 @@ export type Message =
   | { target: 'background'; kind: 'DETECTION_COUNT'; count: number }
   | { target: 'background'; kind: 'GET_TAB_COUNT'; tabId: number }
   | { target: 'content'; kind: 'SETTINGS_CHANGED'; settings: Settings }
-  | { target: 'content'; kind: 'GET_DETECTION_COUNT' };
+  | { target: 'content'; kind: 'GET_DETECTION_COUNT' }
+  | { target: 'content'; kind: 'APPLY_ALL'; choice: Choice };
+
+/** 단축키 이름 → 적용할 선택. wxt.config.ts 의 commands 와 이름을 맞춘다. */
+export const COMMAND_CHOICES: Record<string, Choice> = {
+  'mask-all': 'mask',
+  'generalize-all': 'generalize',
+  'restore-all': 'keep',
+};
 
 export interface NerResponse {
   reqId: string;
