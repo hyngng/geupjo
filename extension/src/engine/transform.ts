@@ -59,6 +59,7 @@ export function mask(d: Detection, map: ReplacementMap): string {
     case 'school':
     case 'address':
     case 'birthdate':
+    case 'custom':
       return 'x'.repeat(d.text.length);
     default:
       return map.tokenFor(d.type, d.text, '개인정보'); // TODO: 종류별 마스킹 규칙 추가
@@ -79,6 +80,7 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
     case 'invoice': return '[송장번호]';
+    case 'custom': return '[비공개]';
     case 'card':
     case 'account':
     case 'passport':

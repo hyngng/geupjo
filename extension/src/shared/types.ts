@@ -16,7 +16,9 @@ export type PiiType =
   | 'company'
   | 'school'
   | 'invoice'    // 송장
-  | 'birthdate';
+  | 'birthdate'
+  // 사용자 지정 (설정의 차단 문구 목록). 종류 스위치가 없어 ALL_PII_TYPES 에는 넣지 않는다
+  | 'custom';
 
 export type Level = 'L1' | 'L2' | 'L3';
 export type Action = 'mask' | 'generalize' | 'keep' | 'not_pii';
