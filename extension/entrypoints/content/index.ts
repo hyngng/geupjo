@@ -3,53 +3,205 @@
 import { browser } from 'wxt/browser';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { findAdapter } from '../../src/adapters';
+import { collectTextEntries, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
 import { getExceptions, getSettings } from '../../src/shared/storage';
-import type { Message } from '../../src/shared/messages';
-import type { Settings } from '../../src/shared/types';
+import type { DetectionCountResponse, Message } from '../../src/shared/messages';
+import type { Detection, Settings } from '../../src/shared/types';
 import { DocumentState } from './state';
-import { watchInput } from './watcher';
+import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
-import { renderHighlights } from './highlight';
-import { updateBadge } from './ui';
+import { clearHighlights, renderHighlights } from './highlight';
+import { removeBadge, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
+import { decisionKey, diffEdits, mapRange, renderPlan, type Choice } from '../../src/engine/transform';
 
 export default defineContentScript({
   matches: SUPPORTED_SITES,
   runAt: 'document_idle',
 
   async main() {
-    const adapter = findAdapter();
-    if (!adapter) return;
+    if (!findAdapter()) return;
 
     let settings: Settings = await getSettings();
     const exceptions = await getExceptions();
-    const doc = new DocumentState(settings, exceptions);
+    // 화면에 있는 입력 요소마다 상태를 따로 둔다 (글자·탐지 결과·치환 맵이 서로 섞이지 않게)
+    const states = new Map<HTMLElement, DocumentState>();
 
     browser.runtime.onMessage.addListener((msg: Message) => {
+      if (msg.target === 'content' && msg.kind === 'GET_DETECTION_COUNT') {
+        let count = 0;
+        for (const doc of states.values()) count += doc.visibleDetections().length;
+        return { count } satisfies DetectionCountResponse;
+      }
       if (msg.target === 'content' && msg.kind === 'SETTINGS_CHANGED') {
         settings = msg.settings;
-        doc.settings = settings;
+        for (const doc of states.values()) doc.settings = settings;
       }
     });
 
-    // 결과가 바뀔 때마다 밑줄·배지 갱신, 감지 건수 보고
-    doc.onChange = (input) => {
-      const shown = doc.visibleDetections();
-      renderHighlights(input, shown);
-      updateBadge(input, shown.length);
-      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count: shown.length } satisfies Message).catch(() => {});
-    };
-
-    // 사이트가 입력창을 다시 그리는 경우가 있어 주기적으로 붙어 있는지 확인
-    const attach = () => {
-      const input = adapter.findInput();
-      if (input && !input.dataset.pgAttached) {
-        input.dataset.pgAttached = '1';
-        watchInput(input, adapter, doc);
+    let lastCount = -1;
+    const reportCount = () => {
+      let count = 0;
+      for (const [input, doc] of states) {
+        if (input.isConnected) count += doc.visibleDetections().length;
       }
+      if (count === lastCount) return;
+      lastCount = count;
+      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count } satisfies Message).catch(() => {});
     };
-    attach();
-    new MutationObserver(attach).observe(document.body, { childList: true, subtree: true });
 
-    installSendHook(adapter, doc, () => settings);
+    // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
+    browser.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local' || !changes.settings) return;
+      void getSettings()
+        .then((next) => {
+          settings = next;
+          for (const [input, doc] of states) {
+            doc.settings = next;
+            doc.cache.clear(); // 종류·강도가 바뀌면 문장별 캐시를 다시 만든다
+            doc.draft = null;  // 예전 선택은 새 설정에 맞지 않으므로 버린다
+          }
+          if (!next.enabled) {
+            for (const doc of states.values()) doc.detections = [];
+            clearHighlights();
+          } else {
+            for (const [input, doc] of states) void analyze(input, doc);
+          }
+          for (const [input, doc] of states) refreshUI(input, doc);
+          reportCount();
+        })
+        .catch(() => {});
+    });
+
+    /** 배지에 보여 줄 상태. 선택 중에는 기준 텍스트의 항목을, 그 외에는 현재 텍스트의 항목을 쓴다. */
+    const viewFor = (doc: DocumentState): BadgeView => {
+      const draft = doc.draft;
+      const items = doc.visibleDetections();
+      if (draft) {
+        const choices = draft.detections.map((d) => draft.decisions.get(decisionKey(d)) ?? 'keep');
+        const first = choices[0];
+        return {
+          items: draft.detections,
+          count: items.length, // 화면에 남은 민감 정보 수. 원문으로 되돌리면 다시 1이 된다
+          hasChanges: true,
+          choice: first && choices.every((c) => c === first) ? first : 'mixed',
+          toRendered: (start: number, end: number) => mapRange(start, end, draft.edits),
+        };
+      }
+      return { items, count: items.length, hasChanges: false, choice: 'keep' };
+    };
+
+    const refreshUI = (input: HTMLElement, doc: DocumentState) => {
+      const view = viewFor(doc);
+      renderHighlights(input, doc.visibleDetections());
+      updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
+      reportCount();
+    };
+
+    /** 선택을 바꾸면 항상 기준 텍스트에서 다시 렌더한다. 되돌리기 저널은 없다. */
+    const makeChoiceHandler = (input: HTMLElement, doc: DocumentState) =>
+      (selected: Detection[], choice: Choice) => {
+        let draft = doc.draft;
+        if (!draft) {
+          // 사용자가 고친 뒤 분석을 기다리는 중이라면 지금 텍스트를 다시 분석해 기준을 맞춘다.
+          if (readEditorText(input) !== doc.text) analyzeSync(input, doc);
+          draft = {
+            baseText: doc.text,
+            detections: [...doc.detections],
+            decisions: new Map<string, Choice>(),
+            renderedText: doc.text,
+            edits: [],
+          };
+          doc.draft = draft;
+        }
+        const current = draft;
+        const previousDecisions = new Map(current.decisions);
+        const previousEdits = current.edits;
+        const previousRendered = current.renderedText;
+
+        const targets = selected.length ? selected : current.detections;
+        for (const d of targets) current.decisions.set(decisionKey(d), choice);
+        const plan = renderPlan(current.baseText, current.detections, current.decisions, doc.replacements);
+        current.edits = plan.edits;
+        const token = ++doc.writeToken; // 이전에 예약된 쓰기는 더 이상 화면에 반영하지 않는다
+
+        const rollback = () => {
+          current.decisions = previousDecisions;
+          current.edits = previousEdits;
+          current.renderedText = previousRendered;
+        };
+        const fail = () => {
+          if (doc.draft === current) rollback();
+          showNotice('입력창을 바꾸지 못했어요. 직접 수정한 뒤 다시 보내 주세요.');
+          analyzeSync(input, doc); // 실패한 상태가 배지에 남지 않게 다시 읽는다
+        };
+
+        if (plan.text === current.renderedText) {
+          refreshUI(input, doc);
+          return;
+        }
+        current.renderedText = plan.text;
+        const commit = () => {
+          doc.pendingWrites += 1;
+          return writeEditorText(input, plan.text).finally(() => { doc.pendingWrites -= 1; });
+        };
+        void transitionEditorText(
+          input, previousRendered, diffEdits(previousRendered, plan.text), commit,
+        ).then((ok) => {
+          if (token !== doc.writeToken) return; // 그 뒤에 고른 선택이 이 결과를 대신했다
+          if (!ok) fail();
+          else analyzeSync(input, doc);
+        }).catch(() => { if (token === doc.writeToken) fail(); });
+      };
+
+    const attach = (input: HTMLElement) => {
+      if (states.has(input)) return;
+      input.dataset.pgAttached = '1';
+      const doc = new DocumentState(settings, exceptions);
+      doc.onChange = (changed) => refreshUI(changed, doc);
+      states.set(input, doc);
+      watchInput(input, doc);
+    };
+
+    // 입력 요소는 사이트가 언제든 새로 만들므로 화면 전체를 주기적으로 다시 훑는다.
+    const scan = () => {
+      for (const input of collectTextEntries()) attach(input);
+      for (const [input] of states) {
+        if (!input.isConnected) {
+          states.delete(input);
+          removeBadge(input);
+        }
+      }
+      reportCount();
+    };
+
+    scan();
+
+    let scanTimer: number | undefined;
+    new MutationObserver(() => {
+      clearTimeout(scanTimer);
+      scanTimer = window.setTimeout(scan, 150);
+    }).observe(document.body, { childList: true, subtree: true });
+
+    // 숨겨져 있다가 로그인 모달 등으로 나타난 입력 요소는 포커스 순간에 붙인다.
+    document.addEventListener('focusin', (e) => {
+      const input = nearestTextEntry(e.target);
+      if (!input) return;
+      attach(input);
+      const doc = states.get(input);
+      if (!doc) return;
+      refreshUI(input, doc);
+    }, true);
+
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!nearestTextEntry(document.activeElement)) clearHighlights();
+      }, 0);
+    }, true);
+
+    installSendHook(
+      (input) => states.get(input) ?? null,
+      () => [...states.keys()],
+      () => settings,
+    );
   },
 });

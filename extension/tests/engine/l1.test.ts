@@ -41,6 +41,32 @@ describe('이메일', () => {
   it('탐지', () => expect(types('메일은 hong@gmail.com')).toContain('email'));
 });
 
+describe('정규화와 규칙 기반 L2', () => {
+  it('전각 숫자와 구분자로 쓴 전화번호도 원문 구간을 유지해 찾는다', () => {
+    const found = detectSync('연락처 ０１０－１２３４－５６７８', opts);
+    expect(found.find((d) => d.type === 'phone')?.text).toBe('０１０－１２３４－５６７８');
+  });
+
+  it('이름 표현 문맥에서 이름을 찾는다', () => {
+    expect(detectSync('제 이름은 가나다입니다.', opts).find((d) => d.type === 'name')?.text).toBe('가나다');
+  });
+
+  it('주소 문맥의 도로명 주소를 찾는다', () => {
+    expect(detectSync('주소는 서울시 가상구 시험로 12', opts).find((d) => d.type === 'address')?.text)
+      .toBe('서울시 가상구 시험로 12');
+  });
+
+  it('생년월일 문맥에서 유효한 날짜를 찾는다', () => {
+    expect(detectSync('생일은 2000년 1월 2일입니다.', opts).find((d) => d.type === 'birthdate')?.text)
+      .toBe('2000년 1월 2일');
+  });
+
+  it('송장 문맥에서 번호를 찾는다', () => {
+    expect(detectSync('택배 송장번호 123456789012', opts).find((d) => d.type === 'invoice')?.text)
+      .toBe('123456789012');
+  });
+});
+
 describe('판정과 치환', () => {
   it('문맥이 있으면 팝업 대상', () => {
     const [d] = detectSync('연락처 010-1234-5678', opts);
@@ -58,5 +84,11 @@ describe('판정과 치환', () => {
   it('예외 목록은 제외', () => {
     const d = detectSync('hong@gmail.com', { ...opts, exceptions: ['hong@gmail.com'] });
     expect(d).toHaveLength(0);
+  });
+
+  it('이름은 일부를 가리고 일반화는 유형명으로 바꾼다', () => {
+    const detection = { type: 'name' as const, level: 'L2' as const, start: 0, end: 3, text: '가나다', score: 0.9, reason: '테스트' };
+    expect(applyChoices('가나다', [{ detection, choice: 'mask' }], new ReplacementMap())).toBe('가xx');
+    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }], new ReplacementMap())).toBe('[사람]');
   });
 });

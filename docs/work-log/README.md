@@ -1,0 +1,24 @@
+# 작업 기록
+
+작업 단위마다 무엇을 왜 바꿨는지 남긴다. 확정된 규칙·사실은 각 정본 문서에만 쓰고, 여기에는 요약과 파일명을 적는다.
+
+| 번호 | 작업 | 파일 |
+| --- | --- | --- |
+| 011 | 전환 애니메이션을 끼어들 수 있게 재구성 | [011-interruptible-animation.md](011-interruptible-animation.md) |
+| 010 | 선택 알약 즉시 이동 | [010-choice-pill-timing.md](010-choice-pill-timing.md) |
+| 009 | 선택 UI 다듬기 (전환 지연·배지 위치·대비·연속 선택) | [009-choice-ui-polish.md](009-choice-ui-polish.md) |
+| 008 | 선택 적용 흐름 재설계 (원문 복원·메뉴 유지·쓰기 직렬화) | [008-choice-flow-redesign.md](008-choice-flow-redesign.md) |
+| 007 | 광범위 감사 후 구현·문서 정합화 | [007-audit-alignment.md](007-audit-alignment.md) |
+| 006 | 이동 선택 알약 메뉴 | [006-choice-pill-menu.md](006-choice-pill-menu.md) |
+| 005 | 민감 정보 강조·메뉴 상태·문구 조정 | [005-sensitive-highlight.md](005-sensitive-highlight.md) |
+| 004 | 메뉴 펼침·글자 전환 애니메이션 | [004-transition-animation.md](004-transition-animation.md) |
+| 003 | 인라인 개인정보 대안 메뉴 | [003-inline-warning-menu.md](003-inline-warning-menu.md) |
+| 001 | 입력 요소·전송 자동 탐색 (사이트 셀렉터 제거) | [001-input-discovery.md](001-input-discovery.md) |
+| 002 | 팝업과 전체 설정 페이지 | [002-settings-ui.md](002-settings-ui.md) |
+
+## 적는 법
+
+- 파일명은 `NNN-주제.md`. 번호는 끊기지 않게 이어 붙이고, 새 파일을 만들면 위 목록 맨 위에 한 줄 추가한다.
+- 무엇을 바꿨는지, 왜 바꿨는지, 건드린 파일, 어떻게 검증했는지, 남은 일을 적는다.
+- 날짜·작성자·실제 개인정보는 쓰지 않는다. 테스트 값은 가짜 값만 쓴다.
+- 규칙 설명을 여기에 다시 쓰지 않는다. 정본 문서를 가리키고 요약만 남긴다.

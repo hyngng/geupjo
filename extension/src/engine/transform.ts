@@ -6,6 +6,7 @@
 import type { Detection, PiiType } from '../shared/types';
 
 export type Choice = 'mask' | 'generalize' | 'keep';
+export interface InlineTransition { start: number; end: number; replacement: string }
 
 export class ReplacementMap {
   private map = new Map<string, string>();
@@ -53,7 +54,12 @@ export function mask(d: Detection, map: ReplacementMap): string {
       return `${prefix}****`;
     }
     case 'name':
-      return map.tokenFor('name', d.text, '이름');
+      return d.text.slice(0, 1) + 'x'.repeat(Math.max(0, d.text.length - 1));
+    case 'company':
+    case 'school':
+    case 'address':
+    case 'birthdate':
+      return 'x'.repeat(d.text.length);
     default:
       return map.tokenFor(d.type, d.text, '개인정보'); // TODO: 종류별 마스킹 규칙 추가
   }
@@ -64,10 +70,15 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
   switch (d.type) {
     case 'phone': return '[전화번호]';
     case 'email': return '[이메일]';
-    case 'name': return map.tokenFor('name', d.text, '이름');
+    case 'name': return '[사람]';
+    case 'company': return '[회사]';
+    case 'school': return '[학교]';
+    case 'address': return '[지역 정보]';
+    case 'birthdate': return '[날짜 정보]';
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
+    case 'invoice': return '[송장번호]';
     case 'card':
     case 'account':
     case 'passport':
@@ -75,6 +86,11 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
     default:
       return null; // TODO: 주소(구→시→도), 생년월일(연령대), 소속(업종·학교급)
   }
+}
+
+export function replacementFor(detection: Detection, choice: Choice, map: ReplacementMap): string | null {
+  if (choice === 'keep') return null;
+  return choice === 'mask' ? mask(detection, map) : generalize(detection, map) ?? mask(detection, map);
 }
 
 function ageBandFromRrn(rrn: string): string {
@@ -87,17 +103,83 @@ function ageBandFromRrn(rrn: string): string {
   return `${decade}대 ${part}`;
 }
 
-/** 사용자가 고른 선택을 원문에 적용 (뒤쪽부터) */
+/** 한 항목의 선택을 가리키는 키. 같은 기준 텍스트 안에서만 유효하다. */
+export type DecisionMap = Map<string, Choice>;
+
+export function decisionKey(d: Detection): string {
+  return `${d.type}:${d.start}:${d.end}`;
+}
+
+/**
+ * 기준 텍스트와 선택 목록으로 결과 텍스트를 다시 만든다.
+ * 증분 수정·되돌리기 저널 없이 항상 기준 텍스트에서 다시 계산하므로 몇 번을 바꿔도 결과가 같다.
+ * 브라우저 API를 쓰지 않아 단위 테스트로 검증한다.
+ */
+export function renderPlan(
+  baseText: string,
+  detections: Detection[],
+  decisions: DecisionMap,
+  map = new ReplacementMap(),
+): { text: string; edits: InlineTransition[] } {
+  const edits: InlineTransition[] = [];
+  for (const d of [...detections].sort((a, b) => a.start - b.start)) {
+    const choice = decisions.get(decisionKey(d));
+    if (choice !== 'mask' && choice !== 'generalize') continue;
+    if (d.start < 0 || d.end > baseText.length || d.end <= d.start) continue;
+    if (edits.length && d.start < edits[edits.length - 1]!.end) continue; // 겹치는 항목은 한 번만
+    const replacement = replacementFor(d, choice, map);
+    if (replacement === null || replacement === d.text) continue;
+    edits.push({ start: d.start, end: d.end, replacement });
+  }
+
+  let text = '';
+  let cursor = 0;
+  for (const edit of edits) {
+    text += baseText.slice(cursor, edit.start) + edit.replacement;
+    cursor = edit.end;
+  }
+  return { text: text + baseText.slice(cursor), edits };
+}
+
+/** 두 텍스트를 한 구간 교체로 바꾸는 편집. 애니메이션은 이 결과만 쓰면 된다. */
+export function diffEdits(before: string, after: string): InlineTransition[] {
+  if (before === after) return [];
+  let prefix = 0;
+  while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (
+    suffix < before.length - prefix &&
+    suffix < after.length - prefix &&
+    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
+  ) suffix++;
+  return [{ start: prefix, end: before.length - suffix, replacement: after.slice(prefix, after.length - suffix) }];
+}
+
+/** 기준 텍스트 좌표를 현재 렌더된 텍스트 좌표로 옮긴다. (편집기는 기준 좌표를 모른다) */
+export function mapRange(start: number, end: number, edits: InlineTransition[]): { start: number; end: number } {
+  let shift = 0;
+  for (const edit of edits) {
+    const renderedStart = edit.start + shift;
+    const renderedEnd = renderedStart + edit.replacement.length;
+    if (end <= renderedStart) break;
+    if (start < renderedEnd && end > renderedStart) {
+      // 범위가 교체 구간을 일부만 덮거나 통째로 덮거나, 어느 쪽이든 화면의 대체 글자로 좁혀 준다.
+      return {
+        start: Math.max(start + shift, renderedStart),
+        end: Math.min(end + shift, renderedEnd),
+      };
+    }
+    shift += edit.replacement.length - (edit.end - edit.start);
+  }
+  return { start: start + shift, end: end + shift };
+}
+
+/** 기존 호출부를 위한 얇은 래퍼. 동작은 renderPlan과 같다. */
 export function applyChoices(
   text: string,
   items: { detection: Detection; choice: Choice }[],
-  map: ReplacementMap,
+  map = new ReplacementMap(),
 ): string {
-  let out = text;
-  for (const { detection: d, choice } of [...items].sort((a, b) => b.detection.start - a.detection.start)) {
-    if (choice === 'keep') continue;
-    const rep = choice === 'mask' ? mask(d, map) : generalize(d, map) ?? mask(d, map);
-    out = out.slice(0, d.start) + rep + out.slice(d.end);
-  }
-  return out;
+  const decisions: DecisionMap = new Map(items.map(({ detection, choice }) => [decisionKey(detection), choice]));
+  return renderPlan(text, items.map((item) => item.detection), decisions, map).text;
 }

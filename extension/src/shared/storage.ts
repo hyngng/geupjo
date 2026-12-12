@@ -14,7 +14,6 @@ export const DEFAULT_SETTINGS: Settings = {
   domainBlocklist: [],
   strictMode: false,      // 보류 사항: 기본값 미결
   idleDelayMs: 400,       // 보류 사항: 측정 후 확정
-  logConsent: false,      // 감지 이력은 동의 시에만
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -26,6 +25,12 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   const next = { ...(await getSettings()), ...patch };
   await browser.storage.local.set({ settings: next });
   return next;
+}
+
+/** UI의 "기본값으로 되돌리기"용. 저장소에서 설정을 지우면 getSettings가 기본값을 돌려준다. */
+export async function resetSettings(): Promise<Settings> {
+  await browser.storage.local.remove('settings');
+  return getSettings();
 }
 
 export type UserDictionary = { from: string; to: string }[];

@@ -1,6 +1,6 @@
 // 설계 문서 5-6: CSS Custom Highlight API 로 밑줄 표시
 // 사이트 DOM 을 바꾸지 않고 글자 범위에만 스타일을 입힌다.
-// contenteditable 에서만 동작. textarea 는 배지(ui.ts)로 대신한다.
+// contenteditable 에서만 동작. textarea·input 은 배지(ui.ts)로 대신한다.
 
 import type { Detection } from '../../src/shared/types';
 
@@ -12,10 +12,16 @@ function injectStyle() {
   if (styleInjected) return;
   styleInjected = true;
   const style = document.createElement('style');
-  // 색만으로 구분하지 않도록 밑줄 모양(실선/점선)도 다르게
+  // 반투명한 빨간 배경과 선명한 하단 표시로 감지 항목을 강조한다.
   style.textContent = `
-    ::highlight(${HIGH}) { text-decoration: underline wavy #d93025; text-decoration-thickness: 2px; }
-    ::highlight(${REVIEW}) { text-decoration: underline dotted #f29900; text-decoration-thickness: 2px; }
+    ::highlight(${HIGH}), ::highlight(${REVIEW}) {
+      background-color: rgba(217, 48, 37, .5);
+      text-decoration-line: underline;
+      text-decoration-style: solid;
+      text-decoration-color: #d93025;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 2px;
+    }
   `;
   document.head.appendChild(style);
 }
@@ -35,8 +41,22 @@ function toRange(root: HTMLElement, start: number, end: number): Range | null {
   return null;
 }
 
+export function clearHighlights() {
+  if (!('highlights' in CSS)) return;
+  CSS.highlights.delete(HIGH);
+  CSS.highlights.delete(REVIEW);
+}
+
 export function renderHighlights(input: HTMLElement, detections: Detection[]) {
-  if (!('highlights' in CSS) || !input.isContentEditable) return;
+  if (!('highlights' in CSS)) return;
+
+  // Highlight 는 문서 전체에 하나만 있을 수 있어, 지금 보고 있는 편집기에만 칠한다.
+  const active = document.activeElement;
+  if (!input.isContentEditable || (active !== input && !input.contains(active))) {
+    clearHighlights();
+    return;
+  }
+
   injectStyle();
   const high: Range[] = [];
   const review: Range[] = [];

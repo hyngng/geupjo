@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 // content ↔ background ↔ offscreen 은 모두 browser.runtime 메시지로 주고받고,
 // target 필드로 받는 쪽을 구분한다.
 
-import type { Action, PiiType, Settings } from './types';
+import type { Settings } from './types';
 
 export interface NerEntity {
   sentence: number;
@@ -20,14 +20,18 @@ export type Message =
   | { target: 'offscreen'; kind: 'NER_WARMUP' }
   | { target: 'background'; kind: 'DETECTION_COUNT'; count: number }
   | { target: 'background'; kind: 'GET_TAB_COUNT'; tabId: number }
-  | { target: 'background'; kind: 'LOG_PROTECTION'; domain: string; type: PiiType; action: Action }
-  | { target: 'content'; kind: 'SETTINGS_CHANGED'; settings: Settings };
+  | { target: 'content'; kind: 'SETTINGS_CHANGED'; settings: Settings }
+  | { target: 'content'; kind: 'GET_DETECTION_COUNT' };
 
 export interface NerResponse {
   reqId: string;
   docId: string;
   version: number;
   entities: NerEntity[];
+}
+
+export interface DetectionCountResponse {
+  count: number;
 }
 
 export type NerStatus = { state: 'loading' | 'ready' | 'error'; loadMs?: number; error?: string };

@@ -1,8 +1,10 @@
 // 설계 문서 5-4 탐지 파이프라인 (동기 부분)
-// 순서: 예외 → (치환 사전) → (금고) → L1 → (규칙 L2) → [NER L2는 비동기, 결과를 mergeDetections로 합침] → (L3) → 판정
+// 현재 동기 경로: 정규화 → L1 → 규칙 L2 → 예외·활성 유형 필터 → 병합. NER·L3는 미연결.
 
 import type { Detection, PiiType, Settings } from '../shared/types';
 import { detectL1 } from './l1';
+import { detectL2Rules } from './l2Rules';
+import { normalizeDetectionText } from './context';
 
 export interface DetectOptions {
   enabledTypes: Settings['enabledTypes'];
@@ -12,10 +14,12 @@ export interface DetectOptions {
 
 /** 입력 중·전송 시 즉시 실행하는 부분 (목표 10ms 이내) */
 export function detectSync(text: string, opts: DetectOptions): Detection[] {
-  const found = [
-    ...detectL1(text),
-    // TODO(L2 규칙 담당): detectAddressRule(text), detectNameRule(text), detectInvoiceRule(text), detectBirthdateRule(text)
-  ];
+  const normalized = normalizeDetectionText(text);
+  // 정규화는 UTF-16 길이를 바꾸지 않으므로 원문 위치(start/end)를 그대로 돌려쓸 수 있다.
+  const found = [...detectL1(normalized), ...detectL2Rules(normalized)].map((d) => ({
+    ...d,
+    text: text.slice(d.start, d.end),
+  }));
   return filterAndMerge(found, opts);
 }
 
