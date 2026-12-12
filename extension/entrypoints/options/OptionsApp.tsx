@@ -5,6 +5,7 @@ import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { ALL_PII_TYPES, type PiiType, type Settings } from '../../src/shared/types';
 import { Section, SelectField, Switch } from '../../src/ui/controls';
 import { useSettings } from '../../src/ui/useSettings';
+import { StatsSection } from '../../src/ui/StatsView';
 import '../../src/ui/style.css';
 
 const LABEL: Record<PiiType, string> = {
@@ -207,6 +208,12 @@ export default function OptionsApp() {
       </Section>
 
       <ShortcutSection />
+
+      <StatsSection
+        enabled={settings.statsEnabled}
+        onToggle={(checked) => void update({ statsEnabled: checked })}
+        typeLabel={LABEL}
+      />
 
       <Section title="도메인" hint="허용 목록의 사이트는 검사하지 않고, 차단 목록의 사이트는 더 엄격하게 알립니다.">
         <DomainList
