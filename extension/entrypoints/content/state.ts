@@ -34,12 +34,13 @@ export class DocumentState {
   pendingL2 = false;
   onChange: (input: HTMLElement) => void = () => {};
 
-  constructor(public settings: Settings, public exceptions: string[]) {}
+  constructor(public settings: Settings, public exceptions: string[], public blockedPhrases: string[] = []) {}
 
   options(): DetectOptions {
     return {
       enabledTypes: this.settings.enabledTypes,
       exceptions: this.exceptions,
+      blockedPhrases: this.blockedPhrases,
       sessionIgnored: this.sessionIgnored,
     };
   }

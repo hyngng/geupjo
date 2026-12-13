@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { browser } from 'wxt/browser';
 import { normalizeDomain } from '../../src/shared/domain';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
+import {
+  addPhrase, getPhraseLists, removePhrase, type PhraseListKind, type PhraseLists,
+} from '../../src/shared/storage';
 import { ALL_PII_TYPES, type PiiType, type Settings } from '../../src/shared/types';
 import { Section, SelectField, Switch } from '../../src/ui/controls';
 import { useSettings } from '../../src/ui/useSettings';
@@ -10,7 +14,7 @@ const LABEL: Record<PiiType, string> = {
   rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호',
   email: '이메일', passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키',
   name: '이름', address: '주소', company: '회사명', school: '학교',
-  invoice: '송장번호', birthdate: '생년월일',
+  invoice: '송장번호', birthdate: '생년월일', custom: '차단 문구',
 };
 
 const L1_TYPES = ALL_PII_TYPES.filter((t) =>
@@ -90,8 +94,76 @@ function DomainList({
   );
 }
 
+/** 문구 허용·차단 목록. 도메인 목록과 같은 모양이고, 검증·저장은 storage.ts 가 맡는다 */
+function PhraseList({ kind, title, hint, placeholder, values, onChange }: {
+  kind: PhraseListKind;
+  title: string;
+  hint: string;
+  placeholder: string;
+  values: string[];
+  onChange: (next: PhraseLists) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+
+  const add = async () => {
+    try {
+      onChange(await addPhrase(kind, draft));
+      setDraft('');
+      setError('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '저장하지 못했습니다.');
+    }
+  };
+
+  return (
+    <div>
+      <strong>{title}</strong>
+      <p className="hint">{hint}</p>
+      <div className="chips">
+        {values.length === 0 && <span className="note">등록된 문구 없음</span>}
+        {values.map((phrase) => (
+          <span className="chip" key={phrase}>
+            {phrase}
+            <button type="button" aria-label={`${phrase} 삭제`}
+              onClick={() => void removePhrase(kind, phrase).then(onChange)}>×</button>
+          </span>
+        ))}
+      </div>
+      <div className="domain-form">
+        <input
+          aria-label={`${title} 문구`}
+          placeholder={placeholder}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void add(); }}
+        />
+        <button type="button" onClick={() => void add()}>추가</button>
+      </div>
+      {error && <p className="error">{error}</p>}
+    </div>
+  );
+}
+
+/** 문구 목록을 읽고, 다른 탭·창에서 바뀌어도 맞춘다 */
+function usePhraseLists() {
+  const [lists, setLists] = useState<PhraseLists>({ allow: [], block: [] });
+  useEffect(() => {
+    void getPhraseLists().then(setLists).catch(() => {});
+    const onChanged = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && ('exceptions' in changes || 'blockedPhrases' in changes)) {
+        void getPhraseLists().then(setLists).catch(() => {});
+      }
+    };
+    browser.storage.onChanged.addListener(onChanged);
+    return () => browser.storage.onChanged.removeListener(onChanged);
+  }, []);
+  return [lists, setLists] as const;
+}
+
 export default function OptionsApp() {
   const { settings, error, update, reset } = useSettings();
+  const [phrases, setPhrases] = usePhraseLists();
 
   if (!settings) {
     return <main className="app options"><p>설정을 불러오는 중입니다…</p>{error && <p className="error">{error}</p>}</main>;
@@ -170,6 +242,27 @@ export default function OptionsApp() {
             values={settings.domainBlocklist}
             onAdd={(domain) => setDomains('domainBlocklist', [...settings.domainBlocklist, domain])}
             onRemove={(domain) => setDomains('domainBlocklist', settings.domainBlocklist.filter((d) => d !== domain))}
+          />
+        </div>
+      </Section>
+
+      <Section title="문구" hint="허용 목록의 문구는 탐지돼도 무시하고, 차단 목록의 문구는 항상 개인정보로 잡습니다. 대소문자와 공백 개수는 구분하지 않습니다.">
+        <PhraseList
+          kind="allow"
+          title="허용 목록"
+          hint="탐지돼도 무시할 문구 (예: 회사 대표 메일, 공개된 고객센터 번호)"
+          placeholder="help@example.com"
+          values={phrases.allow}
+          onChange={setPhrases}
+        />
+        <div style={{ marginTop: 20 }}>
+          <PhraseList
+            kind="block"
+            title="차단 목록"
+            hint="탐지기가 놓쳐도 항상 잡을 문구 (예: 사내 프로젝트 코드명)"
+            placeholder="프로젝트 코드명"
+            values={phrases.block}
+            onChange={setPhrases}
           />
         </div>
       </Section>

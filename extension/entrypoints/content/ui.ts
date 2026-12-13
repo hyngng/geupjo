@@ -13,7 +13,7 @@ const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹'
 const LABEL: Record<string, string> = {
   rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
   passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
-  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일',
+  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일', custom: '차단 문구',
 };
 
 let host: HTMLDivElement | null = null;
