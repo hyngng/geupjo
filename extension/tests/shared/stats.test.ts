@@ -61,6 +61,10 @@ describe('sanitizeEntries', () => {
   it('배열이 아니면 빈 목록', () => {
     expect(sanitizeEntries({ type: 'phone' })).toEqual([]);
   });
+  it('사용자 차단 문구(custom)도 종류로 받는다', () => {
+    expect(sanitizeEntries([{ type: 'custom', action: 'mask' }]))
+      .toEqual([{ type: 'custom', action: 'mask' }]);
+  });
   it('한 번에 200개까지만 받는다', () => {
     const many = Array.from({ length: 500 }, () => ({ type: 'phone', action: 'mask' }));
     expect(sanitizeEntries(many)).toHaveLength(200);

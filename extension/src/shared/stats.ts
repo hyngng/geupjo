@@ -9,9 +9,13 @@ import { ALL_PII_TYPES, type PiiType } from './types';
 export type StatAction = 'mask' | 'generalize' | 'keep';
 export const STAT_ACTIONS: StatAction[] = ['mask', 'generalize', 'keep'];
 
+/** 통계에 쌓는 종류. `custom`(차단 문구)은 종류 스위치가 없어 ALL_PII_TYPES 에는 없다. */
+export type StatType = PiiType | 'custom';
+const STAT_TYPES: readonly StatType[] = [...ALL_PII_TYPES, 'custom'];
+
 export type StatCounts = Partial<Record<StatAction, number>>;
 /** 사이트(hostname) → 종류 → 처리 방식별 개수 */
-export type DayStats = Record<string, Partial<Record<PiiType, StatCounts>>>;
+export type DayStats = Record<string, Partial<Record<StatType, StatCounts>>>;
 
 export interface Stats {
   schemaVersion: 1;
@@ -21,7 +25,7 @@ export interface Stats {
 
 /** 전송 한 번에서 처리한 항목 하나. 값(text)은 담지 않는다. */
 export interface StatEntry {
-  type: PiiType;
+  type: StatType;
   action: StatAction;
 }
 
@@ -52,9 +56,9 @@ export function sanitizeEntries(raw: unknown): StatEntry[] {
   for (const item of raw.slice(0, MAX_ENTRIES_PER_SEND)) {
     if (!item || typeof item !== 'object') continue;
     const { type, action } = item as Record<string, unknown>;
-    if (!ALL_PII_TYPES.includes(type as PiiType)) continue;
+    if (!STAT_TYPES.includes(type as StatType)) continue;
     if (!STAT_ACTIONS.includes(action as StatAction)) continue;
-    out.push({ type: type as PiiType, action: action as StatAction });
+    out.push({ type: type as StatType, action: action as StatAction });
   }
   return out;
 }
@@ -101,7 +105,7 @@ export interface StatsSummary {
   total: ActionTotals;
   /** 마스킹 + 일반화 = 보호한 개수 */
   protectedCount: number;
-  byType: ({ type: PiiType } & ActionTotals)[];
+  byType: ({ type: StatType } & ActionTotals)[];
   bySite: ({ site: string } & ActionTotals)[];
   /** 기간 안의 모든 날짜 (기록 없는 날은 0) — 오래된 날부터 */
   byDay: ({ day: string } & ActionTotals)[];
@@ -112,7 +116,7 @@ const sumOf = (t: ActionTotals) => t.mask + t.generalize + t.keep;
 /** 최근 days 일(today 포함)의 합계를 계산한다. */
 export function summarize(stats: Stats, today: string, days: number): StatsSummary {
   const total = zero();
-  const byType = new Map<PiiType, ActionTotals>();
+  const byType = new Map<StatType, ActionTotals>();
   const bySite = new Map<string, ActionTotals>();
   const byDay: StatsSummary['byDay'] = [];
 
@@ -121,7 +125,7 @@ export function summarize(stats: Stats, today: string, days: number): StatsSumma
     const dayTotals = zero();
     for (const [site, types] of Object.entries(stats.days[day] ?? {})) {
       const siteTotals = bySite.get(site) ?? zero();
-      for (const [type, counts] of Object.entries(types ?? {}) as [PiiType, StatCounts | undefined][]) {
+      for (const [type, counts] of Object.entries(types ?? {}) as [StatType, StatCounts | undefined][]) {
         const typeTotals = byType.get(type) ?? zero();
         for (const action of STAT_ACTIONS) {
           const n = counts?.[action] ?? 0;

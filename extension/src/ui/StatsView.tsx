@@ -2,8 +2,7 @@
 // 개수만 보여 준다. 어떤 값이 나갔는지는 저장하지 않으므로 보여 줄 수도 없다.
 
 import { useState } from 'react';
-import { dayKey, summarize, type ActionTotals, type StatAction } from '../shared/stats';
-import type { PiiType } from '../shared/types';
+import { dayKey, summarize, type ActionTotals, type StatAction, type StatType } from '../shared/stats';
 import { Section, SelectField, Switch } from './controls';
 import { useStats } from './useStats';
 
@@ -47,7 +46,7 @@ export function StatsSection({
 }: {
   enabled: boolean;
   onToggle: (next: boolean) => void;
-  typeLabel: Record<PiiType, string>;
+  typeLabel: Partial<Record<StatType, string>>;
 }) {
   const { stats, clear } = useStats();
   const [period, setPeriod] = useState<Period>('7');
@@ -117,7 +116,7 @@ export function StatsSection({
                 <tbody>
                   {summary.byType.map((t) => (
                     <tr key={t.type}>
-                      <th>{typeLabel[t.type]}</th>
+                      <th>{typeLabel[t.type] ?? (t.type === 'custom' ? '차단 문구' : t.type)}</th>
                       <td className="bar-cell"><StackBar totals={t} max={typeMax} /></td>
                       <td className="num">{total(t)}</td>
                     </tr>
