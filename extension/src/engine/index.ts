@@ -5,10 +5,12 @@ import type { Detection, PiiType, Settings } from '../shared/types';
 import { detectL1 } from './l1';
 import { detectL2Rules } from './l2Rules';
 import { normalizeDetectionText } from './context';
+import { detectBlockedPhrases, isAllowedPhrase } from './phrases';
 
 export interface DetectOptions {
   enabledTypes: Settings['enabledTypes'];
-  exceptions: string[];       // "항상 무시" 목록
+  exceptions: string[];       // "항상 무시" 목록 (허용 문구, 화이트리스트)
+  blockedPhrases?: string[];  // "항상 잡기" 목록 (차단 문구, 블랙리스트)
   sessionIgnored: Set<string>; // "개인정보 아님" (이번 탭에서만)
 }
 
@@ -20,6 +22,7 @@ export function detectSync(text: string, opts: DetectOptions): Detection[] {
     ...d,
     text: text.slice(d.start, d.end),
   }));
+  found.push(...detectBlockedPhrases(text, opts.blockedPhrases ?? []));
   return filterAndMerge(found, opts);
 }
 
@@ -27,8 +30,8 @@ export function detectSync(text: string, opts: DetectOptions): Detection[] {
 export function filterAndMerge(found: Detection[], opts: DetectOptions): Detection[] {
   const allowed = found.filter(
     (d) =>
-      opts.enabledTypes[d.type] &&
-      !opts.exceptions.includes(d.text) &&
+      // 차단 문구는 사용자가 직접 넣은 것이라 종류 스위치와 허용 목록에 걸리지 않는다
+      (d.type === 'custom' || (opts.enabledTypes[d.type] && !isAllowedPhrase(d.text, opts.exceptions))) &&
       !opts.sessionIgnored.has(d.text),
   );
   return mergeDetections(allowed);

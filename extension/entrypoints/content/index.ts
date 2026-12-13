@@ -3,8 +3,9 @@
 import { browser } from 'wxt/browser';
 import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { findAdapter } from '../../src/adapters';
-import { collectTextEntries, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
-import { getExceptions, getSettings } from '../../src/shared/storage';
+import { collectTextEntries, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
+import { isDomainAllowlisted } from '../../src/shared/domain';
+import { getExceptions, getPhraseLists, getSettings } from '../../src/shared/storage';
 import type { DetectionCountResponse, Message } from '../../src/shared/messages';
 import type { Detection, Settings } from '../../src/shared/types';
 import { DocumentState } from './state';
@@ -23,7 +24,7 @@ export default defineContentScript({
     if (!findAdapter()) return;
 
     let settings: Settings = await getSettings();
-    const exceptions = await getExceptions();
+    let phrases = await getPhraseLists(); // 허용·차단 문구 (설정에서 바꾸면 아래 onChanged 로 갱신)
     // 화면에 있는 입력 요소마다 상태를 따로 둔다 (글자·탐지 결과·치환 맵이 서로 섞이지 않게)
     const states = new Map<HTMLElement, DocumentState>();
 
@@ -36,6 +37,9 @@ export default defineContentScript({
       if (msg.target === 'content' && msg.kind === 'SETTINGS_CHANGED') {
         settings = msg.settings;
         for (const doc of states.values()) doc.settings = settings;
+      }
+      if (msg.target === 'content' && msg.kind === 'APPLY_ALL') {
+        applyAll(msg.choice);
       }
     });
 
@@ -52,7 +56,24 @@ export default defineContentScript({
 
     // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
     browser.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== 'local' || !changes.settings) return;
+      if (areaName !== 'local') return;
+      if (changes.exceptions || changes.blockedPhrases) {
+        void getPhraseLists()
+          .then((next) => {
+            phrases = next;
+            for (const [input, doc] of states) {
+              doc.exceptions = next.allow;
+              doc.blockedPhrases = next.block;
+              doc.cache.clear(); // 목록이 바뀌면 문장별 결과를 다시 만든다
+              doc.draft = null;
+              if (doc.settings.enabled) void analyze(input, doc);
+              refreshUI(input, doc);
+            }
+            reportCount();
+          })
+          .catch(() => {});
+      }
+      if (!changes.settings) return;
       void getSettings()
         .then((next) => {
           settings = next;
@@ -169,10 +190,48 @@ export default defineContentScript({
         }).catch(() => { if (token === doc.writeToken) fail(); });
       };
 
+    // ── 단축키: 입력창의 모든 항목을 한 번에 처리 ──────────────────────────
+    // 배지의 '전체' 버튼과 같은 길(makeChoiceHandler)을 쓰므로 결과·애니메이션·되돌리기가 똑같다.
+    let lastInput: HTMLElement | null = null; // 단축키를 누를 때 포커스가 잠깐 빠져 있어도 쓰도록 기억
+
+    const pickInput = (): HTMLElement | null => {
+      const focused = nearestTextEntry(document.activeElement);
+      if (focused && states.has(focused)) return focused;
+      if (lastInput && lastInput.isConnected && states.has(lastInput)) return lastInput;
+      return [...states.keys()].find((el) => el.isConnected && isVisible(el)) ?? null;
+    };
+
+    const DONE_LABEL: Record<Choice, string> = { mask: '마스킹했어요', generalize: '일반화했어요', keep: '원문으로 되돌렸어요' };
+
+    const applyAll = (choice: Choice) => {
+      if (!settings.enabled || isDomainAllowlisted(location.hostname, settings.domainAllowlist)) {
+        showNotice('보호가 꺼져 있는 사이트라서 처리하지 않았어요.');
+        return;
+      }
+      const input = pickInput();
+      const doc = input ? states.get(input) : undefined;
+      if (!input || !doc) return;
+
+      // 마지막 분석 뒤에 글자가 바뀌었으면 지금 텍스트로 다시 맞춘다.
+      if (readEditorText(input) !== (doc.draft?.renderedText ?? doc.text)) analyzeSync(input, doc);
+
+      if (choice === 'keep' && !doc.draft) {
+        showNotice('되돌릴 항목이 없어요.');
+        return;
+      }
+      const items = viewFor(doc).items;
+      if (items.length === 0) {
+        showNotice('처리할 개인정보가 없어요.');
+        return;
+      }
+      makeChoiceHandler(input, doc)(items, choice);
+      showNotice(`개인정보 ${items.length}개를 ${DONE_LABEL[choice]}.`, 2500);
+    };
+
     const attach = (input: HTMLElement) => {
       if (states.has(input)) return;
       input.dataset.pgAttached = '1';
-      const doc = new DocumentState(settings, exceptions);
+      const doc = new DocumentState(settings, phrases.allow, phrases.block);
       doc.onChange = (changed) => refreshUI(changed, doc);
       states.set(input, doc);
       watchInput(input, doc);
@@ -203,6 +262,7 @@ export default defineContentScript({
       const input = nearestTextEntry(e.target);
       if (!input) return;
       attach(input);
+      lastInput = input;
       const doc = states.get(input);
       if (!doc) return;
       refreshUI(input, doc);

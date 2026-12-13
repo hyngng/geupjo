@@ -3,11 +3,14 @@ import { browser } from 'wxt/browser';
 import type { DetectionCountResponse, Message } from '../../src/shared/messages';
 import { Switch } from '../../src/ui/controls';
 import { useSettings } from '../../src/ui/useSettings';
+import { useStats } from '../../src/ui/useStats';
+import { dayKey, summarize } from '../../src/shared/stats';
 import '../../src/ui/style.css';
 
 export default function App() {
   const { settings, error, update } = useSettings();
   const [count, setCount] = useState<number | null>(null);
+  const { stats } = useStats();
 
   // 지금 보고 있는 탭의 감지 건수. 지원 사이트가 아니면 건수가 없다.
   useEffect(() => {
@@ -44,6 +47,18 @@ export default function App() {
         <span>{settings.enabled ? '보호 켜짐' : '보호 꺼짐'}</span>
         <small>{count === null ? '' : `감지 ${count}개`}</small>
       </div>
+
+      {settings.statsEnabled && stats && (() => {
+        const week = summarize(stats, dayKey(), 7);
+        return (
+          <button type="button" className="popup-stats"
+            onClick={() => { void browser.runtime.openOptionsPage(); }}>
+            <span>최근 7일 보호</span>
+            <strong>{week.protectedCount}개</strong>
+            <small>마스킹 {week.total.mask} · 일반화 {week.total.generalize}</small>
+          </button>
+        );
+      })()}
 
       <div className="popup-actions">
         <Switch
