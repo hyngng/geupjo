@@ -13,6 +13,14 @@
 
 출력: model/data/out/aug_school.jsonl (aug_birth.jsonl과 같은 형식)
 실행: python model/scripts/augment_school.py [--seed 13]
+
+별칭 보강판 (2026-12-15, 5차 결과 반영):
+  5차 모델은 valid의 "고대"(3), "연대", "홍대"를 학습에 넣었는데도 놓쳤다. 놓친 문장은
+  "고대 경영 갔거든", "고대 분위기", "연대 보내놨더니", "홍대 시디과"처럼 학과·짧은 맥락이 붙은 꼴이고,
+  별칭 양성은 이름마다 4문장 정도뿐이었다. 그래서 학과·짧은 맥락 문장 틀(NICK_T)로 별칭 양성을 더한다.
+  자주 쓰는 별칭(NICK_FOCUS)은 두 배로 뽑는다. 반례("고대 로마", "홍대입구역")는 그대로 둔다.
+  python model/scripts/augment_school.py --nick-ctx 150 --out aug_school_v2.jsonl
+  (기본값으로 실행하면 5차에 쓴 aug_school.jsonl과 같은 파일이 나온다)
 """
 import argparse, json, random, sys
 from pathlib import Path
@@ -32,6 +40,14 @@ GENERIC = [
     "대학 입학식 언제야?", "학교 끝나고 학원 가.", "대학원 갈지 고민이야.", "학과 사무실에 서류 냈어.",
     "고등학생 때 사진 찾았어.", "대학 동기들이랑 여행 가.",
 ]
+NICK_T = [
+    "{x} 경영 갔대.", "{x} 컴공 다녀.", "{x} 분위기 좋더라.", "{x} 가고 싶어.", "{x:이/가} 목표야.",
+    "아들 {x} 보냈어.", "{x} 붙었대!", "{x} 다니다 휴학했어.", "{x} 동아리 들었어.", "{x} 법대 나왔대.",
+    "{x:은/는} 선배들이 잘 챙겨 준대.", "{x} 국문과 졸업했어.", "{x} 의대 다니는 형이 있어.", "{x} 공대 수업 빡세대.",
+    "{x} 체육교육과 출신이야.", "{x}생이라고 자랑하더라.",
+]
+NICK_FOCUS = ["고대", "연대", "홍대", "이대", "건대", "외대", "카이스트", "한예종"]
+
 AMBIG = [
     "고대 로마 역사 다큐 봤어.", "고대 문명에 관심 많아.", "연대 책임은 좀 억울하다.", "연대 보증은 절대 서지 마.",
     "이대로 괜찮을까?", "건대입구역에서 내려.", "외대앞역 근처야.", "홍대입구역 2번 출구야.",
@@ -49,6 +65,8 @@ def build(template, name, positive):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--nick-ctx", type=int, default=0, help="학과·짧은 맥락 별칭 양성 수 (별칭 보강판: 150)")
+    ap.add_argument("--out", default="aug_school.jsonl")
     a = ap.parse_args()
     rng = random.Random(a.seed)
     d = json.loads((ROOT / "data" / "school" / "school_names.json").read_text(encoding="utf-8"))
@@ -71,6 +89,20 @@ def main():
         ("neg_generic", 10, None),
         ("neg_ambig", 8, None),
     ]
+    if a.nick_ctx:
+        # 60%는 자주 쓰는 별칭(NICK_FOCUS)을 돌아가며 고르고(이름마다 10개 이상), 나머지는 별칭 전체에서 고른다
+        focus = [n for n in NICK_FOCUS if n in T["nick"]]
+        n_focus = int(a.nick_ctx * 0.6)
+        state = {"i": 0}
+
+        def nick_name():
+            i = state["i"]
+            return focus[i % len(focus)] if i < n_focus else rng.choice(T["nick"])
+
+        def make_nick():
+            r = build(rng.choice(NICK_T), nick_name(), True)
+            return r
+        plan.append(("nick_ctx", a.nick_ctx, make_nick))
     rows, stat = [], {}
     for kind, n, make in plan:
         if kind == "neg_generic":
@@ -85,9 +117,11 @@ def main():
                 if r["text"] in seen:
                     continue
                 seen.add(r["text"]); new.append(r)
+                if kind == "nick_ctx":
+                    state["i"] += 1
         rows += new; stat[kind] = len(new)
     rng.shuffle(rows)
-    path = out / "aug_school.jsonl"
+    path = out / a.out
     with open(path, "w", encoding="utf-8") as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
