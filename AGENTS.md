@@ -38,13 +38,13 @@ pnpm compile    # tsc --noEmit
 ## 도메인 주의사항
 
 1. **개인정보는 브라우저 밖으로 나가지 않는다.** 네트워크 전송, 원격 모델 로드, 서버 API를 추가하지 않는다. 모델은 `extension/public/models/` 안의 로컬 파일만 쓴다. 이 주장은 발표에서 DevTools Network 탭으로 검증한다.
-2. **권한을 늘리지 않는다.** `storage`, `offscreen`, 지원 사이트 3곳(ChatGPT·Gemini·Claude)이 전부다(`extension/wxt.config.ts`). CSP는 `'wasm-unsafe-eval'` 외에 추가하지 않는다. MV3이므로 CDN 코드 실행은 불가능하다.
+2. **필요한 권한만 선언한다.** 범용 동작 요구에 따라 웹페이지 호스트 접근(`*://*/*`)과 `storage`, `offscreen`을 사용한다(`extension/wxt.config.ts`). 호스트 권한은 개인정보를 기기 안에서 검사하는 데 필요하며, 브라우저 내부 페이지에는 콘텐츠 스크립트가 실행되지 않는다. CSP는 `'wasm-unsafe-eval'` 외에 추가하지 않는다. MV3이므로 CDN 코드 실행은 불가능하다.
 3. **탐지 엔진은 브라우저 API를 쓰지 않는다.** `extension/src/engine/`은 DOM이나 `chrome.*` 없이 `pnpm test`로 바로 검증돼야 한다.
-4. **입력창을 사이트별 셀렉터로 고정하지 않는다.** `extension/src/adapters/editor.ts`가 `textarea`·텍스트 `input`·`contenteditable`을 구조로 찾고, 지원 호스트 목록은 `extension/src/shared/sites.ts` 하나만 둔다. 판별 규칙을 바꾸면 `docs/site-survey.md`도 함께 고친다. `aria-label`·`placeholder`·디자인 class는 판별에 쓰지 않는다.
-5. **마스킹은 편집기 종류에 맞는 방식으로 넣는다.** `contenteditable`은 붙여넣기(paste) 이벤트를 쓴다. `execCommand('insertText')`는 마크다운으로 해석되어 ChatGPT에서 `010-****-****`가 `010-34-5`로 깨진다. 전체 선택 → 50ms 대기 → `ClipboardEvent('paste')` 순서를 지킨다. `textarea`·텍스트 `input`은 프로토타입 setter + `input` 이벤트를 쓴다.
-6. **fail-open을 깨지 않는다.** 확장 오류 시에는 전송을 그대로 통과시킨다. 예외는 하나뿐이다 — 마스킹이 입력창에 반영되지 않았을 때는 원문 유출을 막기 위해 전송을 멈춘다.
+4. **입력창을 사이트별 셀렉터로 고정하지 않는다.** `extension/src/adapters/editor.ts`가 `textarea`·텍스트 `input`·`contenteditable`을 구조로 찾는다. 판별 규칙을 바꾸면 `docs/site-survey.md`도 함께 고친다. `aria-label`·`placeholder`·디자인 class는 판별에 쓰지 않는다.
+5. **마스킹은 검증한 범위만 편집한다.** `extension/src/adapters/editor-write.ts`에서 원문 전체 선택·전체 재붙여넣기를 하지 않는다. 텍스트 컨트롤은 `setRangeText`를 우선하고, `contenteditable`은 DOM Range를 편집기 명령으로 적용한다. 계획·원문 일치·적용 결과를 확인하고 실패는 구분해 보고한다. 실패 복원으로 사용자 입력을 덮지 않는다.
+6. **fail-open을 기본으로 한다.** 검사기 자체 오류는 전송을 막지 않는다. 단, 범위 치환이 검증되지 않았거나 로컬 NER 검사가 제한 시간 안에 끝나지 않으면 해당 전송을 멈춰 재시도하게 한다.
 7. **한글 IME를 존중한다.** 조합 중(`compositionstart`~`compositionend`)에는 검사하지 않고, 조합 중 Enter도 전송으로 잡지 않는다. Shift+Enter는 줄바꿈이다.
-8. **NER은 스위치 뒤에 둔다.** `extension/entrypoints/content/watcher.ts`의 `NER_ENABLED`가 `false`면 L1만으로 처음부터 끝까지 동작해야 한다.
+8. **NER은 스위치 뒤에 둔다.** `extension/entrypoints/content/watcher.ts`의 `NER_ENABLED`가 `false`면 L1과 규칙 L2로 처음부터 끝까지 동작해야 한다.
 9. **테스트 값은 전부 가짜 값.** 실제 주민번호·전화번호·이름·토큰을 코드·테스트·문서에 쓰지 않는다.
 
 ## 변경과 PR

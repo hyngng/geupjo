@@ -2,6 +2,7 @@
 // 같은 민감 항목의 사각형 DOM을 재사용하므로 빨강↔초록 전환은 현재 프레임에서 이어진다.
 
 import { readEditorText } from '../../src/adapters/editor';
+import { createContentEditableRange } from '../../src/adapters/editor-write';
 import type { Detection } from '../../src/shared/types';
 
 export interface HighlightItem {
@@ -12,6 +13,7 @@ export interface HighlightItem {
 
 interface Rect { x: number; y: number; width: number; height: number }
 interface MeasuredRect extends Rect { key: string; processed: boolean }
+interface Bounds { left: number; top: number; right: number; bottom: number }
 interface ClipState {
   element: HTMLDivElement;
   marks: Map<string, HTMLDivElement[]>;
@@ -25,11 +27,17 @@ interface HighlightState {
 
 let host: HTMLDivElement | null = null;
 let root: ShadowRoot | null = null;
+let activeTheme: 'light' | 'dark' = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+export function setHighlightTheme(theme: 'light' | 'dark') {
+  activeTheme = theme;
+  if (host) host.dataset.theme = activeTheme;
+}
 
 function getRoot(): ShadowRoot {
   if (root) return root;
   host = document.createElement('div');
   host.style.all = 'initial';
+  host.dataset.theme = activeTheme;
   document.documentElement.appendChild(host);
   root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
@@ -37,33 +45,20 @@ function getRoot(): ShadowRoot {
     .clip { position:fixed; overflow:hidden; pointer-events:none; z-index:2147483643; }
     .mark {
       position:absolute; box-sizing:border-box; overflow:hidden;
-      background-color:rgba(217,48,37,.5); box-shadow:inset 0 -2px #d93025;
+      background-color:rgba(183,90,75,.38); box-shadow:inset 0 -2px #b75a4b;
       transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),
         width .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1),
         background-color .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1);
     }
-    .mark.processed { background-color:rgba(24,128,56,.5); box-shadow:inset 0 -2px #188038; }
+    .mark.processed { background-color:rgba(79,128,93,.42); box-shadow:inset 0 -2px #4f805d; }
+    :host([data-theme="dark"]) .mark { background-color:rgba(183,90,75,.38); box-shadow:inset 0 -2px #c67566; }
+    :host([data-theme="dark"]) .mark.processed { background-color:rgba(90,137,103,.42); box-shadow:inset 0 -2px #5a8967; }
     @media (prefers-reduced-motion: reduce) {
       .mark { transition:none !important; }
     }
   `;
   root.appendChild(style);
   return root;
-}
-
-/** 전체 편집기 텍스트 기준 위치를 텍스트 노드 Range로 바꾼다. */
-function toRange(container: HTMLElement, start: number, end: number): Range | null {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-  const range = document.createRange();
-  let pos = 0;
-  let startSet = false;
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const len = node.textContent?.length ?? 0;
-    if (!startSet && start <= pos + len) { range.setStart(node, start - pos); startSet = true; }
-    if (startSet && end <= pos + len) { range.setEnd(node, end - pos); return range; }
-    pos += len;
-  }
-  return null;
 }
 
 function measureTextControl(input: HTMLTextAreaElement | HTMLInputElement, items: HighlightItem[]): MeasuredRect[] {
@@ -116,7 +111,9 @@ function measureTextControl(input: HTMLTextAreaElement | HTMLInputElement, items
 function measureContentEditable(input: HTMLElement, items: HighlightItem[]): MeasuredRect[] {
   const rect = input.getBoundingClientRect();
   return items.flatMap(({ key, detection, processed }) => {
-    const range = toRange(input, detection.start, detection.end);
+    // Detection offsets come from innerText, which inserts line breaks between block nodes.
+    // Use the same mapper as range writes so a paragraph boundary cannot shift later marks.
+    const range = createContentEditableRange(input, detection.start, detection.end);
     if (!range) return [];
     return [...range.getClientRects()].map((r) => ({
       key, processed, x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height,
@@ -128,6 +125,35 @@ function measure(input: HTMLElement, items: HighlightItem[]): MeasuredRect[] {
   if (input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement) return measureTextControl(input, items);
   if (input.isContentEditable) return measureContentEditable(input, items);
   return [];
+}
+
+/** Fixed shadow overlays do not inherit clipping from the editor's DOM ancestors. Rebuild the
+ * editor's visible viewport by intersecting its box with every scrolling/clipping ancestor. */
+function visibleEditorBounds(input: HTMLElement, editor: DOMRect): Bounds {
+  const bounds: Bounds = {
+    left: Math.max(0, editor.left), top: Math.max(0, editor.top),
+    right: Math.min(innerWidth, editor.right), bottom: Math.min(innerHeight, editor.bottom),
+  };
+  for (let ancestor = input.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    const style = getComputedStyle(ancestor);
+    const clipsX = !['visible', 'unset', 'initial'].includes(style.overflowX);
+    const clipsY = !['visible', 'unset', 'initial'].includes(style.overflowY);
+    if (!clipsX && !clipsY) continue;
+    const rect = ancestor.getBoundingClientRect();
+    const scaleX = ancestor.offsetWidth ? rect.width / ancestor.offsetWidth : 1;
+    const scaleY = ancestor.offsetHeight ? rect.height / ancestor.offsetHeight : 1;
+    const left = rect.left + ancestor.clientLeft * scaleX;
+    const top = rect.top + ancestor.clientTop * scaleY;
+    if (clipsX) {
+      bounds.left = Math.max(bounds.left, left);
+      bounds.right = Math.min(bounds.right, left + ancestor.clientWidth * scaleX);
+    }
+    if (clipsY) {
+      bounds.top = Math.max(bounds.top, top);
+      bounds.bottom = Math.min(bounds.bottom, top + ancestor.clientHeight * scaleY);
+    }
+  }
+  return bounds;
 }
 
 const clips = new Map<HTMLElement, ClipState>();
@@ -177,11 +203,28 @@ function paint(input: HTMLElement) {
 
   const clip = ensureClip(input);
   const rect = input.getBoundingClientRect();
+  const visible = visibleEditorBounds(input, rect);
+  if (visible.right <= visible.left || visible.bottom <= visible.top) {
+    clip.element.style.display = 'none';
+    return;
+  }
+  clip.element.style.display = 'block';
   Object.assign(clip.element.style, {
-    left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+    left: `${visible.left}px`, top: `${visible.top}px`, width: `${visible.right - visible.left}px`, height: `${visible.bottom - visible.top}px`,
+    borderRadius: getComputedStyle(input).borderRadius,
   });
 
-  const measured = measure(input, state.items);
+  const measured = measure(input, state.items).flatMap((r) => {
+    // The overlay lives outside host clipping, so intersect each text rect with the actual
+    // visible portion of the editor, not only the editor's potentially offscreen full box.
+    const left = Math.max(visible.left, rect.left + r.x);
+    const top = Math.max(visible.top, rect.top + r.y);
+    const right = Math.min(visible.right, rect.left + r.x + r.width);
+    const bottom = Math.min(visible.bottom, rect.top + r.y + r.height);
+    return right > left && bottom > top
+      ? [{ ...r, x: left - visible.left, y: top - visible.top, width: right - left, height: bottom - top }]
+      : [];
+  });
   const grouped = new Map<string, MeasuredRect[]>();
   for (const item of measured) {
     const list = grouped.get(item.key) ?? [];

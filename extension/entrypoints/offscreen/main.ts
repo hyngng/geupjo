@@ -58,4 +58,11 @@ browser.runtime.onMessage.addListener((message: Message, _sender, sendResponse) 
     void infer(message).then(sendResponse).catch(() => sendResponse(null));
     return true;
   }
+  if (message.kind === 'PDF_TEXT_REQUEST') {
+    void import('../../src/files/pdf')
+      .then(({ extractPdfText }) => extractPdfText(new Uint8Array(message.bytes)))
+      .then((text) => sendResponse({ reqId: message.reqId, text }))
+      .catch(() => sendResponse(null));
+    return true;
+  }
 });

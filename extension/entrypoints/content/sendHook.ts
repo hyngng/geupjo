@@ -1,16 +1,13 @@
-// 설계 문서 5-2 전송 가로채기
-// - 입력창을 사이트별 셀렉터로 찾지 않고, 이벤트가 발생한 편집기에서 판단한다
-// - window capture 단계에서 사이트 로직보다 먼저 받는다
-// - 캐시 조회 → 탐지 0건이면 통과, 있으면 확인 팝업
-// - fail-open: 오류가 나면 전송을 막지 않는다
+// 전송 시에는 모달 확인 없이 설정된 방식으로 처리한 뒤 원래 전송을 이어 간다.
 
 import { browser } from 'wxt/browser';
 import type { Message } from '../../src/shared/messages';
 import type { StatEntry } from '../../src/shared/stats';
 import type { Settings } from '../../src/shared/types';
 import { isDomainAllowlisted } from '../../src/shared/domain';
-import { decisionKey, renderPlan, type DecisionMap } from '../../src/engine/transform';
-import { judge } from '../../src/engine';
+import { decisionKey, diffEdits, mapRange } from '../../src/engine/transform';
+import { buildAutomaticPlan } from '../../src/engine/automatic';
+import { writeFailureMessage, isExtensionEditorWrite } from '../../src/adapters/editor-write';
 import {
   SEND_CANDIDATE,
   canSendFrom,
@@ -24,26 +21,34 @@ import {
 } from '../../src/adapters/editor';
 import type { DocumentState } from './state';
 import { analyze, analyzeSync } from './watcher';
-import { showConfirm, showNotice } from './ui';
+import { showNotice } from './ui';
 
-const L2_TIMEOUT_MS = 250; // 전송 지연 목표 300ms 내에서 모델 응답을 기다리는 상한
+const L2_WAIT_LIMIT_MS = 1500;
 
-/**
- * 전송 직전에 배지·단축키로 이미 처리해 둔 항목. 입력창 글자가 확장이 쓴 결과 그대로일 때만 센다.
- * (사용자가 그 뒤에 직접 고쳤으면 무엇이 남았는지 알 수 없으므로 세지 않는다)
- */
+type DraftRange = { type: string; start: number; end: number };
+
+/** Existing badge choices already transformed or explicitly kept by the user. */
+function currentDraftRanges(input: HTMLElement, doc: DocumentState): DraftRange[] {
+  const draft = doc.draft;
+  if (!draft || readEditorText(input) !== draft.renderedText) return [];
+  return draft.detections.flatMap((detection) => draft.decisions.has(decisionKey(detection))
+    ? [{ type: detection.type, ...mapRange(detection.start, detection.end, draft.edits) }]
+    : []);
+}
+
+/** Previously applied badge actions count only while the editor still has their exact rendered result. */
 function draftEntries(input: HTMLElement, doc: DocumentState): StatEntry[] {
   const draft = doc.draft;
   if (!draft || readEditorText(input) !== draft.renderedText) return [];
   const out: StatEntry[] = [];
-  for (const d of draft.detections) {
-    const choice = draft.decisions.get(decisionKey(d));
-    if (choice === 'mask' || choice === 'generalize') out.push({ type: d.type, action: choice });
+  for (const detection of draft.detections) {
+    const choice = draft.decisions.get(decisionKey(detection));
+    if (choice === 'mask' || choice === 'generalize') out.push({ type: detection.type, action: choice });
   }
   return out;
 }
 
-/** 종류·처리 방식만 보낸다. 값(text)·위치·문장은 보내지 않는다. */
+/** Only type and action are recorded; values, offsets, and text are never sent. */
 function recordStats(settings: Settings, entries: StatEntry[]) {
   if (!settings.statsEnabled || entries.length === 0) return;
   const message = {
@@ -51,6 +56,13 @@ function recordStats(settings: Settings, entries: StatEntry[]) {
     entries: entries.map(({ type, action }) => ({ type, action })),
   } satisfies Message;
   browser.runtime.sendMessage(message).catch(() => {});
+}
+
+function waitForModel(work: Promise<void>): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => resolve(false), L2_WAIT_LIMIT_MS);
+    work.then(() => { window.clearTimeout(timer); resolve(true); }, () => { window.clearTimeout(timer); resolve(true); });
+  });
 }
 
 export function installSendHook(
@@ -63,11 +75,8 @@ export function installSendHook(
 
   const finish = (resume: () => void) => {
     resuming = true;
-    try {
-      resume();
-    } finally {
-      setTimeout(() => { resuming = false; }, 0);
-    }
+    try { resume(); }
+    finally { setTimeout(() => { resuming = false; }, 0); }
   };
 
   const handle = async (input: HTMLElement, event: Event, resume: () => void) => {
@@ -83,58 +92,55 @@ export function installSendHook(
 
     busy = true;
     let shouldResume = true;
-    // 이번 전송에서 처리된 항목(개수 통계용). 확인 창을 거치기 전에 미리 처리한 것부터 담는다.
     const sent: StatEntry[] = draftEntries(input, doc);
     try {
-      // 캐시에 없는 변경분만 검사. L2는 타임아웃까지만 기다린다 (strict 모드면 끝까지)
-      const work = analyze(input, doc, true);
-      if (settings.strictMode) await work;
-      else await Promise.race([work, new Promise((r) => setTimeout(r, L2_TIMEOUT_MS))]);
-
-      const targets = doc.detections.filter((d) => judge(d, settings.alertLevel, doc.isBlocklisted()) === 'popup');
-      if (targets.length > 0) {
-        const choices = await showConfirm(targets, { l2Incomplete: doc.pendingL2, defaultAction: settings.defaultAction });
-        if (!choices) {
-          shouldResume = false; // 취소: 전송하지 않음
-        } else {
-          // 대화창을 보는 동안 글자가 바뀌었을 수 있으면 지금 텍스트를 다시 기준으로 삼는다.
-          if (readEditorText(input) !== doc.text) analyzeSync(input, doc);
-          const decisions: DecisionMap = new Map(
-            choices.map(({ detection, choice }) => [decisionKey(detection), choice]),
-          );
-          const plan = renderPlan(doc.text, doc.detections, decisions, doc.replacements);
-          if (plan.text !== doc.text) {
-            doc.draft = null; // 전송 시점의 결과가 새 기준이 된다
-            const ok = await queueEditorWrite(input, () => writeEditorText(input, plan.text));
-            if (!ok) {
-              // 바꾼 글자가 입력창에 제대로 안 들어감 → 원문이 나갈 수 있으므로 전송하지 않는다
-              showNotice('입력창을 바꾸지 못했어요. 직접 수정한 뒤 다시 보내 주세요.');
-              shouldResume = false;
-            } else {
-              // 치환 후 재검사: 그대로 두기로 한 항목 말고 남은 게 있으면 다시 확인받는다
-              await analyze(input, doc);
-              const kept = new Map<string, number>();
-              for (const c of choices) {
-                if (c.choice === 'keep') kept.set(c.detection.text, (kept.get(c.detection.text) ?? 0) + 1);
-              }
-              const left = doc.detections.filter((d) => {
-                if (judge(d, settings.alertLevel, doc.isBlocklisted()) !== 'popup') return false;
-                const remaining = kept.get(d.text) ?? 0;
-                if (remaining > 0) { kept.set(d.text, remaining - 1); return false; }
-                return true;
-              });
-              if (left.length > 0) {
-                showNotice(`아직 민감 정보 ${left.length}개가 남아 있어요. 확인 후 다시 보내 주세요.`);
+      // Resolve current L1/rule results and wait briefly for any missing local NER result.
+      const modelWork = analyze(input, doc, true);
+      const modelFinished = await waitForModel(modelWork);
+      if (!modelFinished) {
+        showNotice('정밀 검사가 아직 끝나지 않아 전송을 멈췄어요. 잠시 후 다시 보내 주세요.');
+        shouldResume = false;
+      } else {
+        const alreadyHandled = currentDraftRanges(input, doc);
+        const source = doc.text;
+        const plan = buildAutomaticPlan(source, doc.detections, settings, doc.isBlocklisted(), alreadyHandled, doc.replacements);
+        if (plan.actions.length > 0) {
+          sent.push(...plan.actions.map(({ detection, choice }) => ({ type: detection.type, action: choice })));
+          if (plan.text === source) {
+            showNotice('감지된 내용을 안전하게 바꾸지 못해 전송을 멈췄어요. 입력 내용을 확인해 주세요.');
+            shouldResume = false;
+          } else {
+            // A send transaction starts from the current rendered text, so the old draft is no longer its base.
+            doc.draft = null;
+            let interruptedByUser = false;
+            const onInput = (writeEvent: Event) => {
+              if (writeEvent.isTrusted && !isExtensionEditorWrite(input)) interruptedByUser = true;
+            };
+            input.addEventListener('input', onInput, true);
+            try {
+              const result = await queueEditorWrite(input, () => writeEditorText(
+                input,
+                plan.text,
+                () => input.isConnected && !interruptedByUser,
+                diffEdits(source, plan.text),
+                source,
+              ));
+              if (!result.ok) {
+                showNotice(interruptedByUser
+                  ? '직접 입력한 내용을 우선해 전송을 멈췄어요.'
+                  : writeFailureMessage(result.reason));
                 shouldResume = false;
+              } else {
+                analyzeSync(input, doc);
               }
+            } finally {
+              input.removeEventListener('input', onInput, true);
             }
           }
-          for (const { detection, choice } of choices) sent.push({ type: detection.type, action: choice });
         }
       }
     } catch {
-      // fail-open: 탐지 실패가 전송을 막으면 안 된다
-      // TODO: 확장 아이콘에 "보호 일시 중지" 표시
+      // Detection/runtime failures remain fail-open. A verified write failure is handled above.
     } finally {
       busy = false;
     }
@@ -145,46 +151,41 @@ export function installSendHook(
     }
   };
 
-  // Enter: form 안이거나 contenteditable 채팅 편집기일 때만 전송으로 본다.
-  // (form 밖 input·textarea 의 Enter 는 검색·줄바꿈이므로 건드리지 않는다)
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (resuming || e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
-    const input = nearestTextEntry(e.target);
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (resuming || event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    const input = nearestTextEntry(event.target);
     if (!input || !canSendFrom(input)) return;
-    void handle(input, e, () => triggerSend(input));
+    // In multiline textareas, plain Enter is normally a line break. Preserve it unless the
+    // element is explicitly single-line or the user invoked the common Ctrl/Meta+Enter send form.
+    if (input instanceof HTMLTextAreaElement && input.rows > 1 && !event.ctrlKey && !event.metaKey) return;
+    void handle(input, event, () => triggerSend(input));
   };
 
-  // form 제출: 입력창에서 시작하지 않은 제출(전송 버튼, 스크립트)도 여기서 잡는다.
-  const onSubmit = (e: Event) => {
+  const onSubmit = (event: Event) => {
     if (resuming) return;
-    const form = e.target;
+    const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
-
-    // 포커스가 있는 입력창을 우선하고, 없으면 form 안에서 내용이 있는 첫 입력창을 쓴다.
     const focused = nearestTextEntry(document.activeElement);
     const inForm = getInputs().filter((el) => form.contains(el) && readEditorText(el).trim() !== '');
     const input = focused && inForm.includes(focused) ? focused : inForm[0];
     if (!input) return;
-
-    void handle(input, e, () => {
+    void handle(input, event, () => {
       if (typeof form.requestSubmit === 'function') form.requestSubmit();
       else form.submit();
     });
   };
 
-  // 전송 버튼 클릭: 버튼이 어느 편집기의 전송 컨트롤인지 구조로 확인한다.
-  const onClick = (e: MouseEvent) => {
-    if (resuming || !e.isTrusted) return;
-    const target = e.target instanceof Element ? e.target : null;
-    const btn = target?.closest<HTMLElement>(SEND_CANDIDATE);
-    if (!btn) return;
-
+  const onClick = (event: MouseEvent) => {
+    if (resuming || !event.isTrusted) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const button = target?.closest<HTMLElement>(SEND_CANDIDATE);
+    if (!button) return;
     const focused = nearestTextEntry(document.activeElement);
     const inputs = getInputs().filter((el) => isVisible(el) && canSendFrom(el));
     const ordered = focused ? [focused, ...inputs.filter((el) => el !== focused)] : inputs;
-    const input = ordered.find((el) => findSendControl(el) === btn);
+    const input = ordered.find((el) => findSendControl(el) === button);
     if (!input) return;
-    void handle(input, e, () => btn.click());
+    void handle(input, event, () => button.click());
   };
 
   window.addEventListener('keydown', onKeyDown, true);

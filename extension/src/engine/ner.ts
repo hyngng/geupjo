@@ -7,6 +7,9 @@ export interface NerTokenPrediction {
   score: number;
   index: number;
   word: string;
+  /** Token-classification pipeline provides offsets for fast-tokenizer outputs. */
+  start?: number;
+  end?: number;
 }
 
 export interface NerSpan {
@@ -20,7 +23,7 @@ const LABEL_TYPES: Record<string, NerEntityType> = {
   NAME: 'name', ADDRESS: 'address', SCHOOL: 'school', COMPANY: 'company', BIRTH: 'birthdate',
 };
 
-/** Transformers.js currently returns token indices and WordPiece strings, but no source offsets. */
+/** Prefer tokenizer source offsets; fall back to monotonic WordPiece matching for older runtimes. */
 export function decodeNerTokens(text: string, predictions: NerTokenPrediction[]): NerSpan[] {
   const tokens = [...predictions].sort((a, b) => a.index - b.index);
   const spans: NerSpan[] = [];
@@ -33,11 +36,20 @@ export function decodeNerTokens(text: string, predictions: NerTokenPrediction[])
   };
 
   for (const token of tokens) {
-    const piece = token.word.startsWith('##') ? token.word.slice(2) : token.word;
-    if (!piece) continue;
-    const start = text.indexOf(piece, cursor);
-    if (start < 0) { flush(); continue; }
-    const end = start + piece.length;
+    const hasOffsets = Number.isInteger(token.start) && Number.isInteger(token.end) &&
+      token.start! >= cursor && token.end! > token.start! && token.end! <= text.length;
+    let start: number;
+    let end: number;
+    if (hasOffsets) {
+      start = token.start!;
+      end = token.end!;
+    } else {
+      const piece = token.word.startsWith('##') ? token.word.slice(2) : token.word;
+      if (!piece) continue;
+      start = text.indexOf(piece, cursor);
+      if (start < 0) { flush(); continue; }
+      end = start + piece.length;
+    }
     cursor = end;
 
     const [prefix = 'I', label = ''] = token.entity.split('-', 2);

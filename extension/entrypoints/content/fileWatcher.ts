@@ -1,12 +1,14 @@
-// 지원 사이트의 파일 선택·드롭·붙여넣기를 감시한다.
+// 웹페이지의 파일 선택·드롭·붙여넣기를 감시한다.
 // - 파일은 로컬에서만 읽고, 사이트 업로드 흐름은 건드리지 않는다(preventDefault 금지).
-// - 결과는 내부 이벤트와 개발 콘솔에만 남긴다. 아직 경고 UI는 없다.
+// - 결과는 콘텐츠 스크립트 내부 이벤트로 넘겨 건수만 안내한다.
 // - NER은 이번 단계에서 쓰지 않는다.
 
 import { decodeText } from '../../src/files/decode';
 import { emitFileScanResult } from '../../src/files/events';
 import { isPdfBytes, kindFromFile } from '../../src/files/kinds';
 import { MAX_READ_BYTES } from '../../src/files/limits';
+import { browser } from 'wxt/browser';
+import type { Message } from '../../src/shared/messages';
 import { emptyCounts, scanText } from '../../src/files/scan';
 import type { FileKind, FileScanResult, FileSkipReason } from '../../src/files/types';
 import { isDomainAllowlisted } from '../../src/shared/domain';
@@ -18,6 +20,7 @@ export interface FileWatcherOptions {
 }
 
 const DEV = import.meta.env.COMMAND === 'serve';
+const MAX_PDF_BYTES = 12 * 1024 * 1024;
 
 export function installFileWatcher(options: FileWatcherOptions): void {
   // change와 input이 같은 File 객체로 연달아 올 수 있어 약한 참조로 한 번만 검사한다.
@@ -81,13 +84,15 @@ function filesFromTransfer(transfer: DataTransfer | null): File[] {
 async function scanFile(file: File, options: FileWatcherOptions): Promise<void> {
   const started = performance.now();
   const settings = options.getSettings();
-  if (!settings.enabled) return;
+  if (!settings.enabled || !settings.fileScanEnabled) return;
   if (isDomainAllowlisted(location.hostname, settings.domainAllowlist)) return;
 
-  const kind = kindFromFile(file.name, file.type);
-  if (kind === 'pdf') {
-    publish(skipped(file, 'pdf', 'pdf-pending', started));
-    return;
+  let kind = kindFromFile(file.name, file.type);
+  try {
+    const signature = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    if (isPdfBytes(signature)) kind = 'pdf';
+  } catch {
+    // The normal read below reports a concrete read failure if the file is inaccessible.
   }
   if (kind === 'unsupported') {
     publish(skipped(file, kind, 'unsupported-type', started));
@@ -98,8 +103,13 @@ async function scanFile(file: File, options: FileWatcherOptions): Promise<void> 
     return;
   }
 
+  if (kind === 'pdf' && file.size > MAX_PDF_BYTES) {
+    publish(skipped(file, kind, 'too-large', started));
+    return;
+  }
+
   let bytes: Uint8Array;
-  const sliced = file.size > MAX_READ_BYTES;
+  const sliced = kind !== 'pdf' && file.size > MAX_READ_BYTES;
   try {
     // 2MB를 넘으면 앞부분만 검사한다. 남은 부분은 truncated로 표시한다.
     const source = sliced ? file.slice(0, MAX_READ_BYTES) : file;
@@ -109,18 +119,28 @@ async function scanFile(file: File, options: FileWatcherOptions): Promise<void> 
     return;
   }
 
-  // 확장자와 실제 내용이 다를 수 있다.
-  if (isPdfBytes(bytes)) {
-    publish(skipped(file, 'pdf', 'pdf-pending', started));
+  let text: string | null;
+  try {
+    if (kind === 'pdf') {
+      if (!isPdfBytes(bytes)) { publish(skipped(file, kind, 'binary', started)); return; }
+      const reqId = crypto.randomUUID();
+      const response = await browser.runtime.sendMessage({
+        target: 'background', kind: 'PDF_TEXT_REQUEST', reqId, bytes: bytes.slice().buffer as ArrayBuffer,
+      } satisfies Message) as { reqId: string; text: string } | null;
+      if (!response || response.reqId !== reqId || typeof response.text !== 'string') throw new Error('pdf-extraction-failed');
+      text = response.text;
+    } else {
+      text = decodeText(bytes, { partialTail: sliced })?.text ?? null;
+    }
+  } catch {
+    publish(skipped(file, kind, 'read-failed', started, 'error'));
     return;
   }
-
-  const decoded = decodeText(bytes, { partialTail: sliced });
-  if (!decoded) {
+  if (text === null) {
     publish(skipped(file, kind, 'binary', started));
     return;
   }
-  if (!decoded.text.trim()) {
+  if (!text.trim()) {
     publish(skipped(file, kind, 'empty', started));
     return;
   }
@@ -133,7 +153,7 @@ async function scanFile(file: File, options: FileWatcherOptions): Promise<void> 
   }
 
   try {
-    const result = scanText(decoded.text, {
+    const result = scanText(text, {
       enabledTypes: settings.enabledTypes,
       exceptions,
       alertLevel: settings.alertLevel,
@@ -146,7 +166,7 @@ async function scanFile(file: File, options: FileWatcherOptions): Promise<void> 
       status: 'scanned',
       bytes: file.size,
       textLength: result.textLength,
-      truncated: file.size > MAX_READ_BYTES || result.truncated,
+      truncated: (kind !== 'pdf' && file.size > MAX_READ_BYTES) || result.truncated,
       nerApplied: false,
       elapsedMs: performance.now() - started,
       detections: result.detections,
@@ -194,7 +214,7 @@ function publish(result: FileScanResult): void {
     return;
   }
   // 파일명·매칭된 텍스트는 로그에 남기지 않는다.
-  if (result.status === 'error' || result.reason === 'pdf-pending') {
+  if (result.status === 'error') {
     console.info(`[p-silmu] 파일 검사 건너뜀: ${result.reason ?? 'unknown'}`);
   } else {
     console.debug(`[p-silmu] 파일 검사 건너뜀: ${result.reason ?? 'unknown'}`);

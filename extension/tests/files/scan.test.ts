@@ -20,7 +20,7 @@ describe('파일 텍스트 탐지', () => {
     const result = scanText('연락처 010-1234-5678', options());
     expect(result.detections).toHaveLength(1);
     expect(result.detections[0]?.type).toBe('phone');
-    expect(result.detections[0]?.verdict).toBe('popup');
+    expect(result.detections[0]?.verdict).toBe('protect');
     expect(result.counts).toMatchObject({ total: 1, visible: 1, visibleByType: { phone: 1 } });
   });
 

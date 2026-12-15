@@ -4,10 +4,11 @@
 // - 입력 후보: textarea, 글자를 받는 input, contenteditable 호스트
 // - 전송 후보: form 의 submit, 없으면 편집기와 같은 영역(composer)의 마지막 보이는 버튼
 
+import { diffEdits, type InlineTransition } from '../engine/transform';
+import { writeEditorPlan, type WriteResult } from './editor-write';
+
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number']);
 export const SEND_CANDIDATE = 'button, [role="button"], input[type="submit"], input[type="button"]';
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const normalize = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** 같은 편집기에 대한 writes를 순서대로 실행한다. 전환 애니메이션과 전송 치환이 겹치지 않게 한다. */
 const writeQueues = new WeakMap<HTMLElement, Promise<unknown>>();
@@ -67,61 +68,15 @@ export function readEditorText(el: HTMLElement): string {
   return el.innerText ?? el.textContent ?? '';
 }
 
-/**
- * 사이트 내부 상태까지 바뀌도록 입력창 내용을 통째로 바꾼다.
- * 쓴 뒤 화면 글자가 기대와 같으면 true. false 면 전송하지 말고 사용자에게 알린다.
- */
-/** contenteditable에 붙여넣기 흉내를 넣고, 화면 글이 기대와 같아질 때까지 짧게 기다린다. */
-async function pasteInto(el: HTMLElement, text: string, canWrite: () => boolean): Promise<boolean> {
-  if (!canWrite()) return false;
-  el.focus();
-  if (document.activeElement !== el && !el.contains(document.activeElement)) return false;
-
-  // insertText 를 쓰면 ChatGPT 에서 `**` 가 마크다운(굵은 글씨)으로 바뀌는 문제가 있었다.
-  // 전체 선택 → 0.05초 대기 → 붙여넣기 순서를 지킨다.
-  document.execCommand('selectAll');
-  await wait(50);
-  // 선택 대기 중에 사용자가 입력하거나 더 최신 선택이 오면 오래된 붙여넣기를 취소한다.
-  if (!canWrite()) return false;
-  const selection = document.getSelection();
-  if (!selection?.rangeCount || !selection.anchorNode || !el.contains(selection.anchorNode)) return false;
-
-  const dt = new DataTransfer();
-  dt.setData('text/plain', text);
-  el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-
-  const deadline = Date.now() + 250;
-  while (Date.now() < deadline) {
-    if (!canWrite()) return false;
-    if (normalize(readEditorText(el)) === normalize(text)) return true;
-    await wait(25);
-  }
-  return false;
-}
-
-export async function writeEditorText(el: HTMLElement, text: string, canWrite: () => boolean = () => true): Promise<boolean> {
-  if (!el.isConnected || !canWrite()) return false;
-  const before = readEditorText(el);
-  if (normalize(before) === normalize(text)) return true;
-
-  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
-    // React 같은 프레임워크가 값 변경을 알아차리도록 프로토타입 setter + input 이벤트를 쓴다.
-    const proto = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-    if (!canWrite()) return false;
-    if (setter) setter.call(el, text);
-    else el.value = text;
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    await wait(50); // 편집기가 값을 다시 읽을 시간
-    return canWrite() && normalize(readEditorText(el)) === normalize(text);
-  }
-
-  if (await pasteInto(el, text, canWrite)) return true;
-  if (!canWrite()) return false; // 새 입력·선택이 우선이면 원래 글자를 되붙여 덮지 않는다
-  // 실패하면 전체 선택만 남기지 않도록 원래 글자를 한 번 되돌린다. 그래도 실패하면 false.
-  await pasteInto(el, before, canWrite);
-  return false;
+/** A validated edit transaction. DOM editors are changed only in the planned ranges. */
+export function writeEditorText(
+  el: HTMLElement,
+  text: string,
+  canWrite: () => boolean = () => true,
+  edits: InlineTransition[] = diffEdits(readEditorText(el), text),
+  source: string = readEditorText(el),
+): Promise<WriteResult> {
+  return writeEditorPlan(el, text, source, edits, canWrite);
 }
 
 function countEntries(node: Element): number {

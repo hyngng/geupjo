@@ -44,8 +44,12 @@ export interface Settings {
   domainBlocklist: string[];
   strictMode: boolean;
   idleDelayMs: number;
-  /** 보호 통계 기록 (개수만, 기본 꺼짐 — PRD F-09 옵트인) */
+  /** 통계 기간. off면 기록하지 않는다. */
+  statsPeriod: '7' | '30' | '90' | 'off';
+  /** 설정 화면에서 기간 선택과 함께 호환용으로 유지한다. */
   statsEnabled: boolean;
+  theme: 'light' | 'dark' | 'system';
+  fileScanEnabled: boolean;
 }
 
 export const ALL_PII_TYPES: PiiType[] = [

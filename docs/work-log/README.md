@@ -4,6 +4,10 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 030 | 옵션 테마 명시화와 선택 알약 공유 | [030-options-theme-segmented-controls.md](030-options-theme-segmented-controls.md) |
+| 029 | 입력창 강조 좌표·구조화 정보 탐지·되돌림 안정화 | [029-highlight-ner-roundtrip.md](029-highlight-ner-roundtrip.md) |
+| 028 | 전송 모달 제거·기본 처리 자동 적용·붙여넣기 검사 | [028-send-without-confirmation.md](028-send-without-confirmation.md) |
+| 027 | 확장 UI·범위 쓰기·파일 검사 재구성 | [027-extension-rebuild.md](027-extension-rebuild.md) |
 | 026 | 파일 첨부 텍스트 감지 기반 (UI·PDF·NER 제외) | [026-file-scan.md](026-file-scan.md) |
 | 025 | 일괄 처리 단축키·보호 통계 | [025-shortcut-stats.md](025-shortcut-stats.md) |
 | 024 | 문구 허용·차단 목록 | [024-phrase-lists.md](024-phrase-lists.md) |

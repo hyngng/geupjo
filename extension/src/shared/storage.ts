@@ -16,16 +16,31 @@ export const DEFAULT_SETTINGS: Settings = {
   domainBlocklist: [],
   strictMode: false,      // 보류 사항: 기본값 미결
   idleDelayMs: 400,       // 보류 사항: 측정 후 확정
-  statsEnabled: false,    // 옵트인: 사용자가 켜야만 개수를 모은다
+  statsPeriod: '7',
+  statsEnabled: true,
+  theme: 'system',
+  fileScanEnabled: true,
 };
 
 export async function getSettings(): Promise<Settings> {
   const { settings } = await browser.storage.local.get('settings');
-  return { ...DEFAULT_SETTINGS, ...((settings as Partial<Settings> | undefined) ?? {}) };
+  const stored = (settings as Partial<Settings> | undefined) ?? {};
+  const merged = { ...DEFAULT_SETTINGS, ...stored };
+  // 이전 버전의 유형별 기억은 더 이상 기본 처리에 사용하지 않는다.
+  delete (merged as Settings & { typeActions?: unknown }).typeActions;
+  // 구버전의 통계 스위치만 있던 설정도 보존하며, 새 기간 옵션과 동기화한다.
+  if (stored.statsPeriod === undefined && stored.statsEnabled === false) merged.statsPeriod = 'off';
+  merged.statsEnabled = merged.statsPeriod !== 'off';
+  return merged;
 }
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings()), ...patch };
+  if (patch.statsPeriod !== undefined) next.statsEnabled = patch.statsPeriod !== 'off';
+  if (patch.statsEnabled !== undefined && patch.statsPeriod === undefined) {
+    next.statsPeriod = patch.statsEnabled ? next.statsPeriod === 'off' ? '7' : next.statsPeriod : 'off';
+    next.statsEnabled = patch.statsEnabled;
+  }
   await browser.storage.local.set({ settings: next });
   return next;
 }

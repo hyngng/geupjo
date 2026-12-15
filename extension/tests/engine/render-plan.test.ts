@@ -15,9 +15,14 @@ describe('renderPlan', () => {
     expect(renderPlan(base, found, new Map()).text).toBe(base);
   });
 
-  it('마스킹과 일반화를 같은 기준에서 만든다', () => {
+  it('L1 형식 탐지는 마스킹만 제공하고 일반화 선택은 마스킹으로 대체한다', () => {
     expect(renderPlan(base, found, new Map([[key, 'mask']])).text).toBe('contact 010-****-****');
-    expect(renderPlan(base, found, new Map([[key, 'generalize']])).text).toBe('contact [전화번호]');
+    expect(renderPlan(base, found, new Map([[key, 'generalize']])).text).toBe('contact 010-****-****');
+  });
+
+  it('L2 문맥 탐지는 일반화 결과를 만든다', () => {
+    const name: Detection = { type: 'name', level: 'L2', start: 0, end: 4, text: '가짜이름', score: 0.9, reason: '가짜 문맥 결과' };
+    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('[사람]');
   });
 
   it('원문으로 다시 바꾸면 저널 없이 기준 텍스트로 돌아간다', () => {
@@ -25,6 +30,36 @@ describe('renderPlan', () => {
     expect(renderPlan(base, found, decisions).text).not.toBe(base);
     decisions.set(key, 'keep');
     expect(renderPlan(base, found, decisions).text).toBe(base);
+  });
+
+  it('여러 감지 구간에서 원문→마스킹→원문과 원문→일반화→원문→일반화가 기준 텍스트에서 반복 재현된다', () => {
+    const source = '연락처 010-1234-5678, 담당자 가상인물';
+    const phone: Detection = { type: 'phone', level: 'L1', start: 4, end: 17, text: '010-1234-5678', score: 0.9, reason: '가짜 전화 형식' };
+    const nameStart = source.indexOf('가상인물');
+    const name: Detection = { type: 'name', level: 'L2', start: nameStart, end: nameStart + 4, text: '가상인물', score: 0.9, reason: '가짜 이름 문맥' };
+    const detections = [phone, name];
+    const decisions = new Map<string, Choice>();
+    const render = () => renderPlan(source, detections, decisions).text;
+
+    decisions.set(decisionKey(phone), 'mask');
+    expect(render()).toBe('연락처 010-****-****, 담당자 가상인물');
+    decisions.set(decisionKey(phone), 'keep');
+    expect(render()).toBe(source);
+
+    decisions.set(decisionKey(name), 'generalize');
+    expect(render()).toBe('연락처 010-1234-5678, 담당자 [사람]');
+    decisions.set(decisionKey(name), 'keep');
+    expect(render()).toBe(source);
+
+    decisions.set(decisionKey(phone), 'mask');
+    decisions.set(decisionKey(name), 'generalize');
+    const first = render();
+    decisions.set(decisionKey(phone), 'keep');
+    decisions.set(decisionKey(name), 'keep');
+    expect(render()).toBe(source);
+    decisions.set(decisionKey(phone), 'mask');
+    decisions.set(decisionKey(name), 'generalize');
+    expect(render()).toBe(first);
   });
 
   it('같은 선택을 몇 번 렌더해도 결과가 같다', () => {

@@ -35,8 +35,10 @@ export function useSettings() {
     try {
       setSettings(await saveSettings(patch));
       setError('');
+      return true;
     } catch {
       setError('설정을 저장하지 못했습니다.');
+      return false;
     }
   }, []);
 
@@ -44,8 +46,10 @@ export function useSettings() {
     try {
       setSettings(await resetSettings());
       setError('');
+      return true;
     } catch {
       setError('설정을 되돌리지 못했습니다.');
+      return false;
     }
   }, []);
 

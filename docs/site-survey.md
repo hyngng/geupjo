@@ -1,6 +1,6 @@
 # 사이트 조사표
 
-입력 요소와 전송 트리거를 찾는 규칙의 단일 출처다. 규칙을 바꾸면 `extension/src/adapters/editor.ts`와 이 표를 함께 고친다. **사이트별 입력창 셀렉터는 두지 않는다.**
+입력 요소와 전송 트리거를 찾는 규칙의 단일 출처다. 규칙을 바꾸면 `extension/src/adapters/editor.ts`와 이 표를 함께 고친다. **호스트별 접근 제한이나 사이트별 입력창 셀렉터는 두지 않는다.**
 
 ## 찾는 규칙
 
@@ -12,7 +12,7 @@
 
 **파일 첨부 트리거** (`fileWatcher.ts`)
 
-- 지원 호스트의 모든 `input[type=file]`을 대상으로 한다. 채팅 첨부만 고르는 사이트별 셀렉터는 두지 않는다
+- 모든 웹페이지의 `input[type=file]`을 대상으로 한다. 채팅 첨부만 고르는 사이트별 셀렉터는 두지 않는다
 - `window` capture에서 `change`·`input`·`drop`·`paste`를 본다
 - `preventDefault`·`stopPropagation`을 하지 않는다. 사이트 업로드 흐름을 바꾸지 않는다
 - File 객체는 이벤트 리스너 안에서 동기적으로 꺼내고, `WeakSet<File>`로 `change`·`input` 중복을 막는다
@@ -20,7 +20,7 @@
 
 **전송 트리거** (`sendHook.ts`)
 
-- **Enter**: 커서가 편집기 안에 있고, form 안이거나 `contenteditable` 채팅 편집기일 때만. Shift+Enter와 한글 조합 중 Enter는 제외. form 밖의 `input`·`textarea`는 Enter를 건드리지 않는다(검색·줄바꿈일 수 있음)
+- **Enter**: 커서가 편집기 안에 있고, form 안이거나 `contenteditable` 편집기의 전송 컨트롤이 있을 때 검사한다. Shift+Enter와 한글 조합 중 Enter는 제외. 여러 줄 `textarea`의 일반 Enter는 줄바꿈으로 두며, 단일 행 또는 Ctrl/Meta+Enter를 전송으로 본다.
 - **form 제출**: 편집기가 들어 있는 form의 `submit`
 - **클릭**: 그 편집기의 전송 컨트롤로 판별된 버튼
 
@@ -48,7 +48,7 @@ ChatGPT 첫 화면의 `textarea`는 폼 안에 있고, Enter를 누르면 `/unau
 
 ## 주의할 점
 
-- 세 사이트 모두 메시지를 보내면 입력칸을 새로 만든다. 한 번 찾은 입력칸을 계속 쓰지 않고 화면이 바뀔 때마다 다시 찾는다.
+- 페이지가 메시지를 보내 입력칸을 교체하면 DOM 변화를 관찰해 새 요소를 찾아 감시한다.
 - Gemini는 답변 생성 중 전송 버튼이 '중지' 버튼으로 바뀐다. 버튼 클릭과 Enter 키를 함께 가로채 보완한다.
 - 전송 버튼을 "마지막으로 보이는 버튼"으로 고르므로, 사이트가 전송 버튼 뒤에 다른 버튼을 두면 오탐할 수 있다. 그때는 전송 버튼 판별 규칙만 고친다.
 - 파일 첨부가 iframe·`showOpenFilePicker`·닫힌 shadow DOM에서 일어나면 현재 수집 규칙으로는 잡지 못한다.

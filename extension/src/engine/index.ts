@@ -55,13 +55,13 @@ export function mergeDetections(list: Detection[]): Detection[] {
 }
 
 /** 설계 문서 5-4 10단계 판정 */
-export type Verdict = 'popup' | 'review' | 'ignore';
+export type Verdict = 'protect' | 'review' | 'ignore';
 
 export function judge(d: Detection, alertLevel: Settings['alertLevel'], blocklisted = false): Verdict {
-  // 높음 또는 블랙리스트 도메인: 0.5 이상이면 모두 팝업
-  if (alertLevel === 'high' || blocklisted) return d.score >= 0.5 ? 'popup' : 'ignore';
-  if (d.score >= 0.8) return 'popup';
-  // 보통: 0.5~0.8은 "확인 필요" / 낮음: 표시하지 않음
+  // 강한 알림 또는 블랙리스트 도메인: 신뢰도 0.5 이상을 보호 대상으로 처리
+  if (alertLevel === 'high' || blocklisted) return d.score >= 0.5 ? 'protect' : 'ignore';
+  if (d.score >= 0.8) return 'protect';
+  // 보통: 0.5~0.8은 보호 처리 대상으로 분류 / 낮음: 표시하지 않음
   if (alertLevel === 'normal' && d.score >= 0.5) return 'review';
   return 'ignore';
 }

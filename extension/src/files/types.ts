@@ -9,13 +9,13 @@ export type FileScanStatus = 'scanned' | 'skipped' | 'error';
 
 export type FileSkipReason =
   | 'unsupported-type'
-  | 'pdf-pending'
+  | 'too-large'
   | 'empty'
   | 'binary'
   | 'read-failed'
   | 'scan-failed';
 
-/** 파일 스캔 결과의 탐지 하나. verdict는 알림 대상 판정(popup/review/ignore)이다. */
+/** 파일 스캔 결과의 탐지 하나. verdict는 보호·검토·무시 판정이다. */
 export interface FileFinding extends Detection {
   verdict: Verdict;
 }

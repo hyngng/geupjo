@@ -37,4 +37,21 @@ describe('decodeNerTokens', () => {
       { entity: 'B-ADDRESS', score: 0.9, index: 1, word: '없는토큰' },
     ])).toEqual([]);
   });
+
+  it('토크나이저가 제공한 원문 오프셋을 우선해 중복 표면형과 토큰 정규화의 위치 혼동을 막는다', () => {
+    const text = '서울 서울';
+    const spans = decodeNerTokens(text, [
+      { entity: 'O', score: 0.99, index: 1, word: '서울', start: 0, end: 2 },
+      { entity: 'B-ADDRESS', score: 0.91, index: 2, word: '[UNK]', start: 3, end: 5 },
+    ]);
+
+    expect(spans).toEqual([{ type: 'address', start: 3, end: 5, score: 0.91 }]);
+    expect(text.slice(spans[0]!.start, spans[0]!.end)).toBe('서울');
+  });
+
+  it('잘못된 토크나이저 오프셋은 사용하지 않고 안전한 표면형 fallback을 쓴다', () => {
+    expect(decodeNerTokens('제 이름은 테스트입니다', [
+      { entity: 'B-NAME', score: 0.9, index: 1, word: '테스트', start: -1, end: 999 },
+    ])).toEqual([{ type: 'name', start: 6, end: 9, score: 0.9 }]);
+  });
 });

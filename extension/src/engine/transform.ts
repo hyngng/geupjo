@@ -90,9 +90,16 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
   }
 }
 
+/** Generalization is a contextual (L2) option only; format matches remain mask-only. */
+export function supportsGeneralization(d: Detection): boolean {
+  return d.level === 'L2' && generalize(d, new ReplacementMap()) !== null;
+}
+
 export function replacementFor(detection: Detection, choice: Choice, map: ReplacementMap): string | null {
   if (choice === 'keep') return null;
-  return choice === 'mask' ? mask(detection, map) : generalize(detection, map) ?? mask(detection, map);
+  return choice === 'mask' || !supportsGeneralization(detection)
+    ? mask(detection, map)
+    : generalize(detection, map) ?? mask(detection, map);
 }
 
 function ageBandFromRrn(rrn: string): string {

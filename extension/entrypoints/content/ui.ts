@@ -1,12 +1,11 @@
-// 설계 문서 5-6 UI 레이어
-// - 입력창 모서리 배지: 감지된 민감 정보 건수
-// - 전송 확인 팝업: 항목별 [마스킹 / 일반화 / 그대로]
+// 입력창 모서리의 상태 뱃지, 선택 메뉴, 비모달 안내 UI.
 // Shadow DOM(closed) 안에 그려 사이트 CSS·스크립트와 분리한다.
 // 메뉴의 열림 상태는 이 모듈만 소유한다. 배지 클릭이 '바깥 클릭'으로 오판되지 않게 한다.
 
 import type { Detection } from '../../src/shared/types';
-import { diffEdits, generalize, mask, ReplacementMap, type Choice, type InlineTransition } from '../../src/engine/transform';
+import { diffEdits, generalize, mask, ReplacementMap, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
 import { queueEditorWrite } from '../../src/adapters/editor';
+import { positionSelectionPill } from '../../src/ui/segmentedControl';
 
 const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹', generalize: '일반화' };
 
@@ -18,11 +17,22 @@ const LABEL: Record<string, string> = {
 
 let host: HTMLDivElement | null = null;
 let root: ShadowRoot | null = null;
+let activeTheme: 'light' | 'dark' = 'light';
+let themeChoice: 'light' | 'dark' | 'system' = 'system';
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+systemTheme.addEventListener('change', () => { if (themeChoice === 'system') setContentTheme('system'); });
+
+export function setContentTheme(theme: 'light' | 'dark' | 'system') {
+  themeChoice = theme;
+  activeTheme = theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' : theme;
+  if (host) host.dataset.theme = activeTheme;
+}
 
 function getRoot(): ShadowRoot {
   if (root) return root;
   host = document.createElement('div');
   host.style.all = 'initial';
+  host.dataset.theme = activeTheme;
   document.documentElement.appendChild(host);
   root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
@@ -31,26 +41,33 @@ function getRoot(): ShadowRoot {
               padding:0; border:0; border-radius:999px; background:transparent; color:#202124; }
     .corner-menu { position:absolute; left:32px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
                    box-sizing:border-box; height:36px; max-width:0; padding:0; overflow:hidden; white-space:nowrap;
-                   border:0 solid transparent; border-radius:999px; background:#fff; box-shadow:0 3px 12px #0002;
+                   border:0 solid transparent; border-radius:999px; background:#fff; color:#202124; box-shadow:0 3px 12px #0002;
                    opacity:0; transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,padding .28s,border-width .28s; }
     .corner.menu-left .corner-menu { left:auto; right:32px; }
     .corner.open .corner-menu { max-width:260px; padding:3px; border-width:1px; opacity:1; }
-    .choice-track { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:2px; padding:0; }
-    .choice-pill { position:absolute; z-index:0; top:0; left:0; height:28px; border-radius:999px; background:#e8eaed;
-                   transition:transform .28s cubic-bezier(.2,.8,.2,1),width .28s cubic-bezier(.2,.8,.2,1),opacity .2s; pointer-events:none; }
-    .corner-menu .choice { position:relative; z-index:1; flex:0 0 auto; background:transparent; }
-    .corner-menu .choice:hover { background:transparent; }
-    .corner-menu .choice[aria-pressed="true"] { font-weight:600; }
+    .segmented-control { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:2px; padding:0; }
+    .segmented-control-pill { position:absolute; z-index:0; top:0; left:0; height:28px; border-radius:999px; background:#e7e8eb;
+                   transition:transform .22s cubic-bezier(.2,.8,.2,1),width .22s cubic-bezier(.2,.8,.2,1),opacity .2s; pointer-events:none; }
+    .corner-menu .segmented-control-option { position:relative; z-index:1; flex:0 0 auto; background:transparent; color:#6c7079; }
+    .corner-menu .segmented-control-option:hover { background:transparent; }
+    .corner-menu .segmented-control-option[aria-pressed="true"] { color:#282a30; font-weight:600; }
     .corner button,.word-menu button { border:0; border-radius:999px; background:transparent; color:inherit; padding:6px 9px; font:inherit; white-space:nowrap; cursor:pointer; }
     .corner button:hover,.word-menu button:hover { background:#f0f1f3; }
-    .corner .count { min-width:28px; height:28px; padding:0 6px; border-radius:50%; background:#d93025; color:white; font-weight:600; box-shadow:0 3px 12px #0003; }
-    .corner.done .count { background:#188038; }
+    .corner .count { min-width:28px; height:28px; padding:0 6px; border-radius:50%; background:#b75a4b; color:white; font-weight:600; box-shadow:0 3px 12px #0003; transition:background-color .22s cubic-bezier(.2,.8,.2,1); }
+    .corner.done .count { background:#4f805d; }
     /* 일반 버튼 hover 규칙이 카운트를 덮어써 흰 글자가 흰 배경에 묻히지 않게 한다 */
-    .corner button.count:hover { background:#d93025; color:#fff; }
-    .corner.done button.count:hover { background:#188038; color:#fff; }
+    .corner button.count:hover { background:#a24b3f; color:#fff; }
+    .corner.done button.count:hover { background:#426e50; color:#fff; }
     .word-menu { position:fixed; z-index:2147483647; display:flex; gap:3px; padding:4px; border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px system-ui,sans-serif; }
     .word-menu button { background:#f7f7f7; }
     .word-menu button:disabled { opacity:.45; cursor:default; }
+    :host([data-theme="dark"]) .corner-menu { background:#202126; color:#f0f0f2; box-shadow:0 4px 18px #0008; }
+    :host([data-theme="dark"]) .segmented-control-pill { background:#45474f; }
+    :host([data-theme="dark"]) .corner-menu .segmented-control-option { color:#b2b4bc; }
+    :host([data-theme="dark"]) .corner-menu .segmented-control-option[aria-pressed="true"] { color:#f6f6f7; }
+    :host([data-theme="dark"]) .corner button:hover,:host([data-theme="dark"]) .word-menu button:hover { background:#383a41; }
+    :host([data-theme="dark"]) .word-menu { border-color:#4a4c54; background:#25262b; color:#f0f0f2; }
+    :host([data-theme="dark"]) .word-menu button { color:#f0f0f2; }
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
     .transition-copy { position:absolute; inset:0; overflow:hidden; transition:opacity .14s linear; }
     .roll { position:relative; display:inline-block; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
@@ -60,17 +77,10 @@ function getRoot(): ShadowRoot {
     .roll.go .before { transform:translateY(-100%); opacity:0; }
     .roll.go .after { transform:none; opacity:1; }
     @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } }
-    .overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.35);
-               display: flex; align-items: center; justify-content: center; font: 14px sans-serif; }
-    .dialog { background: #fff; color: #111; border-radius: 12px; padding: 20px; width: 420px; max-height: 80vh; overflow: auto; }
-    .row { border-top: 1px solid #eee; padding: 10px 0; }
-    .meta { color: #666; font-size: 12px; margin: 4px 0 6px; }
-    .note { color: #b06000; font-size: 12px; margin-bottom: 8px; }
-    .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
     button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
     .notice { position: fixed; z-index: 2147483647; left: 50%; bottom: 24px; transform: translateX(-50%);
               background: #202124; color: #fff; font: 14px sans-serif; padding: 10px 16px; border-radius: 8px; }
-    button.primary { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+    :host([data-theme="dark"]) .notice { background:#303137; color:#f0f0f2; }
   `;
   root.appendChild(style);
   return root;
@@ -304,7 +314,7 @@ async function runTransition(
   overlay.from = fromText;
   overlay.visualUntil = now + 48 + 280 + Math.max(0, ...rolls.map((roll) => roll.delay));
 
-  const duration = 300 + rolls.length * 70;
+  const duration = 300;
   const started = performance.now();
   // 쓰기만 직렬화한다. 애니메이션은 쓰기 큐와 무관하게 이미 시작됐다.
   const commitPromise = queueTransitionWrite(input, generation, commit);
@@ -340,7 +350,7 @@ function appendCopy(
   const ordered = [...edits].sort((a, b) => a.start - b.start);
   let cursor = 0;
   const rolls: { node: HTMLSpanElement; width: number; delay: number }[] = [];
-  ordered.forEach((edit, index) => {
+  ordered.forEach((edit) => {
     if (edit.start < cursor || edit.end > originalText.length) return;
     copy.append(document.createTextNode(originalText.slice(cursor, edit.start)));
     const roll = document.createElement('span'); roll.className = 'roll';
@@ -349,7 +359,7 @@ function appendCopy(
     roll.append(before, after); copy.append(roll);
     roll.style.height = `${parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.4}px`;
     roll.style.width = `${before.getBoundingClientRect().width}px`;
-    rolls.push({ node: roll, width: after.getBoundingClientRect().width, delay: index * 70 });
+    rolls.push({ node: roll, width: after.getBoundingClientRect().width, delay: 0 });
     cursor = edit.end;
   });
   copy.append(document.createTextNode(originalText.slice(cursor)));
@@ -379,10 +389,11 @@ function alternatives(detection: Detection): { choice: Choice; label: string; av
   const map = new ReplacementMap();
   const maskText = mask(detection, map);
   const generalText = generalize(detection, map);
+  const canGeneralize = supportsGeneralization(detection);
   return [
     { choice: 'keep', label: CHOICE_LABEL.keep, available: true },
     { choice: 'mask', label: CHOICE_LABEL.mask, available: true },
-    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: !!generalText && generalText !== maskText },
+    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: canGeneralize && !!generalText && generalText !== maskText },
   ];
 }
 
@@ -391,13 +402,11 @@ function closeWordMenu() { openWordMenu?.remove(); openWordMenu = null; }
 /** 현재 눌린 버튼(aria-pressed)에 맞춰 알약 위치만 다시 잰다. 선택 상태는 건드리지 않는다. */
 function layoutPill(input: HTMLElement) {
   const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
-  const pill = menu?.querySelector<HTMLElement>('.choice-pill');
-  if (!pill) return;
-  const selected = menu?.querySelector<HTMLButtonElement>('.choice[aria-pressed="true"]');
-  if (selected) {
+  const pill = menu?.querySelector<HTMLElement>('.segmented-control-pill');
+  if (!menu || !pill) return;
+  const selected = menu?.querySelector<HTMLButtonElement>('.segmented-control-option[aria-pressed="true"]') ?? null;
+  if (positionSelectionPill(menu, pill, selected)) {
     pill.style.opacity = '1';
-    pill.style.width = `${selected.offsetWidth}px`;
-    pill.style.transform = `translateX(${selected.offsetLeft}px)`;
   } else {
     pill.style.opacity = '0';
   }
@@ -405,7 +414,7 @@ function layoutPill(input: HTMLElement) {
 
 function setBadgeChoice(input: HTMLElement, choice: Choice | 'mixed') {
   const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
-  const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('.choice') ?? [])];
+  const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('.segmented-control-option') ?? [])];
   buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.choice === choice)));
   layoutPill(input);
 }
@@ -430,7 +439,7 @@ function openForDetection(input: HTMLElement, detection: Detection, focusFirst =
   closeWordMenu();
   closeAllBadges();
   const menu = document.createElement('div'); menu.className = 'word-menu';
-  menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', '민감 정보 대안');
+  menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', '개인 정보 대안');
   alternatives(detection).forEach(({ choice, label, available }) => {
     const button = document.createElement('button'); button.textContent = label;
     button.dataset.choice = choice;
@@ -507,11 +516,12 @@ export function updateBadge(
   if (!badge) {
     badge = document.createElement('div'); badge.className = 'corner';
     const menu = document.createElement('div'); menu.className = 'corner-menu';
-    const track = document.createElement('div'); track.className = 'choice-track';
-    const pill = document.createElement('span'); pill.className = 'choice-pill'; pill.setAttribute('aria-hidden', 'true');
+    const track = document.createElement('div'); track.className = 'segmented-control';
+    track.setAttribute('role', 'group'); track.setAttribute('aria-label', '감지 항목 처리 방식');
+    const pill = document.createElement('span'); pill.className = 'segmented-control-pill'; pill.setAttribute('aria-hidden', 'true');
     track.appendChild(pill);
     (['keep', 'mask', 'generalize'] as Choice[]).forEach((choice) => {
-      const button = document.createElement('button'); button.className = 'choice'; button.dataset.choice = choice;
+      const button = document.createElement('button'); button.className = 'segmented-control-option'; button.dataset.choice = choice;
       button.setAttribute('aria-pressed', 'false');
       button.textContent = CHOICE_LABEL[choice];
       button.addEventListener('click', (event) => {
@@ -522,7 +532,7 @@ export function updateBadge(
       }); track.appendChild(button);
     });
     menu.appendChild(track);
-    const countButton = document.createElement('button'); countButton.className = 'count'; countButton.setAttribute('aria-label', '민감 정보 전체 처리');
+    const countButton = document.createElement('button'); countButton.className = 'count'; countButton.setAttribute('aria-label', '개인 정보 전체 처리');
     badge.append(menu, countButton);
     const menuEl = menu;
     badge.addEventListener('mouseenter', () => { clearTimeout(closeTimer); setOpen(input, true); });
@@ -631,77 +641,6 @@ const schedulePlace = () => {
 };
 window.addEventListener('scroll', schedulePlace, true);
 window.addEventListener('resize', schedulePlace);
-
-/** 사용자가 고른 결과를 돌려준다. 취소하면 null */
-export function showConfirm(
-  detections: Detection[],
-  opts: { l2Incomplete: boolean; defaultAction: 'mask' | 'generalize' },
-): Promise<{ detection: Detection; choice: Choice }[] | null> {
-  const r = getRoot();
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'overlay';
-    const dialog = document.createElement('div');
-    dialog.className = 'dialog';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-label', '민감 정보 확인');
-
-    const title = document.createElement('h3');
-    title.textContent = `민감 정보 ${detections.length}개가 포함되어 있어요`;
-    dialog.appendChild(title);
-
-    if (opts.l2Incomplete) {
-      const note = document.createElement('div');
-      note.className = 'note';
-      note.textContent = '정밀 검사가 아직 끝나지 않았어요. 이름·주소는 놓쳤을 수 있어요.';
-      dialog.appendChild(note);
-    }
-
-    const selects: HTMLSelectElement[] = [];
-    detections.forEach((d) => {
-      const row = document.createElement('div');
-      row.className = 'row';
-      const name = document.createElement('strong');
-      name.textContent = LABEL[d.type] ?? d.type; // 실제 값은 화면에도 다시 노출하지 않음
-      const meta = document.createElement('div');
-      meta.className = 'meta';
-      meta.textContent = `근거: ${d.reason}`;
-      const sel = document.createElement('select');
-      sel.setAttribute('aria-label', `${LABEL[d.type]} 처리 방법`);
-      const OPTIONS: [string, string][] = [['mask', '마스킹'], ['generalize', '일반화'], ['keep', '그대로']];
-      OPTIONS.forEach(([v, t]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o);
-      });
-      sel.value = opts.defaultAction;
-      selects.push(sel);
-      row.append(name, meta, sel);
-      dialog.appendChild(row);
-    });
-
-    const actions = document.createElement('div');
-    actions.className = 'actions';
-    const cancel = document.createElement('button');
-    cancel.textContent = '취소';
-    const ok = document.createElement('button');
-    ok.className = 'primary';
-    ok.textContent = '적용 후 전송';
-    actions.append(cancel, ok);
-    dialog.appendChild(actions);
-    overlay.appendChild(dialog);
-    r.appendChild(overlay);
-    ok.focus();
-
-    const close = (result: { detection: Detection; choice: Choice }[] | null) => {
-      overlay.remove();
-      resolve(result);
-    };
-    cancel.addEventListener('click', () => close(null));
-    ok.addEventListener('click', () =>
-      close(detections.map((d, i) => ({ detection: d, choice: (selects[i]?.value ?? 'mask') as Choice }))),
-    );
-    overlay.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(null); });
-  });
-}
 
 /** 몇 초 뒤 사라지는 안내 문구 (alert 는 페이지를 멈추게 해서 쓰지 않는다) */
 export function showNotice(message: string, ms = 4000) {

@@ -21,6 +21,8 @@ export type Message =
   | { target: 'offscreen'; kind: 'NER_REQUEST'; reqId: string; docId: string; version: number; sentences: string[] }
   | { target: 'background'; kind: 'NER_WARMUP' }
   | { target: 'offscreen'; kind: 'NER_WARMUP' }
+  | { target: 'background'; kind: 'PDF_TEXT_REQUEST'; reqId: string; bytes: ArrayBuffer }
+  | { target: 'offscreen'; kind: 'PDF_TEXT_REQUEST'; reqId: string; bytes: ArrayBuffer }
   | { target: 'background'; kind: 'DETECTION_COUNT'; count: number }
   | { target: 'background'; kind: 'GET_TAB_COUNT'; tabId: number }
   /** 전송 직후 처리 개수 기록. 사이트는 보낸 탭 주소에서 background 가 직접 읽는다. */
