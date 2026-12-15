@@ -114,6 +114,6 @@ describe('판정과 치환', () => {
   it('이름은 일부를 가리고 일반화는 유형명으로 바꾼다', () => {
     const detection = { type: 'name' as const, level: 'L2' as const, start: 0, end: 3, text: '가나다', score: 0.9, reason: '테스트' };
     expect(applyChoices('가나다', [{ detection, choice: 'mask' }], new ReplacementMap())).toBe('가xx');
-    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }], new ReplacementMap())).toBe('[사람]');
+    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }], new ReplacementMap())).toBe('[NAME]');
   });
 });

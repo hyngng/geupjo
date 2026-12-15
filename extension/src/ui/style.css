@@ -285,7 +285,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline-color:
 .section-control { min-width: 0; display: grid; justify-items: end; gap: 14px; }
 .options-content { font-size: var(--font-body); }
 .options-content input, .options-content select { color: var(--ink); }
-.section-control > .segmented-control, .section-control > .unified-rules,
+.section-control > .unified-rules,
 .section-control > .alert-sample, .section-control > .stats-inline { width: min(100%, 560px); }
 .settings-row select { min-width: 190px; max-width: 260px; padding: 9px 34px 9px 12px; border: 1px solid var(--control-line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: var(--font-control); }
 .settings-row .switch { margin: 2px 0; background: var(--selected); }

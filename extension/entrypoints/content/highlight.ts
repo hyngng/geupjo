@@ -3,6 +3,7 @@
 
 import { readEditorText } from '../../src/adapters/editor';
 import { createContentEditableRange } from '../../src/adapters/editor-write';
+import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
 import type { Detection } from '../../src/shared/types';
 
 export interface HighlightItem {
@@ -13,7 +14,6 @@ export interface HighlightItem {
 
 interface Rect { x: number; y: number; width: number; height: number }
 interface MeasuredRect extends Rect { key: string; processed: boolean }
-interface Bounds { left: number; top: number; right: number; bottom: number }
 interface ClipState {
   element: HTMLDivElement;
   marks: Map<string, HTMLDivElement[]>;
@@ -46,9 +46,7 @@ function getRoot(): ShadowRoot {
     .mark {
       position:absolute; box-sizing:border-box; overflow:hidden;
       background-color:rgba(183,90,75,.38); box-shadow:inset 0 -2px #b75a4b;
-      transition:left .28s cubic-bezier(.2,.8,.2,1),top .28s cubic-bezier(.2,.8,.2,1),
-        width .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1),
-        background-color .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1);
+      transition:background-color .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s cubic-bezier(.2,.8,.2,1);
     }
     .mark.processed { background-color:rgba(79,128,93,.42); box-shadow:inset 0 -2px #4f805d; }
     :host([data-theme="dark"]) .mark { background-color:rgba(183,90,75,.38); box-shadow:inset 0 -2px #c67566; }
@@ -127,35 +125,6 @@ function measure(input: HTMLElement, items: HighlightItem[]): MeasuredRect[] {
   return [];
 }
 
-/** Fixed shadow overlays do not inherit clipping from the editor's DOM ancestors. Rebuild the
- * editor's visible viewport by intersecting its box with every scrolling/clipping ancestor. */
-function visibleEditorBounds(input: HTMLElement, editor: DOMRect): Bounds {
-  const bounds: Bounds = {
-    left: Math.max(0, editor.left), top: Math.max(0, editor.top),
-    right: Math.min(innerWidth, editor.right), bottom: Math.min(innerHeight, editor.bottom),
-  };
-  for (let ancestor = input.parentElement; ancestor; ancestor = ancestor.parentElement) {
-    const style = getComputedStyle(ancestor);
-    const clipsX = !['visible', 'unset', 'initial'].includes(style.overflowX);
-    const clipsY = !['visible', 'unset', 'initial'].includes(style.overflowY);
-    if (!clipsX && !clipsY) continue;
-    const rect = ancestor.getBoundingClientRect();
-    const scaleX = ancestor.offsetWidth ? rect.width / ancestor.offsetWidth : 1;
-    const scaleY = ancestor.offsetHeight ? rect.height / ancestor.offsetHeight : 1;
-    const left = rect.left + ancestor.clientLeft * scaleX;
-    const top = rect.top + ancestor.clientTop * scaleY;
-    if (clipsX) {
-      bounds.left = Math.max(bounds.left, left);
-      bounds.right = Math.min(bounds.right, left + ancestor.clientWidth * scaleX);
-    }
-    if (clipsY) {
-      bounds.top = Math.max(bounds.top, top);
-      bounds.bottom = Math.min(bounds.bottom, top + ancestor.clientHeight * scaleY);
-    }
-  }
-  return bounds;
-}
-
 const clips = new Map<HTMLElement, ClipState>();
 const highlights = new Map<HTMLElement, HighlightState>();
 let repaintFrame = 0;
@@ -203,7 +172,7 @@ function paint(input: HTMLElement) {
 
   const clip = ensureClip(input);
   const rect = input.getBoundingClientRect();
-  const visible = visibleEditorBounds(input, rect);
+  const visible = getVisibleEditorBounds(input, rect);
   if (visible.right <= visible.left || visible.bottom <= visible.top) {
     clip.element.style.display = 'none';
     return;

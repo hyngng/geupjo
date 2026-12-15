@@ -30,6 +30,19 @@ function keepLast(value: string, keep: number): string {
   return value.replace(/\d/g, '*').replace(new RegExp(`\\*{${keep}}$`), tail);
 }
 
+function maskName(value: string): string {
+  let keptFirstLetter = false;
+  return Array.from(value, (character) => {
+    if (/\s/u.test(character)) return character;
+    if (!keptFirstLetter) { keptFirstLetter = true; return character; }
+    return 'x';
+  }).join('');
+}
+
+function maskAll(value: string): string {
+  return Array.from(value, () => 'x').join('');
+}
+
 export function mask(d: Detection, map: ReplacementMap): string {
   switch (d.type) {
     case 'phone':
@@ -54,13 +67,15 @@ export function mask(d: Detection, map: ReplacementMap): string {
       return `${prefix}****`;
     }
     case 'name':
-      return d.text.slice(0, 1) + 'x'.repeat(Math.max(0, d.text.length - 1));
+      return maskName(d.text);
+    case 'birthdate':
+      return d.text.replace(/\p{Decimal_Number}/gu, '*');
+    case 'address':
+      return maskAll(d.text);
     case 'company':
     case 'school':
-    case 'address':
-    case 'birthdate':
     case 'custom':
-      return 'x'.repeat(d.text.length);
+      return maskAll(d.text);
     default:
       return map.tokenFor(d.type, d.text, '개인정보'); // TODO: 종류별 마스킹 규칙 추가
   }
@@ -71,11 +86,11 @@ export function generalize(d: Detection, map: ReplacementMap): string | null {
   switch (d.type) {
     case 'phone': return '[전화번호]';
     case 'email': return '[이메일]';
-    case 'name': return '[사람]';
-    case 'company': return '[회사]';
-    case 'school': return '[학교]';
-    case 'address': return '[지역 정보]';
-    case 'birthdate': return '[날짜 정보]';
+    case 'name': return '[NAME]';
+    case 'company': return '회사';
+    case 'school': return '학교';
+    case 'address': return '[ADDRESS]';
+    case 'birthdate': return '[BIRTH]';
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';

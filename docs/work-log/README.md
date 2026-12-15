@@ -4,6 +4,9 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 033 | L2 마스킹 규칙과 선택 UI 너비 조정 | [033-l2-masking-and-control-width.md](033-l2-masking-and-control-width.md) |
+| 032 | 하이라이트 사각형 위치, 크기 전환 애니메이션 제거 | [032-remove-highlight-position-transition.md](032-remove-highlight-position-transition.md) |
+| 031 | NER 라벨 일반화와 입력창 경계 오버레이 | [031-ner-labels-editor-overlay-bounds.md](031-ner-labels-editor-overlay-bounds.md) |
 | 030 | 옵션 테마 명시화와 선택 알약 공유 | [030-options-theme-segmented-controls.md](030-options-theme-segmented-controls.md) |
 | 029 | 입력창 강조 좌표·구조화 정보 탐지·되돌림 안정화 | [029-highlight-ner-roundtrip.md](029-highlight-ner-roundtrip.md) |
 | 028 | 전송 모달 제거·기본 처리 자동 적용·붙여넣기 검사 | [028-send-without-confirmation.md](028-send-without-confirmation.md) |

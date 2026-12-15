@@ -5,6 +5,7 @@
 import type { Detection } from '../../src/shared/types';
 import { diffEdits, generalize, mask, ReplacementMap, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
 import { queueEditorWrite } from '../../src/adapters/editor';
+import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
 import { positionSelectionPill } from '../../src/ui/segmentedControl';
 
 const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹', generalize: '일반화' };
@@ -69,8 +70,8 @@ function getRoot(): ShadowRoot {
     :host([data-theme="dark"]) .word-menu { border-color:#4a4c54; background:#25262b; color:#f0f0f2; }
     :host([data-theme="dark"]) .word-menu button { color:#f0f0f2; }
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
-    .transition-copy { position:absolute; inset:0; overflow:hidden; transition:opacity .14s linear; }
-    .roll { position:relative; display:inline-block; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
+    .transition-copy { position:absolute; box-sizing:border-box; overflow:hidden; transition:opacity .14s linear; }
+    .roll { position:relative; display:inline-block; max-width:100%; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
     .roll span { display:block; transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s; white-space:pre; }
     .roll .before { position:relative; }
     .roll .after { position:absolute; left:0; top:0; width:max-content; transform:translateY(100%); opacity:0; }
@@ -136,11 +137,24 @@ let overlayGeometryFrame = 0;
 function syncOverlayGeometry(input: HTMLElement, overlay: Overlay) {
   if (!input.isConnected) { disposeOverlay(input); return; }
   const rect = input.getBoundingClientRect();
+  const visible = getVisibleEditorBounds(input, rect);
+  if (visible.right <= visible.left || visible.bottom <= visible.top) {
+    overlay.layer.style.display = 'none';
+    return;
+  }
+  overlay.layer.style.display = 'block';
+  const fullyVisible = visible.left === rect.left && visible.top === rect.top &&
+    visible.right === rect.right && visible.bottom === rect.bottom;
   Object.assign(overlay.layer.style, {
-    left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`,
+    left: `${visible.left}px`, top: `${visible.top}px`,
+    width: `${visible.right - visible.left}px`, height: `${visible.bottom - visible.top}px`,
+    borderRadius: fullyVisible ? getComputedStyle(input).borderRadius : '0',
   });
   const transform = `translate(${-input.scrollLeft}px, ${-input.scrollTop}px)`;
-  for (const copy of overlay.copies) copy.style.transform = transform;
+  for (const copy of overlay.copies) Object.assign(copy.style, {
+    left: `${rect.left - visible.left}px`, top: `${rect.top - visible.top}px`,
+    width: `${rect.width}px`, height: `${rect.height}px`, transform,
+  });
 }
 
 function syncAllOverlayGeometry() {
@@ -337,7 +351,8 @@ function appendCopy(
 ): { copy: HTMLDivElement; rolls: { node: HTMLSpanElement; width: number; delay: number }[] } {
   const copy = document.createElement('div'); copy.className = 'transition-copy';
   Object.assign(copy.style, {
-    boxSizing: computed.boxSizing, padding: computed.padding, border: computed.border,
+    boxSizing: 'border-box', padding: computed.padding, border: computed.border,
+    borderRadius: getComputedStyle(input).borderRadius,
     font: computed.font, letterSpacing: computed.letterSpacing, lineHeight: computed.lineHeight,
     color: computed.color, textAlign: computed.textAlign, textIndent: computed.textIndent,
     whiteSpace: input instanceof HTMLInputElement ? 'pre' : 'pre-wrap', overflowWrap: 'break-word',
@@ -346,6 +361,7 @@ function appendCopy(
   });
   overlay.layer.appendChild(copy);
   overlay.copies.add(copy);
+  syncOverlayGeometry(input, overlay);
 
   const ordered = [...edits].sort((a, b) => a.start - b.start);
   let cursor = 0;
@@ -368,17 +384,19 @@ function appendCopy(
 
 function place(input: HTMLElement, badge: HTMLDivElement) {
   const rect = input.getBoundingClientRect();
+  const visible = getVisibleEditorBounds(input, rect);
   const view = views.get(input);
-  if (!input.isConnected || (rect.width === 0 && rect.height === 0) || (view && view.count === 0 && !view.hasChanges)) {
+  if (!input.isConnected || visible.right <= visible.left || visible.bottom <= visible.top ||
+    (view && view.count === 0 && !view.hasChanges)) {
     badge.style.display = 'none';
     return;
   }
   badge.style.display = 'flex';
-  // 오른쪽 툴바를 피하도록 왼쪽 아래 바깥에 둔다. 아래에 자리가 없으면 위쪽에 둔다.
+  // 탐지 문자열 좌표를 쓰지 않고, 입력창의 실제 보이는 아래쪽 경계에 붙인다.
   const size = 28;
-  const left = Math.max(8, Math.min(innerWidth - size - 8, rect.left));
-  const below = rect.bottom + 6;
-  const top = below + size + 4 <= innerHeight ? below : Math.max(4, rect.top - size - 6);
+  const left = Math.max(8, Math.min(innerWidth - size - 8, visible.left));
+  const below = visible.bottom + 6;
+  const top = below + size + 4 <= innerHeight ? below : Math.max(4, visible.top - size - 6);
   // 메뉴가 화면 오른쪽에 잘리지 않도록 공간이 부족하면 배지의 왼쪽으로 펼친다.
   badge.classList.toggle('menu-left', left + size + 32 + 260 + 8 > innerWidth);
   badge.style.top = `${top}px`;
