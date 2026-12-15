@@ -10,7 +10,6 @@ export interface TextScanOptions {
   enabledTypes: Settings['enabledTypes'];
   exceptions: string[];
   alertLevel: Settings['alertLevel'];
-  blocklisted: boolean;
   /** 테스트에서 상한을 낮추기 위한 값. 기본값은 MAX_TEXT_CHARS. */
   maxChars?: number;
 }
@@ -60,7 +59,7 @@ export function scanText(raw: string, opts: TextScanOptions): TextScanResult {
 
   const findings: FileFinding[] = detectSync(text, detectOptions).map((detection) => ({
     ...detection,
-    verdict: judge(detection, opts.alertLevel, opts.blocklisted),
+    verdict: judge(detection, opts.alertLevel),
   }));
 
   return {

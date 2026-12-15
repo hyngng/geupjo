@@ -1,7 +1,7 @@
 // L1 추가 탐지기: 계좌번호, 여권번호, 차량번호, API 키
 import { describe, expect, it } from 'vitest';
 import { detectSync, judge } from '../../src/engine';
-import { applyChoices, ReplacementMap } from '../../src/engine/transform';
+import { applyChoices } from '../../src/engine/transform';
 import { DEFAULT_SETTINGS } from '../../src/shared/storage';
 
 const opts = { enabledTypes: DEFAULT_SETTINGS.enabledTypes, exceptions: [], sessionIgnored: new Set<string>() };
@@ -9,7 +9,7 @@ const detect = (text: string) => detectSync(text, opts);
 const types = (text: string) => detect(text).map((d) => d.type);
 const find = (text: string, type: string) => detect(text).find((d) => d.type === type);
 const maskAll = (text: string) =>
-  applyChoices(text, detect(text).map((d) => ({ detection: d, choice: 'mask' as const })), new ReplacementMap());
+  applyChoices(text, detect(text).map((d) => ({ detection: d, choice: 'mask' as const })));
 
 describe('계좌번호', () => {
   it.each([

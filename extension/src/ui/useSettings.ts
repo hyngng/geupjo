@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { getSettings, resetSettings, saveSettings } from '../shared/storage';
+import { getSettings, saveSettings } from '../shared/storage';
 import type { Settings } from '../shared/types';
 
 type StorageChanges = Record<string, { newValue?: unknown; oldValue?: unknown }>;
@@ -42,16 +42,5 @@ export function useSettings() {
     }
   }, []);
 
-  const reset = useCallback(async () => {
-    try {
-      setSettings(await resetSettings());
-      setError('');
-      return true;
-    } catch {
-      setError('설정을 되돌리지 못했습니다.');
-      return false;
-    }
-  }, []);
-
-  return { settings, error, update, reset };
+  return { settings, error, update };
 }

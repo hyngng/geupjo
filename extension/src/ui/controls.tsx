@@ -1,68 +1,32 @@
-import type { ReactNode } from 'react';
+import { APP_ICON, FontAwesomeIcon } from './icons';
 
-export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section className="section">
-      <h2>{title}</h2>
-      {hint && <p className="hint">{hint}</p>}
-      <div className="section-body">{children}</div>
-    </section>
-  );
-}
-
-export function Switch({
-  label,
-  checked,
-  onChange,
-  disabled = false,
-  note,
+/** Standalone switch control shared by compact settings rows and the popup. */
+export function SwitchControl({
+  label, checked, onChange, disabled = false, className = '',
 }: {
   label: string;
   checked: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
-  note?: string;
+  className?: string;
 }) {
   return (
-    <div className={'switch-row' + (disabled ? ' is-disabled' : '')}>
-      <div className="switch-text">
-        <span>{label}</span>
-        {note && <small>{note}</small>}
-      </div>
-      <button
-        type="button"
-        className={'switch' + (checked ? ' is-on' : '')}
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-      >
-        <span className="switch-knob" />
-      </button>
-    </div>
+    <button type="button" className={`switch${checked ? ' is-on' : ''}${className ? ` ${className}` : ''}`}
+      role="switch" aria-checked={checked} aria-label={label} disabled={disabled}
+      onClick={() => onChange(!checked)}>
+      <span className="switch-knob" />
+    </button>
   );
 }
 
-export function SelectField<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
+export function AddButton({ label, disabled = false, onClick }: {
   label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (next: T) => void;
+  disabled?: boolean;
+  onClick: () => void;
 }) {
   return (
-    <label className="field">
-      <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as T)}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
-        ))}
-      </select>
-    </label>
+    <button type="button" className="rule-add" aria-label={label} disabled={disabled} onClick={onClick}>
+      <FontAwesomeIcon icon={APP_ICON.plus} aria-hidden="true" />
+    </button>
   );
 }

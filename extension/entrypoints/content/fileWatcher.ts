@@ -157,7 +157,6 @@ async function scanFile(file: File, options: FileWatcherOptions): Promise<void> 
       enabledTypes: settings.enabledTypes,
       exceptions,
       alertLevel: settings.alertLevel,
-      blocklisted: settings.domainBlocklist.includes(location.hostname),
     });
     publish({
       id: crypto.randomUUID(),
@@ -209,7 +208,7 @@ function publish(result: FileScanResult): void {
       .map(([type, count]) => `${type} ${count}`)
       .join(', ');
     console.info(
-      `[p-silmu] 파일 검사: ${result.counts.visible}건${detail ? ` (${detail})` : ''} · ${Math.round(result.elapsedMs)}ms`,
+      `[p-silmu] 파일 검사: ${result.counts.visible}건${detail ? ` (${detail})` : ''}, ${Math.round(result.elapsedMs)}ms`,
     );
     return;
   }

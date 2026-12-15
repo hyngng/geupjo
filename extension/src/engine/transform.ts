@@ -1,28 +1,9 @@
-// 설계 문서 5-5 치환기
-// - 같은 값은 같은 치환어 ([이름1], [이름2] ...)
-// - 맵은 메모리에만 두고 저장하지 않는다
-// - 뒤쪽 구간부터 바꿔서 위치가 어긋나지 않게 한다
+// 탐지 결과와 사용자 선택으로 순수한 텍스트 변환 계획을 만든다.
 
-import type { Detection, PiiType } from '../shared/types';
+import type { Detection } from '../shared/types';
 
 export type Choice = 'mask' | 'generalize' | 'keep';
 export interface InlineTransition { start: number; end: number; replacement: string }
-
-export class ReplacementMap {
-  private map = new Map<string, string>();
-  private counters = new Map<PiiType, number>();
-
-  tokenFor(type: PiiType, value: string, label: string): string {
-    const key = `${type}:${value}`;
-    const hit = this.map.get(key);
-    if (hit) return hit;
-    const n = (this.counters.get(type) ?? 0) + 1;
-    this.counters.set(type, n);
-    const token = `[${label}${n}]`;
-    this.map.set(key, token);
-    return token;
-  }
-}
 
 function keepLast(value: string, keep: number): string {
   const digits = value.replace(/\D/g, '');
@@ -43,7 +24,7 @@ function maskAll(value: string): string {
   return Array.from(value, () => 'x').join('');
 }
 
-export function mask(d: Detection, map: ReplacementMap): string {
+export function mask(d: Detection): string {
   switch (d.type) {
     case 'phone':
       return d.text.replace(/^(\d{2,3})([-. ]?)\d{3,4}([-. ]?)\d{4}$/, '$1$2****$3****');
@@ -74,47 +55,49 @@ export function mask(d: Detection, map: ReplacementMap): string {
       return maskAll(d.text);
     case 'company':
     case 'school':
-    case 'custom':
       return maskAll(d.text);
-    default:
-      return map.tokenFor(d.type, d.text, '개인정보'); // TODO: 종류별 마스킹 규칙 추가
+    default: {
+      const exhaustive: never = d.type;
+      return exhaustive;
+    }
   }
 }
 
 /** 일반화를 제공하지 않는 종류는 null */
-export function generalize(d: Detection, map: ReplacementMap): string | null {
+export function generalize(d: Detection): string | null {
   switch (d.type) {
     case 'phone': return '[전화번호]';
     case 'email': return '[이메일]';
-    case 'name': return '[NAME]';
+    case 'name': return maskName(d.text);
     case 'company': return '회사';
     case 'school': return '학교';
-    case 'address': return '[ADDRESS]';
-    case 'birthdate': return '[BIRTH]';
+    case 'address': return '주소';
+    case 'birthdate': return d.text.replace(/\p{Decimal_Number}/gu, '*');
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
     case 'invoice': return '[송장번호]';
-    case 'custom': return '[비공개]';
     case 'card':
     case 'account':
     case 'passport':
       return null;
-    default:
-      return null; // TODO: 주소(구→시→도), 생년월일(연령대), 소속(업종·학교급)
+    default: {
+      const exhaustive: never = d.type;
+      return exhaustive;
+    }
   }
 }
 
 /** Generalization is a contextual (L2) option only; format matches remain mask-only. */
 export function supportsGeneralization(d: Detection): boolean {
-  return d.level === 'L2' && generalize(d, new ReplacementMap()) !== null;
+  return d.level === 'L2' && generalize(d) !== null;
 }
 
-export function replacementFor(detection: Detection, choice: Choice, map: ReplacementMap): string | null {
+export function replacementFor(detection: Detection, choice: Choice): string | null {
   if (choice === 'keep') return null;
   return choice === 'mask' || !supportsGeneralization(detection)
-    ? mask(detection, map)
-    : generalize(detection, map) ?? mask(detection, map);
+    ? mask(detection)
+    : generalize(detection) ?? mask(detection);
 }
 
 function ageBandFromRrn(rrn: string): string {
@@ -143,7 +126,6 @@ export function renderPlan(
   baseText: string,
   detections: Detection[],
   decisions: DecisionMap,
-  map = new ReplacementMap(),
 ): { text: string; edits: InlineTransition[] } {
   const edits: InlineTransition[] = [];
   for (const d of [...detections].sort((a, b) => a.start - b.start)) {
@@ -151,7 +133,7 @@ export function renderPlan(
     if (choice !== 'mask' && choice !== 'generalize') continue;
     if (d.start < 0 || d.end > baseText.length || d.end <= d.start) continue;
     if (edits.length && d.start < edits[edits.length - 1]!.end) continue; // 겹치는 항목은 한 번만
-    const replacement = replacementFor(d, choice, map);
+    const replacement = replacementFor(d, choice);
     if (replacement === null || replacement === d.text) continue;
     edits.push({ start: d.start, end: d.end, replacement });
   }
@@ -260,12 +242,62 @@ export function mapRange(start: number, end: number, edits: InlineTransition[]):
   return { start: start + shift, end: end + shift };
 }
 
+/**
+ * Build editor write ranges from the stable detection spans, independent of the
+ * character diff used to animate the transition. Both plans use baseText
+ * coordinates; returned ranges use sourceText coordinates.
+ */
+export function planTransitionEdits(
+  baseText: string,
+  sourceText: string,
+  targetText: string,
+  sourcePlan: InlineTransition[],
+  targetPlan: InlineTransition[],
+): InlineTransition[] | null {
+  const render = (edits: InlineTransition[]): string | null => {
+    let cursor = 0;
+    let result = '';
+    for (const edit of edits) {
+      if (!Number.isInteger(edit.start) || !Number.isInteger(edit.end) ||
+          edit.start < cursor || edit.end <= edit.start || edit.end > baseText.length) return null;
+      result += baseText.slice(cursor, edit.start) + edit.replacement;
+      cursor = edit.end;
+    }
+    return result + baseText.slice(cursor);
+  };
+
+  if (render(sourcePlan) !== sourceText || render(targetPlan) !== targetText) return null;
+
+  const bySpan = new Map<string, { start: number; end: number }>();
+  for (const edit of [...sourcePlan, ...targetPlan]) {
+    bySpan.set(`${edit.start}:${edit.end}`, { start: edit.start, end: edit.end });
+  }
+
+  const targetBySpan = new Map(targetPlan.map((edit) => [`${edit.start}:${edit.end}`, edit.replacement]));
+  const writeEdits: InlineTransition[] = [];
+  for (const span of [...bySpan.values()].sort((a, b) => a.start - b.start)) {
+    const sourceRange = mapRange(span.start, span.end, sourcePlan);
+    const before = sourceText.slice(sourceRange.start, sourceRange.end);
+    const after = targetBySpan.get(`${span.start}:${span.end}`) ?? baseText.slice(span.start, span.end);
+    if (before !== after) writeEdits.push({ start: sourceRange.start, end: sourceRange.end, replacement: after });
+  }
+
+  let cursor = 0;
+  let written = '';
+  for (const edit of writeEdits) {
+    if (edit.start < cursor || edit.end <= edit.start || edit.end > sourceText.length) return null;
+    written += sourceText.slice(cursor, edit.start) + edit.replacement;
+    cursor = edit.end;
+  }
+  written += sourceText.slice(cursor);
+  return written === targetText ? writeEdits : null;
+}
+
 /** 기존 호출부를 위한 얇은 래퍼. 동작은 renderPlan과 같다. */
 export function applyChoices(
   text: string,
   items: { detection: Detection; choice: Choice }[],
-  map = new ReplacementMap(),
 ): string {
   const decisions: DecisionMap = new Map(items.map(({ detection, choice }) => [decisionKey(detection), choice]));
-  return renderPlan(text, items.map((item) => item.detection), decisions, map).text;
+  return renderPlan(text, items.map((item) => item.detection), decisions).text;
 }

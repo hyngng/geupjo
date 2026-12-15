@@ -16,9 +16,7 @@ export type PiiType =
   | 'company'
   | 'school'
   | 'invoice'    // 송장
-  | 'birthdate'
-  // 사용자 지정 (설정의 차단 문구 목록). 종류 스위치가 없어 ALL_PII_TYPES 에는 넣지 않는다
-  | 'custom';
+  | 'birthdate';
 
 export type Level = 'L1' | 'L2' | 'L3';
 export type Action = 'mask' | 'generalize' | 'keep' | 'not_pii';
@@ -41,13 +39,9 @@ export interface Settings {
   alertLevel: 'low' | 'normal' | 'high';
   defaultAction: 'mask' | 'generalize';
   domainAllowlist: string[];
-  domainBlocklist: string[];
-  strictMode: boolean;
   idleDelayMs: number;
   /** 통계 기간. off면 기록하지 않는다. */
   statsPeriod: '7' | '30' | '90' | 'off';
-  /** 설정 화면에서 기간 선택과 함께 호환용으로 유지한다. */
-  statsEnabled: boolean;
   theme: 'light' | 'dark' | 'system';
   fileScanEnabled: boolean;
 }

@@ -5,7 +5,7 @@ import type { Message } from '../../src/shared/messages';
 import type { StatEntry } from '../../src/shared/stats';
 import type { Settings } from '../../src/shared/types';
 import { isDomainAllowlisted } from '../../src/shared/domain';
-import { decisionKey, diffEdits, mapRange } from '../../src/engine/transform';
+import { decisionKey, mapRange, planTransitionEdits } from '../../src/engine/transform';
 import { buildAutomaticPlan } from '../../src/engine/automatic';
 import { writeFailureMessage, isExtensionEditorWrite } from '../../src/adapters/editor-write';
 import {
@@ -50,7 +50,7 @@ function draftEntries(input: HTMLElement, doc: DocumentState): StatEntry[] {
 
 /** Only type and action are recorded; values, offsets, and text are never sent. */
 function recordStats(settings: Settings, entries: StatEntry[]) {
-  if (!settings.statsEnabled || entries.length === 0) return;
+  if (settings.statsPeriod === 'off' || entries.length === 0) return;
   const message = {
     target: 'background', kind: 'STATS_RECORD',
     entries: entries.map(({ type, action }) => ({ type, action })),
@@ -103,13 +103,19 @@ export function installSendHook(
       } else {
         const alreadyHandled = currentDraftRanges(input, doc);
         const source = doc.text;
-        const plan = buildAutomaticPlan(source, doc.detections, settings, doc.isBlocklisted(), alreadyHandled, doc.replacements);
+        const plan = buildAutomaticPlan(source, doc.detections, settings, alreadyHandled);
         if (plan.actions.length > 0) {
           sent.push(...plan.actions.map(({ detection, choice }) => ({ type: detection.type, action: choice })));
           if (plan.text === source) {
             showNotice('감지된 내용을 안전하게 바꾸지 못해 전송을 멈췄어요. 입력 내용을 확인해 주세요.');
             shouldResume = false;
           } else {
+            const writeEdits = planTransitionEdits(source, source, plan.text, [], plan.edits);
+            if (writeEdits === null) {
+              showNotice('감지된 내용을 안전하게 바꾸지 못해 전송을 멈췄어요. 입력 내용을 확인해 주세요.');
+              shouldResume = false;
+              return;
+            }
             // A send transaction starts from the current rendered text, so the old draft is no longer its base.
             doc.draft = null;
             let interruptedByUser = false;
@@ -122,7 +128,7 @@ export function installSendHook(
                 input,
                 plan.text,
                 () => input.isConnected && !interruptedByUser,
-                diffEdits(source, plan.text),
+                writeEdits,
                 source,
               ));
               if (!result.ok) {

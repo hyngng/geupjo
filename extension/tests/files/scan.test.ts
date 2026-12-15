@@ -10,7 +10,6 @@ function options(patch: Partial<TextScanOptions> = {}): TextScanOptions {
     enabledTypes,
     exceptions: [],
     alertLevel: 'normal',
-    blocklisted: false,
     ...patch,
   };
 }

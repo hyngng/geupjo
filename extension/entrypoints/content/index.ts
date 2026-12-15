@@ -5,27 +5,17 @@ import { findAdapter } from '../../src/adapters';
 import { collectTextEntries, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
 import { writeFailureMessage } from '../../src/adapters/editor-write';
 import { isDomainAllowlisted } from '../../src/shared/domain';
-import { getExceptions, getPhraseLists, getSettings } from '../../src/shared/storage';
-import type { DetectionCountResponse, Message } from '../../src/shared/messages';
+import { getExceptions, getSettings } from '../../src/shared/storage';
+import type { Message } from '../../src/shared/messages';
 import type { Detection, Settings } from '../../src/shared/types';
-import { DocumentState } from './state';
+import { choiceForDraft, DocumentState } from './state';
 import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
 import { installFileWatcher } from './fileWatcher';
 import { onFileScanResult } from '../../src/files/events';
 import { clearHighlights, renderHighlights, setHighlightTheme } from './highlight';
 import { removeBadge, setContentTheme, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
-import { decisionKey, diffEdits, mapRange, renderPlan, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
-
-function remainingCount(doc: DocumentState): number {
-  const visible = doc.visibleDetections();
-  const draft = doc.draft;
-  if (!draft) return visible.length;
-  return visible.filter((detection) => {
-    const choice = draft.decisions.get(decisionKey(detection));
-    return choice !== 'mask' && choice !== 'generalize';
-  }).length;
-}
+import { decisionKey, diffEdits, mapRange, planTransitionEdits, renderPlan, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
 
 export default defineContentScript({
   matches: ['*://*/*'],
@@ -43,60 +33,37 @@ export default defineContentScript({
     syncTheme();
     const onSystemTheme = () => { if (settings.theme === 'system') syncTheme(); };
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onSystemTheme);
-    let phrases = await getPhraseLists(); // 허용·차단 문구 (설정에서 바꾸면 아래 onChanged 로 갱신)
+    let phraseAllowlist = await getExceptions();
     // 화면에 있는 입력 요소마다 상태를 따로 둔다 (글자·탐지 결과·치환 맵이 서로 섞이지 않게)
     const states = new Map<HTMLElement, DocumentState>();
 
     browser.runtime.onMessage.addListener((msg: Message) => {
-      if (msg.target === 'content' && msg.kind === 'GET_DETECTION_COUNT') {
-        let count = 0;
-        for (const doc of states.values()) count += remainingCount(doc);
-        return { count } satisfies DetectionCountResponse;
-      }
-      if (msg.target === 'content' && msg.kind === 'SETTINGS_CHANGED') {
-        settings = msg.settings;
-        syncTheme();
-        for (const doc of states.values()) doc.settings = settings;
-      }
       if (msg.target === 'content' && msg.kind === 'APPLY_ALL') {
         applyAll(msg.choice);
       }
     });
 
-    let lastCount = -1;
-    const reportCount = () => {
-      let count = 0;
-      for (const [input, doc] of states) {
-        if (input.isConnected) count += remainingCount(doc);
-      }
-      if (count === lastCount) return;
-      lastCount = count;
-      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count } satisfies Message).catch(() => {});
-    };
-
     // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
-      if (changes.exceptions || changes.blockedPhrases) {
-        void getPhraseLists()
+      if (changes.exceptions) {
+        void getExceptions()
           .then((next) => {
-            phrases = next;
+            phraseAllowlist = next;
             for (const [input, doc] of states) {
-              doc.exceptions = next.allow;
-              doc.blockedPhrases = next.block;
+              doc.exceptions = next;
               doc.cache.clear(); // 목록이 바뀌면 문장별 결과를 다시 만든다
               doc.draft = null;
               if (doc.settings.enabled) void analyze(input, doc);
               refreshUI(input, doc);
             }
-            reportCount();
           })
           .catch(() => {});
       }
       if (!changes.settings) return;
       const oldSettings = changes.settings.oldValue as Partial<Settings> | undefined;
       const newSettings = changes.settings.newValue as Partial<Settings> | undefined;
-      const detectionKeys: (keyof Settings)[] = ['enabled', 'enabledTypes', 'alertLevel', 'domainAllowlist', 'domainBlocklist'];
+      const detectionKeys: (keyof Settings)[] = ['enabled', 'enabledTypes', 'alertLevel', 'domainAllowlist'];
       const detectionChanged = detectionKeys.some((key) =>
         JSON.stringify(oldSettings?.[key]) !== JSON.stringify(newSettings?.[key]),
       );
@@ -118,7 +85,6 @@ export default defineContentScript({
             for (const [input, doc] of states) void analyze(input, doc);
           }
           for (const [input, doc] of states) refreshUI(input, doc);
-          reportCount();
         })
         .catch(() => {});
     });
@@ -126,31 +92,34 @@ export default defineContentScript({
     /** 배지에 보여 줄 상태. 선택 중에는 기준 텍스트의 항목을, 그 외에는 현재 텍스트의 항목을 쓴다. */
     const viewFor = (doc: DocumentState): BadgeView => {
       const draft = doc.draft;
-      const items = doc.visibleDetections();
+      const items = doc.visibleDetections(draft?.detections);
+      const busy = doc.isBusy();
       if (draft) {
-        const choices = draft.detections.map((d) => draft.decisions.get(decisionKey(d)) ?? 'keep');
-        const first = choices[0];
         return {
-          items: draft.detections,
-          count: remainingCount(doc),
+          items,
+          count: doc.remainingCount(),
+          busy,
           hasChanges: true,
-          choice: first && choices.every((c) => c === first) ? first : 'mixed',
+          choice: choiceForDraft(items, draft.decisions, draft.batchChoice),
+          getChoice: (detection) => draft.decisions.get(decisionKey(detection)) ?? draft.batchChoice ?? 'keep',
           toRendered: (start: number, end: number) => mapRange(start, end, draft.edits),
         };
       }
-      return { items, count: items.length, hasChanges: false, choice: 'keep' };
+      return { items, count: items.length, busy, hasChanges: false, choice: 'keep' };
     };
 
     const refreshUI = (input: HTMLElement, doc: DocumentState, previewEdits?: InlineTransition[]) => {
       const view = viewFor(doc);
       const draft = doc.draft;
       if (draft) {
-        renderHighlights(input, draft.detections.map((d) => {
+        renderHighlights(input, doc.visibleDetections(draft.detections).map((d) => {
           const range = mapRange(d.start, d.end, previewEdits ?? draft.edits);
           const choice = draft.decisions.get(decisionKey(d));
           return {
             key: decisionKey(d), detection: { ...d, ...range },
-            processed: choice === 'mask' || choice === 'generalize',
+            processed: draft.verifiedText === draft.renderedText &&
+              (choice === 'mask' || choice === 'generalize') &&
+              draft.verifiedEdits.some((edit) => edit.start === d.start && edit.end === d.end),
           };
         }));
       } else {
@@ -158,7 +127,6 @@ export default defineContentScript({
         renderHighlights(input, highlighted);
       }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
-      reportCount();
     };
 
     /** 선택을 바꾸면 항상 기준 텍스트에서 다시 렌더한다. 되돌리기 저널은 없다. */
@@ -172,28 +140,49 @@ export default defineContentScript({
             baseText: doc.text,
             detections: [...doc.detections],
             decisions: new Map<string, Choice>(),
+            batchChoice: null,
             renderedText: doc.text,
             edits: [],
+            verifiedText: doc.text,
+            verifiedEdits: [],
           };
           doc.draft = draft;
         }
         const current = draft;
         const previousDecisions = new Map(current.decisions);
+        const previousBatchChoice = current.batchChoice;
         const previousEdits = current.edits;
         const previousRendered = current.renderedText;
+        const previousVerifiedText = current.verifiedText;
+        const previousVerifiedEdits = current.verifiedEdits;
 
         const targets = selected.length ? selected : current.detections;
         const effectiveChoice = (detection: Detection): Choice => choice === 'generalize' && !supportsGeneralization(detection)
           ? 'mask' : choice;
         for (const d of targets) current.decisions.set(decisionKey(d), effectiveChoice(d));
-        const plan = renderPlan(current.baseText, current.detections, current.decisions, doc.replacements);
+        const plan = renderPlan(current.baseText, current.detections, current.decisions);
+        const writeEdits = planTransitionEdits(current.baseText, previousRendered, plan.text, previousEdits, plan.edits);
+        if (plan.text !== previousRendered && writeEdits === null) {
+          current.decisions = previousDecisions;
+          showNotice(writeFailureMessage('invalid-plan'));
+          analyzeSync(input, doc);
+          return;
+        }
+        const targetKeys = new Set(targets.map(decisionKey));
+        const visibleTargets = doc.visibleDetections(current.detections);
+        const allVisibleTargetsSelected = visibleTargets.length > 0 &&
+          visibleTargets.every((detection) => targetKeys.has(decisionKey(detection)));
+        current.batchChoice = allVisibleTargetsSelected ? choice : null;
         current.edits = plan.edits;
         const token = ++doc.writeToken; // 이전에 예약된 쓰기는 더 이상 화면에 반영하지 않는다
 
         const rollback = () => {
           current.decisions = previousDecisions;
+          current.batchChoice = previousBatchChoice;
           current.edits = previousEdits;
           current.renderedText = previousRendered;
+          current.verifiedText = previousVerifiedText;
+          current.verifiedEdits = previousVerifiedEdits;
         };
         let writeFailure: string | null = null;
         const fail = () => {
@@ -213,7 +202,7 @@ export default defineContentScript({
           doc.pendingWrites += 1;
           const isCurrent = () => input.isConnected && doc.writeToken === token &&
             doc.draft === current && current.renderedText === plan.text;
-          return writeEditorText(input, plan.text, isCurrent, diffEdits(previousRendered, plan.text), previousRendered)
+          return writeEditorText(input, plan.text, isCurrent, writeEdits ?? [], previousRendered)
             .then((result) => {
               if (!result.ok) writeFailure = writeFailureMessage(result.reason);
               return result.ok;
@@ -224,7 +213,11 @@ export default defineContentScript({
         ).then((ok) => {
           if (token !== doc.writeToken) return; // 그 뒤에 고른 선택이 이 결과를 대신했다
           if (!ok) fail();
-          else analyzeSync(input, doc);
+          else {
+            current.verifiedText = plan.text;
+            current.verifiedEdits = plan.edits;
+            analyzeSync(input, doc);
+          }
         }).catch(() => { if (token === doc.writeToken) fail(); });
       };
 
@@ -269,7 +262,7 @@ export default defineContentScript({
     const attach = (input: HTMLElement) => {
       if (states.has(input)) return;
       input.dataset.pgAttached = '1';
-      const doc = new DocumentState(settings, phrases.allow, phrases.block);
+      const doc = new DocumentState(settings, phraseAllowlist);
       doc.onChange = (changed) => refreshUI(changed, doc);
       states.set(input, doc);
       watchInput(input, doc);
@@ -284,7 +277,6 @@ export default defineContentScript({
           removeBadge(input);
         }
       }
-      reportCount();
     };
 
     scan();

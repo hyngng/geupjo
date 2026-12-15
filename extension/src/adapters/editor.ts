@@ -4,7 +4,7 @@
 // - 입력 후보: textarea, 글자를 받는 input, contenteditable 호스트
 // - 전송 후보: form 의 submit, 없으면 편집기와 같은 영역(composer)의 마지막 보이는 버튼
 
-import { diffEdits, type InlineTransition } from '../engine/transform';
+import type { InlineTransition } from '../engine/transform';
 import { writeEditorPlan, type WriteResult } from './editor-write';
 
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number']);
@@ -72,8 +72,8 @@ export function readEditorText(el: HTMLElement): string {
 export function writeEditorText(
   el: HTMLElement,
   text: string,
-  canWrite: () => boolean = () => true,
-  edits: InlineTransition[] = diffEdits(readEditorText(el), text),
+  canWrite: () => boolean,
+  edits: InlineTransition[],
   source: string = readEditorText(el),
 ): Promise<WriteResult> {
   return writeEditorPlan(el, text, source, edits, canWrite);

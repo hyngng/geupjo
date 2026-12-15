@@ -24,9 +24,11 @@ export default defineBackground(() => {
     const entries = sanitizeEntries(raw);
     if (!entries.length) return;
     statsQueue = statsQueue.then(async () => {
-      if (!(await getSettings()).statsEnabled) return; // 옵트인 확인은 저장하는 쪽에서 한 번 더
+      const settings = await getSettings();
+      if (settings.statsPeriod === 'off') return; // 저장하는 쪽에서 사용 중지를 다시 확인한다
       const today = dayKey();
-      await saveStats(pruneStats(addEntries(await getStats(), today, site, entries), today));
+      const keepDays = Number(settings.statsPeriod);
+      await saveStats(pruneStats(addEntries(await getStats(), today, site, entries), today, keepDays));
     }).catch(() => {});
   };
 

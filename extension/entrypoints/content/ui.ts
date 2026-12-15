@@ -2,18 +2,19 @@
 // Shadow DOM(closed) 안에 그려 사이트 CSS·스크립트와 분리한다.
 // 메뉴의 열림 상태는 이 모듈만 소유한다. 배지 클릭이 '바깥 클릭'으로 오판되지 않게 한다.
 
+import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import type { Detection } from '../../src/shared/types';
-import { diffEdits, generalize, mask, ReplacementMap, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
-import { queueEditorWrite } from '../../src/adapters/editor';
+import { diffEdits, generalize, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
+import { composerRoot, queueEditorWrite } from '../../src/adapters/editor';
 import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
-import { positionSelectionPill } from '../../src/ui/segmentedControl';
+import { createPillControl, setPillControlValue, syncPillControl } from '../../src/ui/segmentedControl';
 
 const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹', generalize: '일반화' };
 
 const LABEL: Record<string, string> = {
   rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
   passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
-  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일', custom: '차단 문구',
+  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일',
 };
 
 let host: HTMLDivElement | null = null;
@@ -38,37 +39,46 @@ function getRoot(): ShadowRoot {
   root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `
-    .corner { position: fixed; z-index: 2147483646; display:flex; align-items:center; width:28px; height:28px; font: 13px/1.2 system-ui,sans-serif;
+    .corner { position: fixed; z-index: 2147483646; display:flex; align-items:center; width:36px; height:36px; font: 15px/1.2 system-ui,sans-serif;
               padding:0; border:0; border-radius:999px; background:transparent; color:#202124; }
-    .corner-menu { position:absolute; left:32px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
-                   box-sizing:border-box; height:36px; max-width:0; padding:0; overflow:hidden; white-space:nowrap;
+    .choice-surface { box-sizing:border-box; height:46px; display:flex; align-items:center; gap:2px; padding:4px;
+                   border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; white-space:nowrap; }
+    .corner-menu { position:absolute; left:40px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
+                   box-sizing:border-box; height:46px; max-width:0; padding:0; overflow:hidden; white-space:nowrap;
                    border:0 solid transparent; border-radius:999px; background:#fff; color:#202124; box-shadow:0 3px 12px #0002;
                    opacity:0; transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,padding .28s,border-width .28s; }
-    .corner.menu-left .corner-menu { left:auto; right:32px; }
-    .corner.open .corner-menu { max-width:260px; padding:3px; border-width:1px; opacity:1; }
+    .corner-menu.choice-surface { border-color:#ddd; box-shadow:0 4px 18px #0003; }
+    .corner.menu-left .corner-menu { left:auto; right:40px; }
+    .corner.open .corner-menu { max-width:320px; padding:4px; border-width:1px; opacity:1; }
     .segmented-control { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:2px; padding:0; }
-    .segmented-control-pill { position:absolute; z-index:0; top:0; left:0; height:28px; border-radius:999px; background:#e7e8eb;
+    .segmented-control-pill { position:absolute; z-index:0; top:0; left:0; height:36px; border-radius:999px; background:#e7e8eb;
                    transition:transform .22s cubic-bezier(.2,.8,.2,1),width .22s cubic-bezier(.2,.8,.2,1),opacity .2s; pointer-events:none; }
-    .corner-menu .segmented-control-option { position:relative; z-index:1; flex:0 0 auto; background:transparent; color:#6c7079; }
-    .corner-menu .segmented-control-option:hover { background:transparent; }
-    .corner-menu .segmented-control-option[aria-pressed="true"] { color:#282a30; font-weight:600; }
+    .choice-surface .segmented-control-option { position:relative; z-index:1; flex:0 0 auto; min-width:66px; min-height:36px;
+                   padding:7px 14px; background:transparent; color:#6c7079; font:15px/1.2 system-ui,sans-serif; }
+    .choice-surface .segmented-control-option:hover { background:transparent; }
+    .choice-surface .segmented-control-option[aria-pressed="true"] { color:#282a30; font-weight:600; }
     .corner button,.word-menu button { border:0; border-radius:999px; background:transparent; color:inherit; padding:6px 9px; font:inherit; white-space:nowrap; cursor:pointer; }
     .corner button:hover,.word-menu button:hover { background:#f0f1f3; }
-    .corner .count { min-width:28px; height:28px; padding:0 6px; border-radius:50%; background:#b75a4b; color:white; font-weight:600; box-shadow:0 3px 12px #0003; transition:background-color .22s cubic-bezier(.2,.8,.2,1); }
+    .corner .count { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0 8px; border-radius:50%; background:#b75a4b; color:white; font-weight:600; box-shadow:0 3px 12px #0003; transition:background-color .22s cubic-bezier(.2,.8,.2,1); }
     .corner.done .count { background:#4f805d; }
+    .corner.working .count { background:#5f6368; }
     /* 일반 버튼 hover 규칙이 카운트를 덮어써 흰 글자가 흰 배경에 묻히지 않게 한다 */
     .corner button.count:hover { background:#a24b3f; color:#fff; }
     .corner.done button.count:hover { background:#426e50; color:#fff; }
-    .word-menu { position:fixed; z-index:2147483647; display:flex; gap:3px; padding:4px; border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; font:13px system-ui,sans-serif; }
-    .word-menu button { background:#f7f7f7; }
-    .word-menu button:disabled { opacity:.45; cursor:default; }
+    .corner.working button.count:hover { background:#4e5257; color:#fff; }
+    .corner .count svg { width:16px; height:16px; display:block; }
+    .corner .count-glyph { display:inline-flex; align-items:center; justify-content:center; line-height:1; }
+    .corner .count-glyph.enter { animation:pg-glyph-in .2s cubic-bezier(.2,.8,.2,1); }
+    .corner.working .count svg { animation:pg-spin .8s linear infinite; }
+    @keyframes pg-glyph-in { from { opacity:0; transform:scale(.65); } to { opacity:1; transform:scale(1); } }
+    @keyframes pg-spin { to { transform:rotate(360deg); } }
+    .word-menu { position:fixed; z-index:2147483647; width:max-content; max-width:calc(100vw - 16px); font:15px/1.2 system-ui,sans-serif; }
     :host([data-theme="dark"]) .corner-menu { background:#202126; color:#f0f0f2; box-shadow:0 4px 18px #0008; }
     :host([data-theme="dark"]) .segmented-control-pill { background:#45474f; }
-    :host([data-theme="dark"]) .corner-menu .segmented-control-option { color:#b2b4bc; }
-    :host([data-theme="dark"]) .corner-menu .segmented-control-option[aria-pressed="true"] { color:#f6f6f7; }
+    :host([data-theme="dark"]) .choice-surface { border-color:#41434a; background:#202126; color:#f0f0f2; box-shadow:0 4px 18px #0008; }
+    :host([data-theme="dark"]) .choice-surface .segmented-control-option { color:#b2b4bc; }
+    :host([data-theme="dark"]) .choice-surface .segmented-control-option[aria-pressed="true"] { color:#f6f6f7; }
     :host([data-theme="dark"]) .corner button:hover,:host([data-theme="dark"]) .word-menu button:hover { background:#383a41; }
-    :host([data-theme="dark"]) .word-menu { border-color:#4a4c54; background:#25262b; color:#f0f0f2; }
-    :host([data-theme="dark"]) .word-menu button { color:#f0f0f2; }
     .transition-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
     .transition-copy { position:absolute; box-sizing:border-box; overflow:hidden; transition:opacity .14s linear; }
     .roll { position:relative; display:inline-block; max-width:100%; overflow:hidden; vertical-align:top; white-space:pre; height:1.4em; transition:width .28s cubic-bezier(.2,.8,.2,1); }
@@ -77,7 +87,7 @@ function getRoot(): ShadowRoot {
     .roll .after { position:absolute; left:0; top:0; width:max-content; transform:translateY(100%); opacity:0; }
     .roll.go .before { transform:translateY(-100%); opacity:0; }
     .roll.go .after { transform:none; opacity:1; }
-    @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } }
+    @media (prefers-reduced-motion: reduce) { .corner-menu,.roll,.roll span { transition:none !important; } .corner .count-glyph.enter,.corner.working .count svg { animation:none; } }
     button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
     .notice { position: fixed; z-index: 2147483647; left: 50%; bottom: 24px; transform: translateX(-50%);
               background: #202124; color: #fff; font: 14px sans-serif; padding: 10px 16px; border-radius: 8px; }
@@ -91,9 +101,39 @@ function getRoot(): ShadowRoot {
 export interface BadgeView {
   items: Detection[];        // 선택 가능한 항목 (위치는 기준 텍스트 또는 현재 텍스트)
   count: number;             // 원문으로 남은 항목 수. 0이면 ✓
+  busy?: boolean;            // 편집기 반영 작업이 진행 중인가
   hasChanges: boolean;       // 확장이 글자를 바꾼 적이 있는가
   choice: Choice | 'mixed';
+  getChoice?: (detection: Detection) => Choice;
   toRendered?: (start: number, end: number) => { start: number; end: number };
+}
+
+const WORKING_SHOW_DELAY_MS = 120;
+const WORKING_MIN_VISIBLE_MS = 320;
+
+interface BadgeDisplayState {
+  token: string;
+  workingShownAt: number;
+  showTimer?: number;
+  hideTimer?: number;
+  pendingView?: BadgeView;
+}
+
+const badgeDisplayStates = new WeakMap<HTMLElement, BadgeDisplayState>();
+
+function createWorkingIcon(): SVGSVGElement {
+  const [width, height, , , pathData] = faCircleNotch.icon;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('aria-hidden', 'true');
+  const paths = Array.isArray(pathData) ? pathData : [pathData];
+  for (const d of paths) {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('fill', 'currentColor');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  }
+  return svg;
 }
 
 // 입력 요소마다 배지를 따로 둔다. 화면에 입력창이 여러 개여도 각자의 감지 건수를 보여 준다.
@@ -330,6 +370,9 @@ async function runTransition(
 
   const duration = 300;
   const started = performance.now();
+  // 첫 프레임을 먼저 그려 작업중 배지·롤 레이어가 멈춰 보이지 않게 한 뒤 편집기 쓰기를 시작한다.
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  if (generations.get(input) !== generation) return false;
   // 쓰기만 직렬화한다. 애니메이션은 쓰기 큐와 무관하게 이미 시작됐다.
   const commitPromise = queueTransitionWrite(input, generation, commit);
   commitPromise.then((ok) => {
@@ -383,58 +426,74 @@ function appendCopy(
 }
 
 function place(input: HTMLElement, badge: HTMLDivElement) {
-  const rect = input.getBoundingClientRect();
-  const visible = getVisibleEditorBounds(input, rect);
+  const field = composerRoot(input);
+  const rect = field.getBoundingClientRect();
+  const visible = getVisibleEditorBounds(field, rect);
   const view = views.get(input);
   if (!input.isConnected || visible.right <= visible.left || visible.bottom <= visible.top ||
-    (view && view.count === 0 && !view.hasChanges)) {
+    (view && view.count === 0 && !view.hasChanges && !view.busy)) {
     badge.style.display = 'none';
     return;
   }
   badge.style.display = 'flex';
-  // 탐지 문자열 좌표를 쓰지 않고, 입력창의 실제 보이는 아래쪽 경계에 붙인다.
-  const size = 28;
-  const left = Math.max(8, Math.min(innerWidth - size - 8, visible.left));
-  const below = visible.bottom + 6;
-  const top = below + size + 4 <= innerHeight ? below : Math.max(4, visible.top - size - 6);
+  // 편집기 내부 텍스트 상자가 아닌 전송 컨트롤까지 포함한 입력 필드 경계를 기준으로 둔다.
+  const badgeRect = badge.getBoundingClientRect();
+  const width = badgeRect.width || 36;
+  const height = badgeRect.height || 36;
+  const gap = 8;
+  const left = Math.max(8, Math.min(innerWidth - width - 8, visible.left));
+  const above = visible.top - height - gap;
+  const below = visible.bottom + gap;
+  const top = above >= 8
+    ? above
+    : Math.max(4, Math.min(innerHeight - height - 4, below));
   // 메뉴가 화면 오른쪽에 잘리지 않도록 공간이 부족하면 배지의 왼쪽으로 펼친다.
-  badge.classList.toggle('menu-left', left + size + 32 + 260 + 8 > innerWidth);
+  badge.classList.toggle('menu-left', left + width + 40 + 320 + 8 > innerWidth);
   badge.style.top = `${top}px`;
   badge.style.left = `${left}px`;
 }
 
 function alternatives(detection: Detection): { choice: Choice; label: string; available: boolean }[] {
-  const map = new ReplacementMap();
-  const maskText = mask(detection, map);
-  const generalText = generalize(detection, map);
+  const generalText = generalize(detection);
   const canGeneralize = supportsGeneralization(detection);
   return [
     { choice: 'keep', label: CHOICE_LABEL.keep, available: true },
     { choice: 'mask', label: CHOICE_LABEL.mask, available: true },
-    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: canGeneralize && !!generalText && generalText !== maskText },
+    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: canGeneralize && !!generalText },
   ];
 }
 
 function closeWordMenu() { openWordMenu?.remove(); openWordMenu = null; }
 
+function syncChoicePill(track: HTMLElement) {
+  syncPillControl(track);
+}
+
+function selectChoice(track: HTMLElement, choice: Choice | 'mixed') {
+  setPillControlValue(track, choice);
+}
+
+function createChoiceTrack(
+  options: { choice: Choice; label: string }[],
+  selected: Choice | 'mixed',
+  ariaLabel: string,
+  onChoice: (choice: Choice) => void,
+): HTMLDivElement {
+  return createPillControl(options.map(({ choice, label }) => ({ value: choice, label })), selected,
+    ariaLabel, onChoice);
+}
+
 /** 현재 눌린 버튼(aria-pressed)에 맞춰 알약 위치만 다시 잰다. 선택 상태는 건드리지 않는다. */
 function layoutPill(input: HTMLElement) {
   const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
-  const pill = menu?.querySelector<HTMLElement>('.segmented-control-pill');
-  if (!menu || !pill) return;
-  const selected = menu?.querySelector<HTMLButtonElement>('.segmented-control-option[aria-pressed="true"]') ?? null;
-  if (positionSelectionPill(menu, pill, selected)) {
-    pill.style.opacity = '1';
-  } else {
-    pill.style.opacity = '0';
-  }
+  const track = menu?.querySelector<HTMLElement>('.segmented-control');
+  if (track) syncChoicePill(track);
 }
 
 function setBadgeChoice(input: HTMLElement, choice: Choice | 'mixed') {
   const menu = badges.get(input)?.querySelector<HTMLElement>('.corner-menu');
-  const buttons = [...(menu?.querySelectorAll<HTMLButtonElement>('.segmented-control-option') ?? [])];
-  buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.choice === choice)));
-  layoutPill(input);
+  const track = menu?.querySelector<HTMLElement>('.segmented-control');
+  if (track) selectChoice(track, choice);
 }
 
 function setOpen(input: HTMLElement, open: boolean) {
@@ -456,23 +515,26 @@ function closeAllBadges() {
 function openForDetection(input: HTMLElement, detection: Detection, focusFirst = false) {
   closeWordMenu();
   closeAllBadges();
-  const menu = document.createElement('div'); menu.className = 'word-menu';
-  menu.setAttribute('role', 'group'); menu.setAttribute('aria-label', '개인 정보 대안');
-  alternatives(detection).forEach(({ choice, label, available }) => {
-    const button = document.createElement('button'); button.textContent = label;
-    button.dataset.choice = choice;
-    button.disabled = !available;
-    button.addEventListener('click', (event) => {
-      if (!available) return;
-      event.stopPropagation(); choiceHandlers.get(input)?.([detection], choice); closeWordMenu();
-    }); menu.appendChild(button);
+  const choices = alternatives(detection).filter(({ available }) => available);
+  const currentChoice = views.get(input)?.getChoice?.(detection) ?? 'keep';
+  const selected = choices.some(({ choice }) => choice === currentChoice)
+    ? currentChoice : choices.some(({ choice }) => choice === 'mask') ? 'mask' : 'keep';
+  const menu = document.createElement('div'); menu.className = 'word-menu choice-surface';
+  const track = createChoiceTrack(choices, selected, `${LABEL[detection.type] ?? '감지 항목'} 처리 방식`, (choice) => {
+    choiceHandlers.get(input)?.([detection], choice);
+    closeWordMenu();
   });
+  menu.appendChild(track);
   getRoot().appendChild(menu);
+  syncChoicePill(track);
   const rect = getDetectionRect(input, detection);
-  menu.style.left = `${Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, rect.left))}px`;
-  menu.style.top = `${Math.min(innerHeight - 48, rect.bottom + 6)}px`;
+  const left = Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, rect.left));
+  const below = rect.bottom + 6;
+  const top = below + menu.offsetHeight <= innerHeight - 8 ? below : Math.max(8, rect.top - menu.offsetHeight - 6);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
   openWordMenu = menu;
-  if (focusFirst) menu.querySelector<HTMLButtonElement>('button')?.focus();
+  if (focusFirst) (track.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? track.querySelector<HTMLButtonElement>('button'))?.focus();
 }
 
 function getEditorOffset(input: HTMLElement): number {
@@ -524,6 +586,88 @@ function getDetectionRect(input: HTMLElement, detection: Detection): DOMRect {
   return input.getBoundingClientRect();
 }
 
+function renderBadgeCounter(input: HTMLElement, badge: HTMLDivElement, mode: 'working' | 'count', count: number) {
+  const token = mode === 'working' ? 'working' : count === 0 ? 'done' : `count:${count}`;
+  const state = badgeDisplayStates.get(input) ?? { token: '', workingShownAt: 0 };
+  badgeDisplayStates.set(input, state);
+
+  badge.classList.toggle('working', mode === 'working');
+  badge.classList.toggle('done', mode !== 'working' && count === 0);
+
+  const counter = badge.querySelector<HTMLButtonElement>('.count');
+  if (!counter) return;
+
+  if (mode === 'working') counter.setAttribute('aria-busy', 'true');
+  else counter.removeAttribute('aria-busy');
+
+  if (state.token === token) return;
+  const animate = state.token !== '';
+  state.token = token;
+
+  const glyph = document.createElement('span');
+  glyph.className = animate ? 'count-glyph enter' : 'count-glyph';
+  if (mode === 'working') glyph.appendChild(createWorkingIcon());
+  else glyph.textContent = count ? String(count) : '✓';
+  counter.replaceChildren(glyph);
+}
+
+function syncBadgeStatus(input: HTMLElement, badge: HTMLDivElement, view: BadgeView) {
+  let state = badgeDisplayStates.get(input);
+  if (!state) {
+    state = { token: '', workingShownAt: 0 };
+    badgeDisplayStates.set(input, state);
+  }
+  const currentState = state;
+
+  if (view.busy) {
+    clearTimeout(currentState.hideTimer);
+    currentState.hideTimer = undefined;
+    currentState.pendingView = undefined;
+    if (currentState.token === 'working') {
+      renderBadgeCounter(input, badge, 'working', view.count);
+      return;
+    }
+    if (!currentState.showTimer) {
+      currentState.showTimer = window.setTimeout(() => {
+        currentState.showTimer = undefined;
+        if (!input.isConnected || !badges.has(input)) return;
+        const latest = views.get(input);
+        if (!latest?.busy) return;
+        currentState.workingShownAt = performance.now();
+        renderBadgeCounter(input, badge, 'working', latest.count);
+        place(input, badge);
+      }, WORKING_SHOW_DELAY_MS);
+    }
+    return;
+  }
+
+  clearTimeout(currentState.showTimer);
+  currentState.showTimer = undefined;
+
+  if (currentState.token === 'working') {
+    const elapsed = performance.now() - currentState.workingShownAt;
+    const remaining = Math.max(0, WORKING_MIN_VISIBLE_MS - elapsed);
+    if (remaining > 0) {
+      currentState.pendingView = view;
+      clearTimeout(currentState.hideTimer);
+      currentState.hideTimer = window.setTimeout(() => {
+        currentState.hideTimer = undefined;
+        const nextView = currentState.pendingView;
+        currentState.pendingView = undefined;
+        if (!nextView || !input.isConnected || !badges.has(input)) return;
+        renderBadgeCounter(input, badge, 'count', nextView.count);
+        place(input, badge);
+      }, remaining);
+      return;
+    }
+  }
+
+  clearTimeout(currentState.hideTimer);
+  currentState.hideTimer = undefined;
+  currentState.pendingView = undefined;
+  renderBadgeCounter(input, badge, 'count', view.count);
+}
+
 export function updateBadge(
   input: HTMLElement,
   items: Detection[],
@@ -533,21 +677,12 @@ export function updateBadge(
   let badge = badges.get(input);
   if (!badge) {
     badge = document.createElement('div'); badge.className = 'corner';
-    const menu = document.createElement('div'); menu.className = 'corner-menu';
-    const track = document.createElement('div'); track.className = 'segmented-control';
-    track.setAttribute('role', 'group'); track.setAttribute('aria-label', '감지 항목 처리 방식');
-    const pill = document.createElement('span'); pill.className = 'segmented-control-pill'; pill.setAttribute('aria-hidden', 'true');
-    track.appendChild(pill);
-    (['keep', 'mask', 'generalize'] as Choice[]).forEach((choice) => {
-      const button = document.createElement('button'); button.className = 'segmented-control-option'; button.dataset.choice = choice;
-      button.setAttribute('aria-pressed', 'false');
-      button.textContent = CHOICE_LABEL[choice];
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        // 쓰기·전환이 끝날 때까지 기다리지 말고 클릭 즉시 알약을 옮긴다.
-        setBadgeChoice(input, choice);
-        choiceHandlers.get(input)?.(counts.get(input) ?? [], choice);
-      }); track.appendChild(button);
+    const menu = document.createElement('div'); menu.className = 'corner-menu choice-surface';
+    const track = createChoiceTrack((['keep', 'mask', 'generalize'] as Choice[]).map((choice) => ({
+      choice, label: CHOICE_LABEL[choice],
+    })), 'keep', '감지 항목 처리 방식', (choice) => {
+      // 쓰기·전환이 끝날 때까지 기다리지 말고 클릭 즉시 알약을 옮긴다.
+      choiceHandlers.get(input)?.(counts.get(input) ?? [], choice);
     });
     menu.appendChild(track);
     const countButton = document.createElement('button'); countButton.className = 'count'; countButton.setAttribute('aria-label', '개인 정보 전체 처리');
@@ -579,9 +714,7 @@ export function updateBadge(
   mappers.set(input, view.toRendered ?? ((start: number, end: number) => ({ start, end })));
   setBadgeChoice(input, view.choice);
 
-  badge.classList.toggle('done', view.count === 0);
-  const counter = badge.querySelector<HTMLButtonElement>('.count');
-  if (counter) counter.textContent = view.count ? String(view.count) : '✓';
+  syncBadgeStatus(input, badge, view);
   place(input, badge);
 
   const oldListener = editorListeners.get(input);
@@ -632,6 +765,12 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('input', () => { closeWordMenu(); }, true);
 
 export function removeBadge(input: HTMLElement) {
+  const display = badgeDisplayStates.get(input);
+  if (display) {
+    clearTimeout(display.showTimer);
+    clearTimeout(display.hideTimer);
+    badgeDisplayStates.delete(input);
+  }
   interruptTextTransition(input);
   badges.get(input)?.remove();
   badges.delete(input);

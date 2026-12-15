@@ -12,7 +12,7 @@
 | content script (파일) | `entrypoints/content/fileWatcher.ts` | 파일 선택·드롭·붙여넣기를 읽어 텍스트와 PDF 텍스트를 검사하고 입력창에 건수 알림 |
 | background | `entrypoints/background.ts` | offscreen 문서를 열고 content와 모델 실행 문서 사이의 메시지를 중계 |
 | offscreen | `entrypoints/offscreen/` | 확장에 포함된 ONNX 모델·WASM 런타임과 PDF 텍스트 파서를 브라우저 안에서 실행 |
-| 팝업 | `entrypoints/popup/` | 아이콘 클릭 시 보호 상태와 감지 건수 표시, ON/OFF, 설정으로 이동 |
+| 팝업 | `entrypoints/popup/` | 보호 ON/OFF, 기록 기간의 차단 통계 표시, 설정으로 이동 |
 | 설정 페이지 | `entrypoints/options/` | 전체 탭에서 설정값 편집 |
 
 코드는 역할별 모듈로 나눈다.
@@ -83,4 +83,4 @@ flowchart TD
 
 설정의 도메인 허용 목록에 현재 호스트가 있으면 입력 검사를 비우고 전송 가로채기도 적용하지 않는다.
 
-보호 통계는 기본으로 기록하고 기간을 `사용하지 않음`으로 설정하면 중지한다. 실제 전송될 때 날짜·사이트·종류·처리 방식별 **개수만** `storage.local`에 넣고, 원문·탐지된 값은 저장하지 않는다. 기간 선택과 기록 지우기는 설정 화면에서 할 수 있다. 쓰기는 background 한 곳에서 순서대로 처리한다.
+보호 통계는 기본으로 기록하고 기간을 `끔`으로 설정하면 중지한다. 실제 전송될 때 날짜·사이트·종류·처리 방식별 **개수만** `storage.local`에 넣고, 원문·탐지된 값은 저장하지 않는다. 설정에서 7·30·90일 보관 기간을 고르면 통계 그래프 범위도 함께 바뀌며, 30일 이상은 주 단위로 묶어 표시한다. 쓰기는 background 한 곳에서 순서대로 처리한다.

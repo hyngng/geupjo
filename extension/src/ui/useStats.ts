@@ -1,9 +1,9 @@
-// 팝업·설정 페이지가 보호 통계를 읽는 훅.
+// 설정 페이지가 보호 통계를 읽는 훅.
 // 저장소의 stats 가 바뀌면(다른 탭에서 전송) 화면이 바로 따라온다.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { clearStats, getStats } from '../shared/storage';
+import { getStats } from '../shared/storage';
 import type { Stats } from '../shared/stats';
 
 type StorageChanges = Record<string, { newValue?: unknown; oldValue?: unknown }>;
@@ -27,10 +27,5 @@ export function useStats() {
     };
   }, []);
 
-  const clear = useCallback(async () => {
-    await clearStats();
-    setStats(await getStats());
-  }, []);
-
-  return { stats, clear };
+  return { stats };
 }
