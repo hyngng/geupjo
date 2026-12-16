@@ -28,10 +28,10 @@ export function decodeNerTokens(text: string, predictions: NerTokenPrediction[])
   const tokens = [...predictions].sort((a, b) => a.index - b.index);
   const spans: NerSpan[] = [];
   let cursor = 0;
-  let current: { type: NerEntityType; start: number; end: number; score: number; count: number; lastIndex: number } | null = null;
+  let current: { type: NerEntityType; start: number; end: number; score: number; lastIndex: number } | null = null;
 
   const flush = () => {
-    if (current) spans.push({ type: current.type, start: current.start, end: current.end, score: current.score / current.count });
+    if (current) spans.push({ type: current.type, start: current.start, end: current.end, score: current.score });
     current = null;
   };
 
@@ -58,11 +58,12 @@ export function decodeNerTokens(text: string, predictions: NerTokenPrediction[])
 
     const beginsEntity = prefix === 'B' || current === null || current.type !== type || token.index !== current.lastIndex + 1;
     if (beginsEntity) flush();
-    if (!current) current = { type, start, end, score: token.score, count: 1, lastIndex: token.index };
+    if (!current) current = { type, start, end, score: token.score, lastIndex: token.index };
     else {
       current.end = end;
-      current.score += token.score;
-      current.count += 1;
+      // 토큰별 argmax 라벨로 만든 구간은 평균 대신 가장 확신한 토큰의 점수를 쓴다.
+      // 산술 평균은 다토큰 이름의 점수를 희석해 0.5 미만으로 버려질 수 있다.
+      current.score = Math.max(current.score, token.score);
       current.lastIndex = token.index;
     }
   }

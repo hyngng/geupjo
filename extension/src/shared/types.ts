@@ -30,6 +30,8 @@ export interface Detection {
   text: string;      // 메모리에서만 사용. 절대 저장·전송하지 않는다.
   score: number;     // 0 ~ 1
   reason: string;    // 사용자에게 보여줄 근거 (예: "Luhn 검증 통과, '카드' 문맥")
+  /** 로컬 NER 모델에서 온 탐지. argmax 라벨 판정을 보존하도록 판정 기준을 따로 쓴다. */
+  source?: 'ner';
 }
 
 export interface Settings {

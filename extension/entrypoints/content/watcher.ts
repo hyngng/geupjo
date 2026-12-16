@@ -143,7 +143,7 @@ export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = f
       if (sentence === undefined || entity.start < 0 || entity.end <= entity.start || entity.end > sentence.length) continue;
       found.get(sentence)?.push({
         type: entity.type, level: 'L2', start: entity.start, end: entity.end,
-        text: sentence.slice(entity.start, entity.end), score: entity.score, reason: '로컬 NER 모델',
+        text: sentence.slice(entity.start, entity.end), score: entity.score, reason: '로컬 NER 모델', source: 'ner',
       });
     }
     for (const sentence of missing) {

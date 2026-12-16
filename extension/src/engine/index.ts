@@ -55,6 +55,12 @@ export function mergeDetections(list: Detection[]): Detection[] {
 export type Verdict = 'protect' | 'review' | 'ignore';
 
 export function judge(d: Detection, alertLevel: Settings['alertLevel']): Verdict {
+  if (d.source === 'ner') {
+    // NER은 argmax 라벨로 구간을 만들며 모델 평가도 확률 임계값을 쓰지 않는다.
+    // 다토큰 이름은 최댓값도 0.8 미만일 수 있어 약함에서도 0.5 이상이면 표시한다.
+    if (d.score < 0.5) return 'ignore';
+    return alertLevel === 'normal' && d.score < 0.8 ? 'review' : 'protect';
+  }
   if (alertLevel === 'high') return d.score >= 0.5 ? 'protect' : 'ignore';
   if (d.score >= 0.8) return 'protect';
   // 보통: 0.5~0.8은 보호 처리 대상으로 분류 / 낮음: 표시하지 않음

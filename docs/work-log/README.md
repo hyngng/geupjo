@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 071 | NER 구간 점수 최댓값 집계와 문장별 추론 | [071-ner-max-score-and-per-sentence.md](071-ner-max-score-and-per-sentence.md) |
 | 070 | 상태 배지 선택 UI 호버 피드백과 색상 토큰 통일 | [070-badge-choice-hover-and-tokens.md](070-badge-choice-hover-and-tokens.md) |
 | 069 | 선택 알약과 호버 배경 겹침 제거 | [069-selection-pill-hover-overlap.md](069-selection-pill-hover-overlap.md) |
 | 068 | 배지 메뉴 겹침 정리와 다크 테마 잉크 색상 분리 | [068-badge-menu-overlap-and-dark-ink.md](068-badge-menu-overlap-and-dark-ink.md) |

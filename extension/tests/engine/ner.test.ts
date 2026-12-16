@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeNerTokens } from '../../src/engine/ner';
+import { judge } from '../../src/engine';
 
 describe('decodeNerTokens', () => {
   it('WordPiece 토큰을 원문 UTF-16 범위와 L2 종류로 묶는다', () => {
@@ -15,8 +16,34 @@ describe('decodeNerTokens', () => {
 
     expect(spans).toHaveLength(1);
     expect(spans[0]).toMatchObject({ type: 'name', start: 6, end: 10 });
-    expect(spans[0]!.score).toBeCloseTo(0.85);
+    expect(spans[0]!.score).toBeCloseTo(0.9);
     expect(text.slice(spans[0]!.start, spans[0]!.end)).toBe('홍테스트');
+  });
+
+  it('다토큰 이름 점수는 산술 평균이 아니라 최댓값이며 보통·약함에서 표시된다', () => {
+    const text = '제 이름은 가상인물입니다';
+    const spans = decodeNerTokens(text, [
+      { entity: 'O', score: 0.99, index: 1, word: '제' },
+      { entity: 'O', score: 0.99, index: 2, word: '이름' },
+      { entity: 'O', score: 0.99, index: 3, word: '##은' },
+      { entity: 'B-NAME', score: 0.39, index: 4, word: '가상' },
+      { entity: 'I-NAME', score: 0.63, index: 5, word: '##인' },
+      { entity: 'I-NAME', score: 0.45, index: 6, word: '##물' },
+      { entity: 'O', score: 0.99, index: 7, word: '##입니다' },
+    ]);
+
+    expect(spans).toHaveLength(1);
+    expect(spans[0]).toMatchObject({ type: 'name', start: 6, end: 10 });
+    expect(text.slice(spans[0]!.start, spans[0]!.end)).toBe('가상인물');
+    expect(spans[0]!.score).toBeCloseTo(0.63);
+
+    const detection = {
+      type: 'name' as const, level: 'L2' as const, start: spans[0]!.start, end: spans[0]!.end,
+      text: '가상인물', score: spans[0]!.score, reason: '로컬 NER 모델', source: 'ner' as const,
+    };
+    expect(judge(detection, 'normal')).toBe('review');
+    expect(judge(detection, 'low')).toBe('protect');
+    expect(judge({ ...detection, score: 0.45 }, 'normal')).toBe('ignore');
   });
 
   it('주소·학교·회사·생년월일 라벨을 generalization 타입에 맞춰 보존한다', () => {
