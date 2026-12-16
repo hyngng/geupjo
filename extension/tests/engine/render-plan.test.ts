@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectSync } from '../../src/engine';
-import { applyChoices, decisionKey, diffEdits, mapRange, renderPlan, ReplacementMap, type Choice } from '../../src/engine/transform';
+import { validateWritePlan } from '../../src/adapters/editor-write';
+import { applyChoices, decisionKey, diffEdits, mapRange, planTransitionEdits, renderPlan, type Choice } from '../../src/engine/transform';
 import { DEFAULT_SETTINGS } from '../../src/shared/storage';
 import type { Detection } from '../../src/shared/types';
 
@@ -15,9 +16,49 @@ describe('renderPlan', () => {
     expect(renderPlan(base, found, new Map()).text).toBe(base);
   });
 
-  it('마스킹과 일반화를 같은 기준에서 만든다', () => {
+  it('L1 형식 탐지는 마스킹만 제공하고 일반화 선택은 마스킹으로 대체한다', () => {
     expect(renderPlan(base, found, new Map([[key, 'mask']])).text).toBe('contact 010-****-****');
-    expect(renderPlan(base, found, new Map([[key, 'generalize']])).text).toBe('contact [전화번호]');
+    expect(renderPlan(base, found, new Map([[key, 'generalize']])).text).toBe('contact 010-****-****');
+  });
+
+  it('이메일은 개별 마스킹과 일괄 일반화 대체 경로에서 모두 실제 치환된다', () => {
+    const text = '메일 hong@gmail.com';
+    const email = detectSync(text, opts).find((detection) => detection.type === 'email')!;
+    const expected = '메일 h***@gmail.com';
+    expect(renderPlan(text, [email], new Map([[decisionKey(email), 'mask']])).text).toBe(expected);
+    expect(renderPlan(text, [email], new Map([[decisionKey(email), 'generalize']])).text).toBe(expected);
+    expect(renderPlan(text, [email], new Map()).text).toBe(text);
+  });
+
+  it('L2 문맥 탐지는 일반화 결과를 만든다', () => {
+    const name: Detection = { type: 'name', level: 'L2', start: 0, end: 4, text: '가짜이름', score: 0.9, reason: '가짜 문맥 결과' };
+    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('가***');
+  });
+
+  it('이름과 생년월일은 일반화 시 각각 첫 글자 보존·숫자 마스킹하고 주소는 유형명으로 바꾼다', () => {
+    const cases: Array<[Detection['type'], string, string]> = [
+      ['name', '가상 인물', '가* **'],
+      ['address', '가상로 10', '주소'],
+      ['birthdate', '2000년 1월 2일', '****년 *월 *일'],
+    ];
+    for (const [type, text, label] of cases) {
+      const detection: Detection = { type, level: 'L2', start: 0, end: text.length, text, score: 0.9, reason: '가짜 NER 결과' };
+      expect(renderPlan(text, [detection], new Map([[decisionKey(detection), 'generalize']])).text).toBe(label);
+    }
+  });
+
+  it('L2 개인정보별 마스킹 형식을 보존하고 회사·학교 일반화는 한국어 항목명으로 바꾼다', () => {
+    const cases: Array<[Detection['type'], string, 'mask' | 'generalize', string]> = [
+      ['name', '가상 인물', 'mask', '가* **'],
+      ['birthdate', '2000년 1월 2일', 'mask', '****년 *월 *일'],
+      ['address', '예시로 10', 'mask', '******'],
+      ['company', '예시 회사', 'generalize', '회사'],
+      ['school', '예시 학교', 'generalize', '학교'],
+    ];
+    for (const [type, text, choice, expected] of cases) {
+      const detection: Detection = { type, level: 'L2', start: 0, end: text.length, text, score: 0.9, reason: '가짜 L2 결과' };
+      expect(renderPlan(text, [detection], new Map([[decisionKey(detection), choice]])).text).toBe(expected);
+    }
   });
 
   it('원문으로 다시 바꾸면 저널 없이 기준 텍스트로 돌아간다', () => {
@@ -25,6 +66,36 @@ describe('renderPlan', () => {
     expect(renderPlan(base, found, decisions).text).not.toBe(base);
     decisions.set(key, 'keep');
     expect(renderPlan(base, found, decisions).text).toBe(base);
+  });
+
+  it('여러 감지 구간에서 원문→마스킹→원문과 원문→일반화→원문→일반화가 기준 텍스트에서 반복 재현된다', () => {
+    const source = '연락처 010-1234-5678, 담당자 가상인물';
+    const phone: Detection = { type: 'phone', level: 'L1', start: 4, end: 17, text: '010-1234-5678', score: 0.9, reason: '가짜 전화 형식' };
+    const nameStart = source.indexOf('가상인물');
+    const name: Detection = { type: 'name', level: 'L2', start: nameStart, end: nameStart + 4, text: '가상인물', score: 0.9, reason: '가짜 이름 문맥' };
+    const detections = [phone, name];
+    const decisions = new Map<string, Choice>();
+    const render = () => renderPlan(source, detections, decisions).text;
+
+    decisions.set(decisionKey(phone), 'mask');
+    expect(render()).toBe('연락처 010-****-****, 담당자 가상인물');
+    decisions.set(decisionKey(phone), 'keep');
+    expect(render()).toBe(source);
+
+    decisions.set(decisionKey(name), 'generalize');
+    expect(render()).toBe('연락처 010-1234-5678, 담당자 가***');
+    decisions.set(decisionKey(name), 'keep');
+    expect(render()).toBe(source);
+
+    decisions.set(decisionKey(phone), 'mask');
+    decisions.set(decisionKey(name), 'generalize');
+    const first = render();
+    decisions.set(decisionKey(phone), 'keep');
+    decisions.set(decisionKey(name), 'keep');
+    expect(render()).toBe(source);
+    decisions.set(decisionKey(phone), 'mask');
+    decisions.set(decisionKey(name), 'generalize');
+    expect(render()).toBe(first);
   });
 
   it('같은 선택을 몇 번 렌더해도 결과가 같다', () => {
@@ -103,9 +174,74 @@ describe('mapRange', () => {
   });
 });
 
+describe('planTransitionEdits', () => {
+  it('일반화→원문 복원에서 공백을 공유하는 범위를 유효한 쓰기 계획으로 만든다', () => {
+    const baseText = 'name: 가상인물; birth: 2000년 1월 2일; address: 예시로 10';
+    const nameStart = baseText.indexOf('가상인물');
+    const dateStart = baseText.indexOf('2000년 1월 2일');
+    const addressStart = baseText.indexOf('예시로 10');
+    const detections: Detection[] = [
+      { type: 'name', level: 'L2', start: nameStart, end: nameStart + '가상인물'.length, text: '가상인물', score: 0.9, reason: 'synthetic name' },
+      { type: 'birthdate', level: 'L2', start: dateStart, end: dateStart + '2000년 1월 2일'.length, text: '2000년 1월 2일', score: 0.9, reason: 'synthetic date' },
+      { type: 'address', level: 'L2', start: addressStart, end: addressStart + '예시로 10'.length, text: '예시로 10', score: 0.9, reason: 'synthetic address' },
+    ];
+    const decisions = new Map(detections.map((detection) => [decisionKey(detection), 'generalize' as const]));
+    const sourcePlan = renderPlan(baseText, detections, decisions);
+    const targetPlan = renderPlan(baseText, detections, new Map());
+    const edits = planTransitionEdits(baseText, sourcePlan.text, targetPlan.text, sourcePlan.edits, targetPlan.edits);
+
+    expect(edits).not.toBeNull();
+    expect(edits!.every((edit) => edit.start < edit.end)).toBe(true);
+    expect(validateWritePlan(sourcePlan.text, targetPlan.text, edits!)).toBe(true);
+  });
+
+  it('여러 항목을 한 번에 되돌릴 때 문자 diff와 무관하게 탐지 범위별 쓰기를 만든다', () => {
+    const filler = 'synthetic note '.repeat(80);
+    const baseText = `name: 가상인물; date: 2000년 1월 2일; ${filler}address: 예시로 10`;
+    const nameStart = baseText.indexOf('가상인물');
+    const dateStart = baseText.indexOf('2000년 1월 2일');
+    const addressStart = baseText.indexOf('예시로 10');
+    const detections: Detection[] = [
+      { type: 'name', level: 'L2', start: nameStart, end: nameStart + 4, text: '가상인물', score: 0.9, reason: 'synthetic name' },
+      { type: 'birthdate', level: 'L2', start: dateStart, end: dateStart + '2000년 1월 2일'.length, text: '2000년 1월 2일', score: 0.9, reason: 'synthetic date' },
+      { type: 'address', level: 'L2', start: addressStart, end: addressStart + '예시로 10'.length, text: '예시로 10', score: 0.9, reason: 'synthetic address' },
+    ];
+    const generalized = renderPlan(baseText, detections,
+      new Map(detections.map((detection) => [decisionKey(detection), 'generalize' as const])));
+    const masked = renderPlan(baseText, detections,
+      new Map(detections.map((detection) => [decisionKey(detection), 'mask' as const])));
+    const edits = planTransitionEdits(baseText, generalized.text, masked.text, generalized.edits, masked.edits);
+
+    expect(edits).not.toBeNull();
+    expect(edits).toHaveLength(1); // 이름·생년월일은 일반화와 마스킹 결과가 같아 주소 범위만 바뀐다.
+    expect(validateWritePlan(generalized.text, masked.text, edits!)).toBe(true);
+  });
+
+  it('문자 diff 탐색 상한을 넘는 복원도 탐지 범위 쓰기로 처리한다', () => {
+    const value = `가${'나'.repeat(599)}`;
+    const baseText = `value: ${value}`;
+    const start = baseText.indexOf(value);
+    const detection: Detection = {
+      type: 'name', level: 'L2', start, end: start + value.length,
+      text: value, score: 0.9, reason: 'synthetic long value',
+    };
+    const generalized = renderPlan(baseText, [detection], new Map([[decisionKey(detection), 'generalize']]));
+    const original = renderPlan(baseText, [detection], new Map());
+    const edits = planTransitionEdits(baseText, generalized.text, original.text, generalized.edits, original.edits);
+
+    expect(diffEdits(generalized.text, original.text)).toEqual([]);
+    expect(edits).toHaveLength(1);
+    expect(validateWritePlan(generalized.text, original.text, edits!)).toBe(true);
+  });
+
+  it('source plan이 현재 텍스트와 맞지 않으면 쓰기 계획을 거부한다', () => {
+    expect(planTransitionEdits(base, 'stale', base, [], [])).toBeNull();
+  });
+});
+
 describe('applyChoices', () => {
   it('기존 호출부도 renderPlan과 같은 결과를 준다', () => {
     const items = found.map((detection) => ({ detection, choice: 'mask' as const }));
-    expect(applyChoices(base, items, new ReplacementMap())).toBe('contact 010-****-****');
+    expect(applyChoices(base, items)).toBe('contact 010-****-****');
   });
 });

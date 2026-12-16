@@ -12,6 +12,7 @@ import { decodeNerTokens } from '../../src/engine/ner';
 import { isDomainAllowlisted } from '../../src/shared/domain';
 import type { DocumentState } from './state';
 import { interruptTextTransition } from './ui';
+import { isExtensionEditorWrite } from '../../src/adapters/editor-write';
 
 /** 확장 패키지에 포함된 ONNX 모델만 offscreen 문서에서 실행한다. */
 export const NER_ENABLED = true;
@@ -35,6 +36,7 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
   });
   input.addEventListener('compositionend', () => { composing = false; discardStaleDraft(); schedule(); });
   input.addEventListener('input', (e) => {
+    if (isExtensionEditorWrite(input)) return;
     if (composing || (e as InputEvent).isComposing) return;
     if (e.isTrusted && interruptTextTransition(input)) {
       doc.writeToken += 1; // 이미 예약된 선택의 완료 처리는 사용자 입력을 덮지 않게 한다.
@@ -43,6 +45,21 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
     if (!e.isTrusted && doc.pendingWrites > 0) return; // 확장 자신의 중간 입력은 분석하지 않는다
     discardStaleDraft();
     schedule();
+  });
+
+  // Paste is observed explicitly as well as through input: some editors delay or omit input
+  // while normalizing clipboard content. Read only the text committed to the editor, never clipboardData.
+  input.addEventListener('paste', () => {
+    if (composing) return;
+    window.setTimeout(() => {
+      if (!input.isConnected) return;
+      if (interruptTextTransition(input)) {
+        doc.writeToken += 1;
+        doc.draft = null;
+      }
+      discardStaleDraft();
+      schedule();
+    }, 0);
   });
 
   // 확장이 쓴 글자라면 draft.renderedText와 같으므로 남기고, 사용자가 직접 고친 글자면 폐기한다.
@@ -126,7 +143,7 @@ export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = f
       if (sentence === undefined || entity.start < 0 || entity.end <= entity.start || entity.end > sentence.length) continue;
       found.get(sentence)?.push({
         type: entity.type, level: 'L2', start: entity.start, end: entity.end,
-        text: sentence.slice(entity.start, entity.end), score: entity.score, reason: '로컬 NER 모델',
+        text: sentence.slice(entity.start, entity.end), score: entity.score, reason: '로컬 NER 모델', source: 'ner',
       });
     }
     for (const sentence of missing) {

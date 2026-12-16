@@ -1,7 +1,2 @@
-// v1 지원 사이트. wxt.config.ts(권한)와 content script(matches)가 함께 사용한다.
-// 2026-12-06 Step 2 조사로 확정: ChatGPT, Gemini, Claude (뤼튼 → Claude로 변경)
-export const SUPPORTED_SITES = [
-  'https://chatgpt.com/*',
-  'https://gemini.google.com/*',
-  'https://claude.ai/*',
-];
+// 범용 웹 호스트 패턴. manifest 권한과 콘텐츠 스크립트 매치에 사용한다.
+export const SUPPORTED_SITES = ['*://*/*'];

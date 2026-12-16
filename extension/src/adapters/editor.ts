@@ -4,10 +4,11 @@
 // - 입력 후보: textarea, 글자를 받는 input, contenteditable 호스트
 // - 전송 후보: form 의 submit, 없으면 편집기와 같은 영역(composer)의 마지막 보이는 버튼
 
+import type { InlineTransition } from '../engine/transform';
+import { writeEditorPlan, type WriteResult } from './editor-write';
+
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number']);
 export const SEND_CANDIDATE = 'button, [role="button"], input[type="submit"], input[type="button"]';
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const normalize = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 /** 같은 편집기에 대한 writes를 순서대로 실행한다. 전환 애니메이션과 전송 치환이 겹치지 않게 한다. */
 const writeQueues = new WeakMap<HTMLElement, Promise<unknown>>();
@@ -37,13 +38,42 @@ export function isVisible(el: HTMLElement): boolean {
   return style.display !== 'none' && style.visibility !== 'hidden' && style.visibility !== 'collapse';
 }
 
+/** 열린 shadow root를 모두 모은다. 닫힌 shadow root는 페이지 스크립트 밖에서 접근할 수 없다. */
+export function collectOpenShadowRoots(root: ParentNode = document): ShadowRoot[] {
+  const roots: ShadowRoot[] = [];
+  const visit = (scope: ParentNode) => {
+    for (const el of scope.querySelectorAll<HTMLElement>('*')) {
+      const shadow = el.shadowRoot;
+      if (!shadow) continue;
+      roots.push(shadow);
+      visit(shadow);
+    }
+  };
+  visit(root);
+  return roots;
+}
+
 /** 화면에 보이는 입력 요소를 모두 모은다. 중첩된 contenteditable 자식은 제외한다. */
 export function collectTextEntries(root: ParentNode = document): HTMLElement[] {
   const out: HTMLElement[] = [];
-  for (const el of root.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
-    if (!isTextEntryElement(el) || !isVisible(el) || isNestedEntry(el)) continue;
-    out.push(el);
-  }
+  const seen = new Set<HTMLElement>();
+  const visit = (scope: ParentNode) => {
+    for (const el of scope.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
+      if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el) && !seen.has(el)) {
+        seen.add(el);
+        out.push(el);
+      }
+    }
+    for (const shadow of collectOpenShadowRoots(scope)) {
+      for (const el of shadow.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
+        if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el) && !seen.has(el)) {
+          seen.add(el);
+          out.push(el);
+        }
+      }
+    }
+  };
+  visit(root);
   return out;
 }
 
@@ -52,14 +82,30 @@ function isNestedEntry(el: HTMLElement): boolean {
   return !!parent && parent !== el && (parent as HTMLElement).isContentEditable;
 }
 
-/** 이벤트가 발생한 노드에서 가장 가까운 편집기를 찾는다 (ProseMirror 내부 노드 → 편집기 루트). */
-export function nearestTextEntry(node: EventTarget | null): HTMLElement | null {
+/** 이벤트가 발생한 노드에서 가장 가까운 편집기를 찾는다 (ProseMirror 내부 노드 → 편집기 루트, shadow DOM 포함). */
+export function nearestTextEntry(node: EventTarget | null, path?: EventTarget[]): HTMLElement | null {
+  // shadow DOM 안의 이벤트는 바깥에서 host로 리타게팅되므로 composedPath에서 안쪽 편집기를 먼저 찾는다.
+  for (const target of path ?? []) {
+    if (target instanceof Element && isTextEntryElement(target)) return target;
+  }
   let el = node instanceof Element ? node : null;
   while (el) {
     if (isTextEntryElement(el)) return el;
-    el = el.parentElement;
+    if (el.parentElement) {
+      el = el.parentElement;
+      continue;
+    }
+    const root = el.getRootNode();
+    el = root instanceof ShadowRoot ? (root.host as HTMLElement) : null;
   }
   return null;
+}
+
+/** shadow DOM을 통과해 현재 포커스된 요소를 찾는다. */
+export function deepActiveElement(root: Document = document): Element | null {
+  let active: Element | null = root.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
 }
 
 export function readEditorText(el: HTMLElement): string {
@@ -67,61 +113,15 @@ export function readEditorText(el: HTMLElement): string {
   return el.innerText ?? el.textContent ?? '';
 }
 
-/**
- * 사이트 내부 상태까지 바뀌도록 입력창 내용을 통째로 바꾼다.
- * 쓴 뒤 화면 글자가 기대와 같으면 true. false 면 전송하지 말고 사용자에게 알린다.
- */
-/** contenteditable에 붙여넣기 흉내를 넣고, 화면 글이 기대와 같아질 때까지 짧게 기다린다. */
-async function pasteInto(el: HTMLElement, text: string, canWrite: () => boolean): Promise<boolean> {
-  if (!canWrite()) return false;
-  el.focus();
-  if (document.activeElement !== el && !el.contains(document.activeElement)) return false;
-
-  // insertText 를 쓰면 ChatGPT 에서 `**` 가 마크다운(굵은 글씨)으로 바뀌는 문제가 있었다.
-  // 전체 선택 → 0.05초 대기 → 붙여넣기 순서를 지킨다.
-  document.execCommand('selectAll');
-  await wait(50);
-  // 선택 대기 중에 사용자가 입력하거나 더 최신 선택이 오면 오래된 붙여넣기를 취소한다.
-  if (!canWrite()) return false;
-  const selection = document.getSelection();
-  if (!selection?.rangeCount || !selection.anchorNode || !el.contains(selection.anchorNode)) return false;
-
-  const dt = new DataTransfer();
-  dt.setData('text/plain', text);
-  el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-
-  const deadline = Date.now() + 250;
-  while (Date.now() < deadline) {
-    if (!canWrite()) return false;
-    if (normalize(readEditorText(el)) === normalize(text)) return true;
-    await wait(25);
-  }
-  return false;
-}
-
-export async function writeEditorText(el: HTMLElement, text: string, canWrite: () => boolean = () => true): Promise<boolean> {
-  if (!el.isConnected || !canWrite()) return false;
-  const before = readEditorText(el);
-  if (normalize(before) === normalize(text)) return true;
-
-  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
-    // React 같은 프레임워크가 값 변경을 알아차리도록 프로토타입 setter + input 이벤트를 쓴다.
-    const proto = el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-    if (!canWrite()) return false;
-    if (setter) setter.call(el, text);
-    else el.value = text;
-    el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    await wait(50); // 편집기가 값을 다시 읽을 시간
-    return canWrite() && normalize(readEditorText(el)) === normalize(text);
-  }
-
-  if (await pasteInto(el, text, canWrite)) return true;
-  if (!canWrite()) return false; // 새 입력·선택이 우선이면 원래 글자를 되붙여 덮지 않는다
-  // 실패하면 전체 선택만 남기지 않도록 원래 글자를 한 번 되돌린다. 그래도 실패하면 false.
-  await pasteInto(el, before, canWrite);
-  return false;
+/** A validated edit transaction. DOM editors are changed only in the planned ranges. */
+export function writeEditorText(
+  el: HTMLElement,
+  text: string,
+  canWrite: () => boolean,
+  edits: InlineTransition[],
+  source: string = readEditorText(el),
+): Promise<WriteResult> {
+  return writeEditorPlan(el, text, source, edits, canWrite);
 }
 
 function countEntries(node: Element): number {
@@ -171,6 +171,15 @@ export function canSendFrom(input: HTMLElement): boolean {
   if (input.closest('form')) return true;
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) return false;
   return findSendControl(input) !== null;
+}
+
+/**
+ * 전송 버튼 클릭을 가로챌 수 있는 편집기인가.
+ * form 밖의 textarea·input도 같은 영역에 전송 컨트롤이 있으면 대상이다.
+ * (Enter 규칙은 canSendFrom을 그대로 써서 검색창 Enter 같은 동작을 넓히지 않는다.)
+ */
+export function canSubmitFrom(input: HTMLElement): boolean {
+  return input.closest('form') !== null || findSendControl(input) !== null;
 }
 
 /** 원래 전송을 이어 간다. 보이는 버튼은 클릭하고, 숨은 submit 이면 form 을 제출한다. */

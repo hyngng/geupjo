@@ -1,6 +1,6 @@
 // 보호 통계: 전송할 때 처리한 개인정보의 "개수"만 모은다.
 // - 원문, 탐지된 실제 값, 대화 내용은 절대 넣지 않는다. (날짜·사이트·종류·처리 방식별 숫자만)
-// - 설정에서 '통계 기록'을 켠 경우에만 저장한다. (PRD F-09: 옵트인)
+// - 설정의 보관 기간이 '끔'이 아닐 때만 저장한다.
 // - 90일이 지난 날짜는 기록할 때마다 지운다.
 // 브라우저 API를 쓰지 않는 순수 함수만 두어 단위 테스트로 검증한다. 저장은 storage.ts 가 맡는다.
 
@@ -9,9 +9,9 @@ import { ALL_PII_TYPES, type PiiType } from './types';
 export type StatAction = 'mask' | 'generalize' | 'keep';
 export const STAT_ACTIONS: StatAction[] = ['mask', 'generalize', 'keep'];
 
-/** 통계에 쌓는 종류. `custom`(차단 문구)은 종류 스위치가 없어 ALL_PII_TYPES 에는 없다. */
+/** 과거 저장 통계의 사용자 지정 항목(custom)을 표시하기 위한 호환 타입이다. */
 export type StatType = PiiType | 'custom';
-const STAT_TYPES: readonly StatType[] = [...ALL_PII_TYPES, 'custom'];
+const STAT_TYPES: readonly PiiType[] = ALL_PII_TYPES;
 
 export type StatCounts = Partial<Record<StatAction, number>>;
 /** 사이트(hostname) → 종류 → 처리 방식별 개수 */
@@ -56,7 +56,7 @@ export function sanitizeEntries(raw: unknown): StatEntry[] {
   for (const item of raw.slice(0, MAX_ENTRIES_PER_SEND)) {
     if (!item || typeof item !== 'object') continue;
     const { type, action } = item as Record<string, unknown>;
-    if (!STAT_TYPES.includes(type as StatType)) continue;
+    if (!STAT_TYPES.includes(type as PiiType)) continue;
     if (!STAT_ACTIONS.includes(action as StatAction)) continue;
     out.push({ type: type as StatType, action: action as StatAction });
   }

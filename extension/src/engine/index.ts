@@ -5,12 +5,11 @@ import type { Detection, PiiType, Settings } from '../shared/types';
 import { detectL1 } from './l1';
 import { detectL2Rules } from './l2Rules';
 import { normalizeDetectionText } from './context';
-import { detectBlockedPhrases, isAllowedPhrase } from './phrases';
+import { isAllowedPhrase } from './phrases';
 
 export interface DetectOptions {
   enabledTypes: Settings['enabledTypes'];
   exceptions: string[];       // "항상 무시" 목록 (허용 문구, 화이트리스트)
-  blockedPhrases?: string[];  // "항상 잡기" 목록 (차단 문구, 블랙리스트)
   sessionIgnored: Set<string>; // "개인정보 아님" (이번 탭에서만)
 }
 
@@ -22,7 +21,6 @@ export function detectSync(text: string, opts: DetectOptions): Detection[] {
     ...d,
     text: text.slice(d.start, d.end),
   }));
-  found.push(...detectBlockedPhrases(text, opts.blockedPhrases ?? []));
   return filterAndMerge(found, opts);
 }
 
@@ -30,8 +28,7 @@ export function detectSync(text: string, opts: DetectOptions): Detection[] {
 export function filterAndMerge(found: Detection[], opts: DetectOptions): Detection[] {
   const allowed = found.filter(
     (d) =>
-      // 차단 문구는 사용자가 직접 넣은 것이라 종류 스위치와 허용 목록에 걸리지 않는다
-      (d.type === 'custom' || (opts.enabledTypes[d.type] && !isAllowedPhrase(d.text, opts.exceptions))) &&
+      opts.enabledTypes[d.type] && !isAllowedPhrase(d.text, opts.exceptions) &&
       !opts.sessionIgnored.has(d.text),
   );
   return mergeDetections(allowed);
@@ -55,13 +52,18 @@ export function mergeDetections(list: Detection[]): Detection[] {
 }
 
 /** 설계 문서 5-4 10단계 판정 */
-export type Verdict = 'popup' | 'review' | 'ignore';
+export type Verdict = 'protect' | 'review' | 'ignore';
 
-export function judge(d: Detection, alertLevel: Settings['alertLevel'], blocklisted = false): Verdict {
-  // 높음 또는 블랙리스트 도메인: 0.5 이상이면 모두 팝업
-  if (alertLevel === 'high' || blocklisted) return d.score >= 0.5 ? 'popup' : 'ignore';
-  if (d.score >= 0.8) return 'popup';
-  // 보통: 0.5~0.8은 "확인 필요" / 낮음: 표시하지 않음
+export function judge(d: Detection, alertLevel: Settings['alertLevel']): Verdict {
+  if (d.source === 'ner') {
+    // NER은 argmax 라벨로 구간을 만들며 모델 평가도 확률 임계값을 쓰지 않는다.
+    // 다토큰 이름은 최댓값도 0.8 미만일 수 있어 약함에서도 0.5 이상이면 표시한다.
+    if (d.score < 0.5) return 'ignore';
+    return alertLevel === 'normal' && d.score < 0.8 ? 'review' : 'protect';
+  }
+  if (alertLevel === 'high') return d.score >= 0.5 ? 'protect' : 'ignore';
+  if (d.score >= 0.8) return 'protect';
+  // 보통: 0.5~0.8은 보호 처리 대상으로 분류 / 낮음: 표시하지 않음
   if (alertLevel === 'normal' && d.score >= 0.5) return 'review';
   return 'ignore';
 }

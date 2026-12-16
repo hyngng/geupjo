@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectSync, judge } from '../../src/engine';
+import { buildAutomaticPlan } from '../../src/engine/automatic';
 import { luhn } from '../../src/engine/l1/card';
-import { applyChoices, ReplacementMap } from '../../src/engine/transform';
+import { applyChoices } from '../../src/engine/transform';
 import { DEFAULT_SETTINGS } from '../../src/shared/storage';
 
 const opts = { enabledTypes: DEFAULT_SETTINGS.enabledTypes, exceptions: [], sessionIgnored: new Set<string>() };
@@ -35,10 +36,40 @@ describe('카드번호', () => {
   });
   it('Luhn 통과하면 탐지', () => expect(types('카드 4111-1111-1111-1111')).toContain('card'));
   it('Luhn 실패하면 제외', () => expect(types('카드 4111-1111-1111-1112')).not.toContain('card'));
+  it('명시적인 카드번호 필드의 형식상 테스트 값은 checksum 실패와 무관하게 찾는다', () => {
+    const found = detectSync('카드번호: 1234-5678-9012-3456', opts).find((d) => d.type === 'card');
+    expect(found?.text).toBe('1234-5678-9012-3456');
+    expect(found?.reason).toContain('필드 라벨');
+  });
 });
 
 describe('이메일', () => {
   it('탐지', () => expect(types('메일은 hong@gmail.com')).toContain('email'));
+
+  it('이메일 필드에 적힌 example.com 주소는 예시 주소 감점 없이 보호 대상으로 처리한다', () => {
+    const text = '- 이메일: minjun.kim94@example.com';
+    const email = detectSync(text, opts).find((d) => d.type === 'email');
+    expect(email?.text).toBe('minjun.kim94@example.com');
+    expect(judge(email!, 'normal')).toBe('protect');
+    expect(buildAutomaticPlan(text, [email!], { alertLevel: 'normal', defaultAction: 'mask' }).text)
+      .toBe('- 이메일: m***@example.com');
+  });
+
+  it('문장 중간에 이메일 문맥과 함께 적힌 example.com 주소도 보호 대상으로 처리하고 문맥 없는 단독 예시는 감점한다', () => {
+    const withContext = detectSync('연락처 이메일은 hong@example.com 입니다', opts).find((d) => d.type === 'email');
+    expect(judge(withContext!, 'normal')).toBe('protect');
+    const bare = detectSync('여기에 hong@example.com 이 있습니다', opts).find((d) => d.type === 'email');
+    expect(judge(bare!, 'normal')).toBe('ignore');
+  });
+
+  it('명시적 카드번호와 인접한 급여 문맥이 서로의 점수에 영향을 주지 않고 함께 처리된다', () => {
+    const text = '- 카드번호: 1234-5678-9012-3456\n- 카드 유효기간: 09/29\n- 연봉: 5,800만 원';
+    const card = detectSync(text, opts).find((d) => d.type === 'card');
+    expect(card?.text).toBe('1234-5678-9012-3456');
+    expect(judge(card!, 'normal')).toBe('protect');
+    expect(buildAutomaticPlan(text, [card!], { alertLevel: 'normal', defaultAction: 'mask' }).text)
+      .toBe('- 카드번호: ****-****-****-3456\n- 카드 유효기간: 09/29\n- 연봉: 5,800만 원');
+  });
 });
 
 describe('정규화와 규칙 기반 L2', () => {
@@ -51,6 +82,21 @@ describe('정규화와 규칙 기반 L2', () => {
     expect(detectSync('제 이름은 가나다입니다.', opts).find((d) => d.type === 'name')?.text).toBe('가나다');
   });
 
+  it('긴 구조화 입력의 이름·가족 이름·회사·학교 필드 값을 라벨 범위로 찾는다', () => {
+    const text = '- 이름: 가나다\n- 배우자: 라마바 (생일은 2000년 1월 2일)\n- 회사명: 가상연구소 주식회사\n- 학교: 가상대학교';
+    const found = detectSync(text, opts);
+    expect(found.filter((d) => d.type === 'name').map((d) => d.text)).toEqual(['가나다', '라마바']);
+    expect(found.find((d) => d.type === 'company')?.text).toBe('가상연구소 주식회사');
+    expect(found.find((d) => d.type === 'school')?.text).toBe('가상대학교');
+    for (const detection of found) expect(text.slice(detection.start, detection.end)).toBe(detection.text);
+  });
+
+  it('개인정보 필드의 빈 상태와 라벨 없는 일반 문장은 이름·회사·학교로 보지 않는다', () => {
+    const text = '이름: 없음\n회사명: 미상\n학교: 비공개\n오늘 학교 근처 회사에서 회의를 했습니다.';
+    const found = detectSync(text, opts);
+    expect(found.filter((d) => ['name', 'company', 'school'].includes(d.type))).toEqual([]);
+  });
+
   it('주소 문맥의 도로명 주소를 찾는다', () => {
     expect(detectSync('주소는 서울시 가상구 시험로 12', opts).find((d) => d.type === 'address')?.text)
       .toBe('서울시 가상구 시험로 12');
@@ -58,6 +104,11 @@ describe('정규화와 규칙 기반 L2', () => {
 
   it('생년월일 문맥에서 유효한 날짜를 찾는다', () => {
     expect(detectSync('생일은 2000년 1월 2일입니다.', opts).find((d) => d.type === 'birthdate')?.text)
+      .toBe('2000년 1월 2일');
+  });
+
+  it('가족 관계 뒤의 년생 날짜도 생년월일로 찾는다', () => {
+    expect(detectSync('배우자: 라마바 (2000년 1월 2일생)', opts).find((d) => d.type === 'birthdate')?.text)
       .toBe('2000년 1월 2일');
   });
 
@@ -71,13 +122,13 @@ describe('판정과 치환', () => {
   it('문맥이 있으면 팝업 대상', () => {
     const [d] = detectSync('연락처 010-1234-5678', opts);
     expect(d).toBeDefined();
-    expect(judge(d!, 'normal')).toBe('popup');
+    expect(judge(d!, 'normal')).toBe('protect');
   });
 
   it('마스킹은 뒤쪽부터 적용되어 위치가 어긋나지 않음', () => {
     const text = '010-1234-5678, hong@gmail.com';
     const found = detectSync(text, opts);
-    const out = applyChoices(text, found.map((d) => ({ detection: d, choice: 'mask' as const })), new ReplacementMap());
+    const out = applyChoices(text, found.map((d) => ({ detection: d, choice: 'mask' as const })));
     expect(out).toBe('010-****-****, h***@gmail.com');
   });
 
@@ -86,9 +137,9 @@ describe('판정과 치환', () => {
     expect(d).toHaveLength(0);
   });
 
-  it('이름은 일부를 가리고 일반화는 유형명으로 바꾼다', () => {
+  it('이름은 마스킹과 일반화 모두 첫 글자만 남긴다', () => {
     const detection = { type: 'name' as const, level: 'L2' as const, start: 0, end: 3, text: '가나다', score: 0.9, reason: '테스트' };
-    expect(applyChoices('가나다', [{ detection, choice: 'mask' }], new ReplacementMap())).toBe('가xx');
-    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }], new ReplacementMap())).toBe('[사람]');
+    expect(applyChoices('가나다', [{ detection, choice: 'mask' }])).toBe('가**');
+    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }])).toBe('가**');
   });
 });

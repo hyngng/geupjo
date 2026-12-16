@@ -1,7 +1,7 @@
 // L1 추가 탐지기: 계좌번호, 여권번호, 차량번호, API 키
 import { describe, expect, it } from 'vitest';
 import { detectSync, judge } from '../../src/engine';
-import { applyChoices, ReplacementMap } from '../../src/engine/transform';
+import { applyChoices } from '../../src/engine/transform';
 import { DEFAULT_SETTINGS } from '../../src/shared/storage';
 
 const opts = { enabledTypes: DEFAULT_SETTINGS.enabledTypes, exceptions: [], sessionIgnored: new Set<string>() };
@@ -9,7 +9,7 @@ const detect = (text: string) => detectSync(text, opts);
 const types = (text: string) => detect(text).map((d) => d.type);
 const find = (text: string, type: string) => detect(text).find((d) => d.type === type);
 const maskAll = (text: string) =>
-  applyChoices(text, detect(text).map((d) => ({ detection: d, choice: 'mask' as const })), new ReplacementMap());
+  applyChoices(text, detect(text).map((d) => ({ detection: d, choice: 'mask' as const })));
 
 describe('계좌번호', () => {
   it.each([
@@ -29,12 +29,12 @@ describe('계좌번호', () => {
 
   it('은행명만 있어도 팝업 대상 ("신한 110-123-456789"처럼 흔히 쓰는 형태)', () => {
     const d = find('신한 110-123-456789', 'account')!;
-    expect(judge(d, 'normal')).toBe('popup');
+    expect(judge(d, 'normal')).toBe('protect');
   });
 
   it('은행명 + 계좌 문맥이면 팝업 대상', () => {
     const d = find('신한은행 계좌 110-123-456789', 'account')!;
-    expect(judge(d, 'normal')).toBe('popup');
+    expect(judge(d, 'normal')).toBe('protect');
   });
 
   it('입금 문장 속 전화번호는 phone 으로 탐지', () => {
@@ -53,7 +53,7 @@ describe('여권번호', () => {
   );
 
   it('여권 문맥이 있으면 팝업 대상', () => {
-    expect(judge(find('여권번호 M12345678', 'passport')!, 'normal')).toBe('popup');
+    expect(judge(find('여권번호 M12345678', 'passport')!, 'normal')).toBe('protect');
   });
 
   it('문맥 없는 같은 모양은 확인 필요 수준', () => {
@@ -72,7 +72,7 @@ describe('차량번호', () => {
   );
 
   it.each(['123가4567', '12가3456', '제 거 123가4567 흰색이에요'])('문맥 없이 번호만 써도 팝업 대상: %s', (s) => {
-    expect(judge(find(s, 'vehicle')!, 'normal')).toBe('popup');
+    expect(judge(find(s, 'vehicle')!, 'normal')).toBe('protect');
   });
 
   it('앞자리 3자리(신형)를 통째로 잡음', () => {

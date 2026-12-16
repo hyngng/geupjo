@@ -4,6 +4,53 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 072 | 마스킹 표기를 `*`로 통일 | [072-unify-mask-asterisk.md](072-unify-mask-asterisk.md) |
+| 071 | NER 구간 점수 최댓값 집계와 문장별 추론 | [071-ner-max-score-and-per-sentence.md](071-ner-max-score-and-per-sentence.md) |
+| 070 | 상태 배지 선택 UI 호버 피드백과 색상 토큰 통일 | [070-badge-choice-hover-and-tokens.md](070-badge-choice-hover-and-tokens.md) |
+| 069 | 선택 알약과 호버 배경 겹침 제거 | [069-selection-pill-hover-overlap.md](069-selection-pill-hover-overlap.md) |
+| 068 | 배지 메뉴 겹침 정리와 다크 테마 잉크 색상 분리 | [068-badge-menu-overlap-and-dark-ink.md](068-badge-menu-overlap-and-dark-ink.md) |
+| 067 | 텍스트 교체 전환을 잉크 스윕으로 교체 | [067-ink-sweep-text-transition.md](067-ink-sweep-text-transition.md) |
+| 066 | 모델 제외 클라이언트 프로그램 명세 | [066-client-spec.md](066-client-spec.md) |
+| 065 | 보고서 첨부용 아키텍처 다이어그램 모음 | [065-architecture-diagrams.md](065-architecture-diagrams.md) |
+| 064 | iframe·열린 shadow root·form 밖 입력창 전송 클릭 감시 | [064-all-frames-shadow-dom-send-click.md](064-all-frames-shadow-dom-send-click.md) |
+| 063 | 보호 통계 동의·삭제와 동기 탐지 지연 측정 | [063-stats-consent-clear-and-latency-check.md](063-stats-consent-clear-and-latency-check.md) |
+| 062 | 프로젝트 README.md 작성 | [062-readme-overview.md](062-readme-overview.md) |
+| 061 | 상태 배지 작업중 아이콘 파이프라인과 이메일 문맥 판정 개선 | [061-badge-working-state-and-email-context.md](061-badge-working-state-and-email-context.md) |
+| 060 | 레거시 상태·UI·저장 API 정리 | [060-remove-orphan-paths.md](060-remove-orphan-paths.md) |
+| 059 | 설정 창 초기 탭 알약 표시 | [059-options-initial-tab-pill.md](059-options-initial-tab-pill.md) |
+| 058 | 명시적 이메일·카드번호 처리와 배지 표시 일치 | [058-labelled-email-card-detection.md](058-labelled-email-card-detection.md) |
+| 057 | 상태 배지 입력 필드 간격 보정 | [057-badge-field-spacing.md](057-badge-field-spacing.md) |
+| 056 | 도메인 오류 문구 롤 전환 적용 | [056-domain-error-roll-transition.md](056-domain-error-roll-transition.md) |
+| 055 | 도메인 오류 안내와 빈 목록 정렬 수정 | [055-domain-empty-state-error.md](055-domain-empty-state-error.md) |
+| 054 | 상태 배지 입력창 위쪽 배치 | [054-badge-above-editor.md](054-badge-above-editor.md) |
+| 053 | 화이트리스트 빈 상태 전환과 중앙 정렬 | [053-whitelist-empty-state-motion.md](053-whitelist-empty-state-motion.md) |
+| 052 | 탐지 유형 보조 표기와 테마 순서 정리 | [052-detection-labels-and-theme-order.md](052-detection-labels-and-theme-order.md) |
+| 051 | 일반 탭 순서와 문장부호 정리 | [051-general-settings-order-and-punctuation.md](051-general-settings-order-and-punctuation.md) |
+| 050 | 팝업 방패 색과 세로 간격 조정 | [050-popup-shield-and-spacing.md](050-popup-shield-and-spacing.md) |
+| 049 | 팝업 통계와 Font Awesome 아이콘·단축키 순서 | [049-popup-icons-stats-shortcuts.md](049-popup-icons-stats-shortcuts.md) |
+| 048 | 선택 알약 공통화와 화이트리스트 목록 정리 | [048-shared-pill-and-whitelists.md](048-shared-pill-and-whitelists.md) |
+| 047 | 팝업 간소화와 사이트 목록 너비 | [047-compact-popup-and-site-list.md](047-compact-popup-and-site-list.md) |
+| 046 | 도메인 화이트리스트와 입력 버튼 정리 | [046-domain-allowlist-controls.md](046-domain-allowlist-controls.md) |
+| 045 | 사이트 규칙 알약 목록 | [045-site-rule-pill-list.md](045-site-rule-pill-list.md) |
+| 044 | 스위치 상태 대비와 통계 그래프 모션 | [044-switch-states-and-stats-graph.md](044-switch-states-and-stats-graph.md) |
+| 043 | 탐지 설정 통합과 시안 반영 | [043-detection-settings-redesign.md](043-detection-settings-redesign.md) |
+| 042 | 변환 완료 상태와 불필요한 치환 맵 정리 | [042-transform-status-and-dead-code.md](042-transform-status-and-dead-code.md) |
+| 041 | 팝업·설정 통계와 감지 유형 미리보기 통일 | [041-popup-options-stats-and-preview.md](041-popup-options-stats-and-preview.md) |
+| 040 | 이름·생년월일 일반화 결과 변경 | [040-name-birthdate-generalization.md](040-name-birthdate-generalization.md) |
+| 039 | 개별 처리 메뉴를 배지 선택 UI와 통일 | [039-individual-choice-menu.md](039-individual-choice-menu.md) |
+| 038 | 옵션 여백·탭 모션·문구 제외 정책·단축키 순서 | [038-options-settings-polish.md](038-options-settings-polish.md) |
+| 037 | 문구 제외 목록 단일화 및 설정 조작 개선 | [037-options-controls-and-phrase-allowlist.md](037-options-controls-and-phrase-allowlist.md) |
+| 036 | 일괄 일반화의 메뉴 상태 표시 수정 | [036-batch-choice-indicator.md](036-batch-choice-indicator.md) |
+| 035 | 배지 남은 건수 기준과 인페이지 선택 크기 수정 | [035-badge-count-and-choice-size.md](035-badge-count-and-choice-size.md) |
+| 034 | 선택 전환 쓰기 계획과 애니메이션 diff 분리 | [034-transition-write-plan.md](034-transition-write-plan.md) |
+| 033 | L2 마스킹 규칙과 선택 UI 너비 조정 | [033-l2-masking-and-control-width.md](033-l2-masking-and-control-width.md) |
+| 032 | 하이라이트 사각형 위치, 크기 전환 애니메이션 제거 | [032-remove-highlight-position-transition.md](032-remove-highlight-position-transition.md) |
+| 031 | NER 라벨 일반화와 입력창 경계 오버레이 | [031-ner-labels-editor-overlay-bounds.md](031-ner-labels-editor-overlay-bounds.md) |
+| 030 | 옵션 테마 명시화와 선택 알약 공유 | [030-options-theme-segmented-controls.md](030-options-theme-segmented-controls.md) |
+| 029 | 입력창 강조 좌표·구조화 정보 탐지·되돌림 안정화 | [029-highlight-ner-roundtrip.md](029-highlight-ner-roundtrip.md) |
+| 028 | 전송 모달 제거·기본 처리 자동 적용·붙여넣기 검사 | [028-send-without-confirmation.md](028-send-without-confirmation.md) |
+| 027 | 확장 UI·범위 쓰기·파일 검사 재구성 | [027-extension-rebuild.md](027-extension-rebuild.md) |
+| 026 | 파일 첨부 텍스트 감지 기반 (UI·PDF·NER 제외) | [026-file-scan.md](026-file-scan.md) |
 | 025 | 일괄 처리 단축키·보호 통계 | [025-shortcut-stats.md](025-shortcut-stats.md) |
 | 024 | 문구 허용·차단 목록 | [024-phrase-lists.md](024-phrase-lists.md) |
 | 023 | 처리 구간 강조가 앞 문구까지 덮던 문제 | [023-map-range-highlight.md](023-map-range-highlight.md) |

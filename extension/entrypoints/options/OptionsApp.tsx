@@ -1,348 +1,411 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
 import { normalizeDomain } from '../../src/shared/domain';
-import { SUPPORTED_SITES } from '../../src/shared/sites';
-import {
-  addPhrase, getPhraseLists, removePhrase, type PhraseListKind, type PhraseLists,
-} from '../../src/shared/storage';
-import { ALL_PII_TYPES, type PiiType, type Settings } from '../../src/shared/types';
-import { Section, SelectField, Switch } from '../../src/ui/controls';
+import { addPhrase, clearStats, getExceptions, getStats, removePhrase, saveStats } from '../../src/shared/storage';
+import { type Detection, type PiiType, type Settings } from '../../src/shared/types';
 import { useSettings } from '../../src/ui/useSettings';
-import { StatsSection } from '../../src/ui/StatsView';
+import { useStats } from '../../src/ui/useStats';
+import { addDays, dayKey, pruneStats, summarize, type StatType } from '../../src/shared/stats';
+import { createPillControl, positionSelectionPill, setPillControlValue } from '../../src/ui/segmentedControl';
+import { DetectionTypeIcon } from '../../src/ui/DetectionTypeIcon';
+import { AddButton, SwitchControl } from '../../src/ui/controls';
+import { APP_ICON, FontAwesomeIcon } from '../../src/ui/icons';
+import { replacementFor } from '../../src/engine/transform';
 import '../../src/ui/style.css';
 
 const LABEL: Record<PiiType, string> = {
-  rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호',
-  email: '이메일', passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키',
-  name: '이름', address: '주소', company: '회사명', school: '학교',
-  invoice: '송장번호', birthdate: '생년월일', custom: '차단 문구',
+  rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
+  passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
+  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일',
 };
-
-const L1_TYPES = ALL_PII_TYPES.filter((t) =>
-  ['rrn', 'card', 'account', 'phone', 'email', 'passport', 'vehicle', 'apiKey'].includes(t),
-);
-const L2_TYPES = ALL_PII_TYPES.filter((t) => !L1_TYPES.includes(t));
-const RULE_L2_TYPES: PiiType[] = ['name', 'address', 'invoice', 'birthdate'];
-const NER_L2_TYPES: PiiType[] = ['company', 'school'];
-
-const ALERT_OPTIONS: { value: Settings['alertLevel']; label: string }[] = [
-  { value: 'low', label: '낮음 — 확실한 것만 알림' },
-  { value: 'normal', label: '보통' },
-  { value: 'high', label: '높음 — 애매한 것도 알림' },
+const statLabel = (type: StatType) => type === 'custom' ? '기타' : LABEL[type];
+const GROUPS: { title: string; types: PiiType[] }[] = [
+  { title: '형식으로 감지할 수 있는 정보', types: ['rrn', 'passport', 'card', 'account', 'phone', 'email', 'vehicle', 'apiKey'] },
+  { title: '문맥 기반으로 감지할 수 있는 정보', types: ['name', 'address', 'company', 'school', 'invoice', 'birthdate'] },
 ];
+const FORMAT_TYPES = new Set<PiiType>(GROUPS[0]!.types);
+const TABS = [
+  { id: 'general', label: '일반' }, { id: 'sites', label: '사이트' },
+  { id: 'detection', label: '탐지' }, { id: 'info', label: '정보' },
+] as const;
+type Tab = typeof TABS[number]['id'];
+type Rule = { kind: 'domain' | 'phrase'; value: string };
 
-const ACTION_OPTIONS: { value: Settings['defaultAction']; label: string }[] = [
-  { value: 'mask', label: '마스킹 (기본)' },
-  { value: 'generalize', label: '일반화' },
-];
-
-function DomainList({
-  title,
-  hint,
-  values,
-  onAdd,
-  onRemove,
-}: {
-  title: string;
-  hint: string;
-  values: string[];
-  onAdd: (domain: string) => void;
-  onRemove: (domain: string) => void;
-}) {
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
-
-  const add = () => {
-    const domain = normalizeDomain(draft);
-    if (!domain) {
-      setError('호스트명만 넣어 주세요. 예: example.com');
-      return;
-    }
-    if (values.includes(domain)) {
-      setError('이미 등록되어 있습니다.');
-      return;
-    }
-    onAdd(domain);
-    setDraft('');
-    setError('');
-  };
-
-  return (
-    <div>
-      <strong>{title}</strong>
-      <p className="hint">{hint}</p>
-      <div className="chips">
-        {values.length === 0 && <span className="note">등록된 도메인 없음</span>}
-        {values.map((domain) => (
-          <span className="chip" key={domain}>
-            {domain}
-            <button type="button" aria-label={`${domain} 삭제`} onClick={() => onRemove(domain)}>×</button>
-          </span>
-        ))}
-      </div>
-      <div className="domain-form">
-        <input
-          aria-label={`${title} 도메인`}
-          placeholder="example.com"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') add(); }}
-        />
-        <button type="button" onClick={add}>추가</button>
-      </div>
-      {error && <p className="error">{error}</p>}
-    </div>
-  );
-}
-
-/** 문구 허용·차단 목록. 도메인 목록과 같은 모양이고, 검증·저장은 storage.ts 가 맡는다 */
-function PhraseList({ kind, title, hint, placeholder, values, onChange }: {
-  kind: PhraseListKind;
-  title: string;
-  hint: string;
-  placeholder: string;
-  values: string[];
-  onChange: (next: PhraseLists) => void;
-}) {
-  const [draft, setDraft] = useState('');
-  const [error, setError] = useState('');
-
-  const add = async () => {
-    try {
-      onChange(await addPhrase(kind, draft));
-      setDraft('');
-      setError('');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '저장하지 못했습니다.');
-    }
-  };
-
-  return (
-    <div>
-      <strong>{title}</strong>
-      <p className="hint">{hint}</p>
-      <div className="chips">
-        {values.length === 0 && <span className="note">등록된 문구 없음</span>}
-        {values.map((phrase) => (
-          <span className="chip" key={phrase}>
-            {phrase}
-            <button type="button" aria-label={`${phrase} 삭제`}
-              onClick={() => void removePhrase(kind, phrase).then(onChange)}>×</button>
-          </span>
-        ))}
-      </div>
-      <div className="domain-form">
-        <input
-          aria-label={`${title} 문구`}
-          placeholder={placeholder}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void add(); }}
-        />
-        <button type="button" onClick={() => void add()}>추가</button>
-      </div>
-      {error && <p className="error">{error}</p>}
-    </div>
-  );
-}
-
-/** 문구 목록을 읽고, 다른 탭·창에서 바뀌어도 맞춘다 */
-function usePhraseLists() {
-  const [lists, setLists] = useState<PhraseLists>({ allow: [], block: [] });
+function useTheme(theme: Settings['theme'] | undefined) {
   useEffect(() => {
-    void getPhraseLists().then(setLists).catch(() => {});
-    const onChanged = (changes: Record<string, unknown>, area: string) => {
-      if (area === 'local' && ('exceptions' in changes || 'blockedPhrases' in changes)) {
-        void getPhraseLists().then(setLists).catch(() => {});
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => { document.documentElement.dataset.theme = theme === 'system' || theme === undefined ? media.matches ? 'dark' : 'light' : theme; };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+}
+
+function PillSelect<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (value: T) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  useLayoutEffect(() => {
+    const host = ref.current;
+    if (!host) return;
+    const control = createPillControl(options, value, label, (next) => onChangeRef.current(next));
+    host.replaceChildren(control);
+    const resize = new ResizeObserver(() => setPillControlValue(control, control.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.dataset.choice ?? 'mixed'));
+    resize.observe(control);
+    return () => { resize.disconnect(); control.remove(); };
+  }, []);
+  useLayoutEffect(() => {
+    const control = ref.current?.firstElementChild as HTMLElement | null;
+    if (control) setPillControlValue(control, value);
+  }, [value]);
+  return <div ref={ref} className="pill-control-host" />;
+}
+
+function SettingSection({ title, hint, action, children }: { title: string; hint?: string; action?: ReactNode; children?: ReactNode }) {
+  return <section className="section settings-row">
+    <div className="section-copy"><h2>{title}</h2>{hint && <p className="hint">{hint}</p>}</div>
+    <div className="section-control">{action}{children}</div>
+  </section>;
+}
+
+function usePhrases() {
+  const [phrases, setPhrases] = useState<string[]>([]);
+  useEffect(() => {
+    const load = () => void getExceptions().then(setPhrases).catch(() => {});
+    load();
+    const changed = (changes: Record<string, unknown>, area: string) => {
+      if (area === 'local' && 'exceptions' in changes) load();
+    };
+    browser.storage.onChanged.addListener(changed);
+    return () => browser.storage.onChanged.removeListener(changed);
+  }, []);
+  return [phrases, setPhrases] as const;
+}
+
+function SiteFavicon({ domain }: { domain: string }) {
+  const [failed, setFailed] = useState(false);
+  const favicon = new URL('chrome://favicon2/');
+  favicon.searchParams.set('size', '32');
+  favicon.searchParams.set('scale_factor', '1x');
+  favicon.searchParams.set('page_url', `https://${domain}/`);
+  return <span className="site-rule-favicon" aria-hidden="true">
+    {failed ? <FontAwesomeIcon icon={APP_ICON.globe} />
+      : <img src={favicon.toString()} alt="" onError={() => setFailed(true)} />}
+  </span>;
+}
+
+function RollingMessage({ text }: { text: string }) {
+  const lastText = useRef(text);
+  const [roll, setRoll] = useState({ from: text, to: text, active: false });
+  useEffect(() => {
+    if (lastText.current === text) return;
+    const from = lastText.current;
+    lastText.current = text;
+    setRoll({ from, to: text, active: false });
+    const frame = requestAnimationFrame(() => setRoll((current) => ({ ...current, active: true })));
+    const timer = window.setTimeout(() => setRoll({ from: text, to: text, active: false }), 300);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
+  }, [text]);
+  return <span className={`rule-message-roll${roll.active ? ' go' : ''}`}>
+    <span className="before" aria-hidden="true">{roll.from}</span>
+    <span className="after">{roll.to}</span>
+  </span>;
+}
+
+function RuleEditor({ rules, onAdd, onRemove, placeholder, addLabel, empty, siteList = false, tagList = false }: {
+  rules: Rule[]; onAdd: (value: string) => Promise<void>;
+  onRemove: (rule: Rule) => Promise<void>; placeholder: string; addLabel: string; empty: string; siteList?: boolean; tagList?: boolean;
+}) {
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!siteList || !error) return;
+    const timer = window.setTimeout(() => setError(''), 2000);
+    return () => window.clearTimeout(timer);
+  }, [error, siteList]);
+  const add = async () => {
+    if (!draft.trim()) return;
+    try { await onAdd(draft); setDraft(''); setError(''); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '규칙을 저장하지 못했어요.'); }
+  };
+  return <div className="unified-rules">
+    <div className="domain-form unified-rule-form"><input aria-label={addLabel} placeholder={placeholder} value={draft}
+      onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); void add(); }
+      }} />
+      <AddButton label={addLabel} disabled={!draft.trim()} onClick={() => void add()} />
+    </div>
+    {error && !(siteList && rules.length === 0) && <p className="error" role="alert">{error}</p>}
+    {siteList ? <div className={`site-rule-list${rules.length === 0 ? ' is-empty' : ''}`} role="list" aria-label="등록된 사이트">
+      {rules.length === 0 ? <p className={`site-rule-empty${error ? ' is-error' : ''}`} role={error ? 'alert' : undefined}>
+        <RollingMessage text={error || empty} />
+      </p> : rules.map((rule) => <div className="site-rule-pill" role="listitem" key={`${rule.kind}:${rule.value}`}>
+        <SiteFavicon domain={rule.value} />
+        <span className="site-rule-domain" title={rule.value}>{rule.value}</span>
+        <button type="button" className="rule-remove" aria-label={`${rule.value} 규칙 삭제`} onClick={() => void onRemove(rule)}>
+          <FontAwesomeIcon icon={APP_ICON.remove} aria-hidden="true" />
+        </button>
+      </div>)}
+    </div> : tagList ? <div className="phrase-rule-list" role="list" aria-label="문구 화이트리스트">
+      {rules.length === 0 ? <p className="phrase-rule-empty">{empty}</p> : rules.map((rule) => <span className="phrase-rule-tag" role="listitem" key={`${rule.kind}:${rule.value}`}>
+        <span title={rule.value}>{rule.value}</span>
+        <button type="button" className="rule-remove" aria-label={`${rule.value} 문구 삭제`} onClick={() => void onRemove(rule)}>
+          <FontAwesomeIcon icon={APP_ICON.remove} aria-hidden="true" />
+        </button>
+      </span>)}
+    </div> : rules.length === 0 ? <p className="note rule-empty">{empty}</p> : <div className="rules-table-wrap">
+      <table className="rules-table"><thead><tr><th scope="col">종류</th><th scope="col">항목</th><th scope="col" aria-label="삭제" /></tr></thead>
+        <tbody>{rules.map((rule) => <tr key={`${rule.kind}:${rule.value}`}>
+          <td>{rule.kind === 'domain' ? '사이트' : '문구'}</td><td className="rule-value">{rule.value}</td>
+          <td><button type="button" className="rule-remove" aria-label={`${rule.value} 규칙 삭제`} onClick={() => void onRemove(rule)}>
+            <FontAwesomeIcon icon={APP_ICON.remove} aria-hidden="true" />
+          </button></td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
+  </div>;
+}
+
+function StatsSummary({ period, onClear }: { period: Settings['statsPeriod']; onClear: () => void }) {
+  const { stats } = useStats();
+  const chartRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const chart = chartRef.current;
+    const section = chart?.closest('.section-control');
+    if (!chart || !section) return;
+    let observedControl: Element | null = null;
+    let resize: ResizeObserver;
+    const syncWidth = () => {
+      const control = section.querySelector('.segmented-control');
+      if (!control) return;
+      chart.style.width = `${control.getBoundingClientRect().width}px`;
+      if (control !== observedControl) {
+        if (observedControl) resize.unobserve(observedControl);
+        observedControl = control;
+        resize.observe(control);
       }
     };
-    browser.storage.onChanged.addListener(onChanged);
-    return () => browser.storage.onChanged.removeListener(onChanged);
+    resize = new ResizeObserver(syncWidth);
+    const mutations = new MutationObserver(syncWidth);
+    mutations.observe(section, { childList: true, subtree: true });
+    window.addEventListener('resize', syncWidth);
+    syncWidth();
+    return () => { mutations.disconnect(); resize.disconnect(); window.removeEventListener('resize', syncWidth); };
   }, []);
-  return [lists, setLists] as const;
+  const rangeDays = period === 'off' ? 7 : Number(period);
+  const summary = period !== 'off' && stats ? summarize(stats, dayKey(), rangeDays) : null;
+  const total = summary ? summary.total.mask + summary.total.generalize + summary.total.keep : 0;
+  const lead = summary?.byType[0];
+  const graph = stats ? summarize(stats, dayKey(), rangeDays) : null;
+  const points = graph?.byDay ?? Array.from({ length: rangeDays }, (_, index) => ({
+    day: addDays(dayKey(), index - rangeDays + 1), mask: 0, generalize: 0, keep: 0,
+  }));
+  const groupCount = period === '30' ? 4 : period === '90' ? 3 : 7;
+  const grouped = Array.from({ length: groupCount }, (_, index) => {
+    const start = Math.floor(index * points.length / groupCount);
+    const end = Math.floor((index + 1) * points.length / groupCount);
+    const days = points.slice(start, end);
+    const count = days.reduce((sum, item) => sum + item.mask + item.generalize + item.keep, 0);
+    const lastDay = days.at(-1)?.day ?? '';
+    return {
+      label: period === '30' ? `${index + 1}주` : period === '90' ? `${index + 1}달`
+        : new Date(`${lastDay}T00:00:00`).toLocaleDateString('ko-KR', { weekday: 'short' }),
+      day: lastDay,
+      count,
+    };
+  });
+  const max = Math.max(1, ...grouped.map((item) => item.count));
+  const chartTotal = grouped.reduce((sum, item) => sum + item.count, 0);
+  return <div className="stats-inline">
+    <p className="stats-summary-line">{period === 'off' ? '통계 기록을 사용하지 않아요.' : total > 0
+      ? <>{period === '7' ? '이번 주' : `최근 ${period}일`} {total}번 확인했어요{lead && <>, <DetectionTypeIcon type={lead.type} />{statLabel(lead.type)}가 가장 많아요</>}</>
+      : `최근 ${period}일 기록이 없어요.`}</p>
+    <div ref={chartRef} className={`stats-week-chart${chartTotal === 0 ? ' is-empty' : ''}${period === 'off' ? ' is-off' : ''}`} style={{ '--bar-count': groupCount } as CSSProperties}
+      role="group" aria-label={`${period === 'off' ? '기록 꺼짐, ' : chartTotal === 0 ? '기록 없음, ' : ''}${period === '30' ? '최근 30일 주별' : period === '90' ? '최근 90일 월별' : '최근 7일 날짜별'} 기록`}>
+      {grouped.map((point, index) => <div key={point.day || point.label} className="stats-chart-point" tabIndex={chartTotal > 0 ? 0 : -1}
+        aria-label={chartTotal > 0 ? `${point.label}, ${point.count}번` : undefined}
+        title={chartTotal > 0 ? `${point.label}, ${point.count}번` : undefined}>
+        <span className={`stats-chart-bar${index === grouped.length - 1 ? ' is-today' : ''}`} style={{ '--bar-height': `${Math.max(4, point.count / max * 56)}px`, '--bar-index': index } as CSSProperties} />
+        <small>{point.label}</small>
+      </div>)}
+    </div>
+    {stats && Object.keys(stats.days).length > 0 && <div className="stats-clear-row">
+      <button type="button" className="secondary" onClick={onClear}>기록 모두 삭제</button>
+    </div>}
+  </div>;
 }
 
-type ShortcutInfo = { name?: string; description?: string; shortcut?: string };
+const SAMPLE_ITEMS: { type: PiiType; text: string; alertLevel: Settings['alertLevel'] }[] = [
+  { type: 'rrn', text: '000000-0000000', alertLevel: 'low' },
+  { type: 'card', text: '0000-0000-0000-0000', alertLevel: 'low' },
+  { type: 'account', text: '000-000-000000', alertLevel: 'normal' },
+  { type: 'phone', text: '010-0000-0000', alertLevel: 'low' },
+  { type: 'email', text: 'demo@example.test', alertLevel: 'low' },
+  { type: 'passport', text: 'M00000000', alertLevel: 'normal' },
+  { type: 'vehicle', text: '00가 0000', alertLevel: 'normal' },
+  { type: 'apiKey', text: 'sk-demo-only', alertLevel: 'high' },
+  { type: 'name', text: '가상인물', alertLevel: 'normal' },
+  { type: 'address', text: '예시로 12', alertLevel: 'high' },
+  { type: 'company', text: '예시회사', alertLevel: 'high' },
+  { type: 'school', text: '예시학교', alertLevel: 'high' },
+  { type: 'invoice', text: 'INV-DEMO-01', alertLevel: 'normal' },
+  { type: 'birthdate', text: '2001년 2월 3일', alertLevel: 'normal' },
+];
+const ALERT_RANK: Record<Settings['alertLevel'], number> = { low: 0, normal: 1, high: 2 };
 
-/**
- * 단축키 목록. 키 자체는 Chrome이 관리하므로(확장이 직접 바꿀 수 없음)
- * 여기서는 현재 키를 보여 주고, 바꾸는 화면으로 바로 보내 준다.
- */
-function ShortcutSection() {
-  const [items, setItems] = useState<ShortcutInfo[] | null>(null);
-
-  useEffect(() => {
-    const load = () => {
-      void browser.commands.getAll()
-        .then((all) => setItems(all.filter((c) => c.name !== '_execute_action' && c.description)))
-        .catch(() => setItems([]));
-    };
-    load();
-    // 단축키 화면에서 키를 바꾸고 돌아오면 다시 읽는다.
-    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', load);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', load);
-    };
-  }, []);
-
-  return (
-    <Section title="단축키" hint="채팅 입력창에서 누르면 감지된 개인정보를 한 번에 처리합니다.">
-      {items === null && <p className="note">불러오는 중…</p>}
-      {items?.map((item) => (
-        <div className="shortcut-row" key={item.name}>
-          <span>{item.description}</span>
-          {item.shortcut
-            ? <kbd>{item.shortcut}</kbd>
-            : <span className="note">지정 안 됨</span>}
-        </div>
-      ))}
-      <div className="actions">
-        <button type="button" className="primary"
-          onClick={() => { void browser.tabs.create({ url: 'chrome://extensions/shortcuts' }); }}>
-          단축키 바꾸기
-        </button>
+function DetectionRow({ item, settings, onToggle }: {
+  item: (typeof SAMPLE_ITEMS)[number]; settings: Settings; onToggle: () => void;
+}) {
+  const level: Detection['level'] = FORMAT_TYPES.has(item.type) ? 'L1' : 'L2';
+  const detection: Detection = { type: item.type, level, start: 0, end: item.text.length, text: item.text, score: 1, reason: '미리보기' };
+  const typeEnabled = settings.enabledTypes[item.type];
+  const inAlertRange = ALERT_RANK[item.alertLevel] <= ALERT_RANK[settings.alertLevel];
+  const active = settings.enabled && typeEnabled && inAlertRange;
+  const result = !settings.enabled ? '보호 꺼짐' : !typeEnabled ? '감지하지 않음' : !inAlertRange
+    ? '알림 기준 밖' : replacementFor(detection, settings.defaultAction) ?? item.text;
+  return <div className={'detection-setting-row' + (active ? '' : ' is-off') + (!typeEnabled ? ' is-disabled' : '')}>
+    <div className="detection-setting-main">
+      <div className="detection-setting-title"><DetectionTypeIcon type={item.type} /><strong>{LABEL[item.type]}</strong></div>
+      <div className="detection-setting-example" aria-live="polite">
+        <span className="detection-source">{item.text}</span><span className="detection-arrow" aria-hidden="true">→</span>
+        <span key={`${settings.enabled}:${typeEnabled}:${inAlertRange}:${settings.defaultAction}:${result}`} className="detection-result roll">{result}</span>
       </div>
-      <p className="note">
-        Chrome 보안 정책상 키는 Chrome의 단축키 화면에서 바꿉니다. 다른 확장과 키가 겹치면 '지정 안 됨'으로 보일 수 있어요.
-      </p>
-    </Section>
-  );
+    </div>
+    <SwitchControl label={`${LABEL[item.type]} 감지`} checked={typeEnabled} onChange={onToggle} />
+  </div>;
 }
 
 export default function OptionsApp() {
-  const { settings, error, update, reset } = useSettings();
-  const [phrases, setPhrases] = usePhraseLists();
-
-  if (!settings) {
-    return <main className="app options"><p>설정을 불러오는 중입니다…</p>{error && <p className="error">{error}</p>}</main>;
-  }
-
-  const setType = (type: PiiType, checked: boolean) => {
-    void update({ enabledTypes: { ...settings.enabledTypes, [type]: checked } });
+  const { settings, error, update } = useSettings();
+  const [phrases, setPhrases] = usePhrases();
+  const [tab, setTab] = useState<Tab>('general');
+  const [saved, setSaved] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const navRef = useRef<HTMLElement>(null);
+  const settingsReady = settings !== null;
+  useTheme(settings?.theme);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const pill = nav?.querySelector<HTMLElement>('.options-nav-pill');
+    if (!nav || !pill) return;
+    const place = () => positionSelectionPill(nav, pill, nav.querySelector<HTMLElement>(`button[data-tab="${tab}"]`));
+    if (nav.dataset.ready !== 'true') {
+      pill.style.transition = 'none';
+      place();
+      nav.dataset.ready = 'true';
+      requestAnimationFrame(() => pill.style.removeProperty('transition'));
+    } else place();
+    const observer = new ResizeObserver(place);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [tab, settingsReady]);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+  const change = async (patch: Partial<Settings>) => {
+    setActionError('');
+    if (!(await update(patch))) return;
+    if (patch.statsPeriod && patch.statsPeriod !== 'off') {
+      try {
+        const stats = await getStats();
+        await saveStats(pruneStats(stats, dayKey(), Number(patch.statsPeriod)));
+      } catch {
+        setActionError('통계 보관 기간을 적용하지 못했어요.');
+        return;
+      }
+    }
+    setSaved(true);
   };
-
-  const setDomains = (key: 'domainAllowlist' | 'domainBlocklist', next: string[]) => {
-    const other = key === 'domainAllowlist' ? 'domainBlocklist' : 'domainAllowlist';
-    const cleaned = settings[other].filter((d) => !next.includes(d));
-    if (key === 'domainAllowlist') void update({ domainAllowlist: next, domainBlocklist: cleaned });
-    else void update({ domainBlocklist: next, domainAllowlist: cleaned });
+  const clearProtectionStats = async () => {
+    if (!window.confirm('기기에 저장된 보호 통계를 모두 삭제할까요?')) return;
+    setActionError('');
+    try {
+      await clearStats();
+      setSaved(true);
+    } catch {
+      setActionError('보호 통계를 삭제하지 못했어요.');
+    }
   };
+  if (!settings) return <main className="options-loading">설정을 불러오는 중…{error && <p className="error">{error}</p>}</main>;
 
-  return (
-    <main className="app options">
-      <header className="header">
-        <h1>개인정보 지킴이 설정</h1>
-        <p>설정은 이 브라우저에만 저장되며, 입력한 글자는 기기 밖으로 나가지 않습니다.</p>
-      </header>
+  const domainRules: Rule[] = settings.domainAllowlist.map((value) => ({ kind: 'domain', value }));
+  const phraseRules: Rule[] = phrases.map((value) => ({ kind: 'phrase', value }));
+  const addDomain = async (raw: string) => {
+    const value = normalizeDomain(raw);
+    if (!value) throw new Error('도메인 주소를 확인해 주세요. 예: mail.example.com');
+    if (settings.domainAllowlist.includes(value)) throw new Error('이미 등록된 도메인이에요.');
+    await change({ domainAllowlist: [...settings.domainAllowlist, value] });
+  };
+  const addPhraseRule = async (raw: string) => setPhrases(await addPhrase(raw));
+  const removeRule = async (rule: Rule) => {
+    if (rule.kind === 'domain') await change({ domainAllowlist: settings.domainAllowlist.filter((item) => item !== rule.value) });
+    else setPhrases(await removePhrase(rule.value));
+  };
+  const alertOptions = [{ value: 'low', label: '약함' }, { value: 'normal', label: '보통' }, { value: 'high', label: '강함' }] as const;
+  const actionOptions = [{ value: 'mask', label: '마스킹' }, { value: 'generalize', label: '일반화' }] as const;
+  const themeOptions = [{ value: 'system', label: '시스템' }, { value: 'light', label: '라이트' }, { value: 'dark', label: '다크' }] as const;
+  const statOptions = [{ value: 'off', label: '끔' }, { value: '7', label: '7일' }, { value: '30', label: '30일' }, { value: '90', label: '90일' }] as const;
 
-      <Section title="사용">
-        <Switch
-          label="보호 켜기"
-          checked={settings.enabled}
-          onChange={(checked) => void update({ enabled: checked })}
-          note="끄면 모든 입력을 검사하지 않고 전송을 막지 않습니다."
-        />
-      </Section>
-
-      <Section title="탐지 항목" hint="선택한 종류만 찾아서 알립니다.">
-        <div className="grid">
-          {L1_TYPES.map((type) => (
-            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
-              onChange={(checked) => setType(type, checked)} />
-          ))}
-        </div>
-        <div className="grid" style={{ marginTop: 12 }}>
-          {L2_TYPES.map((type) => RULE_L2_TYPES.includes(type) ? (
-            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
-              onChange={(checked) => setType(type, checked)} note="규칙 기반 정밀 검사" />
-          ) : NER_L2_TYPES.includes(type) ? (
-            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
-              onChange={(checked) => setType(type, checked)} note="로컬 NER 모델" />
-          ) : (
-            <Switch key={type} label={LABEL[type]} checked={settings.enabledTypes[type]}
-              onChange={(checked) => setType(type, checked)} />
-          ))}
-        </div>
-      </Section>
-
-      <Section title="알림과 기본 동작">
-        <div className="grid">
-          <SelectField label="알림 강도" value={settings.alertLevel}
-            options={ALERT_OPTIONS} onChange={(value) => void update({ alertLevel: value })} />
-          <SelectField label="기본 처리" value={settings.defaultAction}
-            options={ACTION_OPTIONS} onChange={(value) => void update({ defaultAction: value })} />
-        </div>
-        <p className="note">확인 창이 뜰 때 미리 선택되어 있는 값입니다. 그대로 전송도 그때 선택할 수 있습니다.</p>
-      </Section>
-
-      <ShortcutSection />
-
-      <StatsSection
-        enabled={settings.statsEnabled}
-        onToggle={(checked) => void update({ statsEnabled: checked })}
-        typeLabel={LABEL}
-      />
-
-      <Section title="도메인" hint="허용 목록의 사이트는 검사하지 않고, 차단 목록의 사이트는 더 엄격하게 알립니다.">
-        <DomainList
-          title="허용 목록"
-          hint="검사를 건너뛸 도메인"
-          values={settings.domainAllowlist}
-          onAdd={(domain) => setDomains('domainAllowlist', [...settings.domainAllowlist, domain])}
-          onRemove={(domain) => setDomains('domainAllowlist', settings.domainAllowlist.filter((d) => d !== domain))}
-        />
-        <div style={{ marginTop: 20 }}>
-          <DomainList
-            title="차단 목록"
-            hint="모든 탐지를 알림으로 보여 줄 도메인"
-            values={settings.domainBlocklist}
-            onAdd={(domain) => setDomains('domainBlocklist', [...settings.domainBlocklist, domain])}
-            onRemove={(domain) => setDomains('domainBlocklist', settings.domainBlocklist.filter((d) => d !== domain))}
-          />
-        </div>
-      </Section>
-
-      <Section title="문구" hint="허용 목록의 문구는 탐지돼도 무시하고, 차단 목록의 문구는 항상 개인정보로 잡습니다. 대소문자와 공백 개수는 구분하지 않습니다.">
-        <PhraseList
-          kind="allow"
-          title="허용 목록"
-          hint="탐지돼도 무시할 문구 (예: 회사 대표 메일, 공개된 고객센터 번호)"
-          placeholder="help@example.com"
-          values={phrases.allow}
-          onChange={setPhrases}
-        />
-        <div style={{ marginTop: 20 }}>
-          <PhraseList
-            kind="block"
-            title="차단 목록"
-            hint="탐지기가 놓쳐도 항상 잡을 문구 (예: 사내 프로젝트 코드명)"
-            placeholder="프로젝트 코드명"
-            values={phrases.block}
-            onChange={setPhrases}
-          />
-        </div>
-      </Section>
-
-      <Section title="정보">
-        <p className="note">지원 사이트: {SUPPORTED_SITES.map((pattern) => new URL(pattern).hostname).join(', ')}</p>
-        <p className="note">권한: 설정 저장(`storage`), 로컬 모델 실행(`offscreen`), 위 사이트 3곳. 개인정보 탐지 모델은 확장 안에서 실행되며 서버나 원격 모델은 없습니다.</p>
-      </Section>
-
-      {error && <p className="error">{error}</p>}
-
-      <div className="actions">
-        <button type="button" className="danger"
-          onClick={() => { if (window.confirm('설정을 기본값으로 되돌릴까요?')) void reset(); }}>
-          기본값으로 되돌리기
-        </button>
-      </div>
-
-      <p className="footer">
-        실제 민감 정보는 설정에 저장하지 않습니다. 입력 중 임시로 만든 탐지 결과는 탭을 닫으면 사라집니다.
-      </p>
+  return <div className="options-shell">
+    <aside className="options-sidebar"><div className="options-wordmark">개인 정보 지킴이</div>
+      <nav ref={navRef} className="options-nav" aria-label="설정 항목"><span className="options-nav-pill" aria-hidden="true" />{TABS.map((item) => <button key={item.id} type="button"
+        data-tab={item.id}
+        className={tab === item.id ? 'is-active' : ''} aria-current={tab === item.id ? 'page' : undefined}
+        onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
+    </aside>
+    <main className="app options options-content">
+      <header className="options-page-heading"><h1>{TABS.find((item) => item.id === tab)?.label}</h1>
+      <span className="save-status" aria-live="polite">{saved ? '✓ 저장됨' : ''}</span></header>
+      {tab === 'general' && <div className="settings-page">
+        <SettingSection title="개인 정보 보호" action={<SwitchControl label="개인 정보 보호" checked={settings.enabled} onChange={(value) => void change({ enabled: value })} />} />
+        <SettingSection title="테마" hint="화면에 표시될 UI의 테마를 설정합니다.">
+          <PillSelect label="화면 테마" value={settings.theme} options={themeOptions} onChange={(value) => void change({ theme: value })} />
+        </SettingSection>
+        <SettingSection title="기록 저장" hint="기간을 선택하면 원문 없이 날짜, 사이트, 종류별 개수만 이 기기에 보관합니다. 기본은 기록하지 않습니다." action={<PillSelect label="기록 저장 기간" value={settings.statsPeriod} options={statOptions}
+          onChange={(value) => void change({ statsPeriod: value })} />}>
+          <StatsSummary period={settings.statsPeriod} onClear={() => void clearProtectionStats()} />
+        </SettingSection>
+        <SettingSection title="단축키 지정" hint="감지된 개인 정보를 한 번에 처리할 수 있도록 단축키를 지정합니다." action={<button type="button" className="secondary"
+          onClick={() => void browser.tabs.create({ url: 'edge://extensions/shortcuts' })}>단축키 바꾸기</button>} />
+      </div>}
+      {tab === 'sites' && <div className="settings-page">
+        <SettingSection title="도메인 화이트리스트" hint="등록한 도메인에서는 개인정보 검사를 건너뜁니다.">
+          <RuleEditor siteList rules={domainRules} onAdd={addDomain} onRemove={removeRule}
+            placeholder="도메인 입력" addLabel="도메인 화이트리스트 추가" empty="등록한 도메인이 없어요." />
+        </SettingSection>
+        <SettingSection title="문구 화이트리스트" hint="등록한 문구와 일치하는 탐지는 건너뜁니다.">
+          <RuleEditor tagList rules={phraseRules} onAdd={addPhraseRule} onRemove={removeRule}
+            placeholder="문구 입력" addLabel="문구 화이트리스트 추가" empty="등록한 문구가 없어요." />
+        </SettingSection>
+      </div>}
+      {tab === 'detection' && <div className="settings-page detection-page">
+        <SettingSection title="알림 강도" hint="입력창에 표시할 탐지 범위를 고릅니다.">
+          <PillSelect label="알림 강도" value={settings.alertLevel} options={alertOptions} onChange={(value) => void change({ alertLevel: value })} />
+        </SettingSection>
+        <SettingSection title="기본 처리" hint="탐지한 정보에 적용할 기본 방식입니다.">
+          <PillSelect label="기본 처리" value={settings.defaultAction} options={actionOptions}
+            onChange={(value) => void change({ defaultAction: value })} />
+        </SettingSection>
+        <section className="detection-list-section">
+          {GROUPS.map((group) => <div className="detection-group" key={group.title}>
+            <h2>{group.title}</h2><div className="detection-setting-list">{group.types.map((type) => {
+              const item = SAMPLE_ITEMS.find((sample) => sample.type === type)!;
+              return <DetectionRow key={type} item={item} settings={settings}
+                onToggle={() => void change({ enabledTypes: { ...settings.enabledTypes, [type]: !settings.enabledTypes[type] } })} />;
+            })}</div>
+          </div>)}
+        </section>
+        <SettingSection title="파일 검사" hint="텍스트 문서와 PDF 첨부도 기기 안에서 검사합니다." action={<SwitchControl label="파일 검사" checked={settings.fileScanEnabled} onChange={(value) => void change({ fileScanEnabled: value })} />} />
+      </div>}
+      {tab === 'info' && <div className="settings-page">
+        <SettingSection title="이 기기에서만 처리" hint="입력과 첨부 파일은 브라우저 안에서 검사합니다. 원문은 저장하거나 전송하지 않습니다." />
+        <SettingSection title="버전" action={<span>v1.0.0</span>} />
+      </div>}
+      {(error || actionError) && <p className="error options-error" role="alert">{actionError || error}</p>}
     </main>
-  );
+  </div>;
 }

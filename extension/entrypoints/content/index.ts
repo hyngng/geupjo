@@ -1,94 +1,92 @@
 // 설계 문서 4장 흐름 A(입력 중 선검사) + B(전송 경로)를 연결하는 진입점
 
 import { browser } from 'wxt/browser';
-import { SUPPORTED_SITES } from '../../src/shared/sites';
 import { findAdapter } from '../../src/adapters';
-import { collectTextEntries, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
+import { collectOpenShadowRoots, collectTextEntries, deepActiveElement, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
+import { writeFailureMessage } from '../../src/adapters/editor-write';
 import { isDomainAllowlisted } from '../../src/shared/domain';
-import { getPhraseLists, getSettings } from '../../src/shared/storage';
-import type { DetectionCountResponse, Message } from '../../src/shared/messages';
+import { getExceptions, getSettings } from '../../src/shared/storage';
+import type { Message } from '../../src/shared/messages';
 import type { Detection, Settings } from '../../src/shared/types';
-import { DocumentState } from './state';
+import { choiceForDraft, DocumentState } from './state';
 import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
-import { clearHighlights, renderHighlights } from './highlight';
-import { removeBadge, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
-import { decisionKey, diffEdits, mapRange, renderPlan, type Choice } from '../../src/engine/transform';
+import { installFileWatcher } from './fileWatcher';
+import { onFileScanResult } from '../../src/files/events';
+import { clearHighlights, renderHighlights, setHighlightTheme } from './highlight';
+import { removeBadge, setContentTheme, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
+import { decisionKey, diffEdits, mapRange, planTransitionEdits, renderPlan, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
 
 export default defineContentScript({
-  matches: SUPPORTED_SITES,
+  matches: ['*://*/*'],
+  // iframe 안에 임베드된 입력 폼도 같은 규칙으로 감시한다.
+  allFrames: true,
   runAt: 'document_idle',
 
   async main() {
     if (!findAdapter()) return;
 
     let settings: Settings = await getSettings();
-    let phrases = await getPhraseLists(); // 허용·차단 문구 (설정에서 바꾸면 아래 onChanged 로 갱신)
+    const syncTheme = () => {
+      const dark = settings.theme === 'dark' || (settings.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      setContentTheme(settings.theme);
+      setHighlightTheme(dark ? 'dark' : 'light');
+    };
+    syncTheme();
+    const onSystemTheme = () => { if (settings.theme === 'system') syncTheme(); };
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onSystemTheme);
+    let phraseAllowlist = await getExceptions();
     // 화면에 있는 입력 요소마다 상태를 따로 둔다 (글자·탐지 결과·치환 맵이 서로 섞이지 않게)
     const states = new Map<HTMLElement, DocumentState>();
 
     browser.runtime.onMessage.addListener((msg: Message) => {
-      if (msg.target === 'content' && msg.kind === 'GET_DETECTION_COUNT') {
-        let count = 0;
-        for (const doc of states.values()) count += doc.visibleDetections().length;
-        return { count } satisfies DetectionCountResponse;
-      }
-      if (msg.target === 'content' && msg.kind === 'SETTINGS_CHANGED') {
-        settings = msg.settings;
-        for (const doc of states.values()) doc.settings = settings;
-      }
       if (msg.target === 'content' && msg.kind === 'APPLY_ALL') {
         applyAll(msg.choice);
       }
     });
 
-    let lastCount = -1;
-    const reportCount = () => {
-      let count = 0;
-      for (const [input, doc] of states) {
-        if (input.isConnected) count += doc.visibleDetections().length;
-      }
-      if (count === lastCount) return;
-      lastCount = count;
-      browser.runtime.sendMessage({ target: 'background', kind: 'DETECTION_COUNT', count } satisfies Message).catch(() => {});
-    };
-
     // 설정 화면·팝업에서 바꾼 값을 새로고침 없이 반영한다. (새 권한 없음)
     browser.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
-      if (changes.exceptions || changes.blockedPhrases) {
-        void getPhraseLists()
+      if (changes.exceptions) {
+        void getExceptions()
           .then((next) => {
-            phrases = next;
+            phraseAllowlist = next;
             for (const [input, doc] of states) {
-              doc.exceptions = next.allow;
-              doc.blockedPhrases = next.block;
+              doc.exceptions = next;
               doc.cache.clear(); // 목록이 바뀌면 문장별 결과를 다시 만든다
               doc.draft = null;
               if (doc.settings.enabled) void analyze(input, doc);
               refreshUI(input, doc);
             }
-            reportCount();
           })
           .catch(() => {});
       }
       if (!changes.settings) return;
+      const oldSettings = changes.settings.oldValue as Partial<Settings> | undefined;
+      const newSettings = changes.settings.newValue as Partial<Settings> | undefined;
+      const detectionKeys: (keyof Settings)[] = ['enabled', 'enabledTypes', 'alertLevel', 'domainAllowlist'];
+      const detectionChanged = detectionKeys.some((key) =>
+        JSON.stringify(oldSettings?.[key]) !== JSON.stringify(newSettings?.[key]),
+      );
       void getSettings()
         .then((next) => {
           settings = next;
+          syncTheme();
           for (const [input, doc] of states) {
             doc.settings = next;
-            doc.cache.clear(); // 종류·강도가 바뀌면 문장별 캐시를 다시 만든다
-            doc.draft = null;  // 예전 선택은 새 설정에 맞지 않으므로 버린다
+            if (detectionChanged) {
+              doc.cache.clear(); // 탐지 결과에 영향을 주는 설정만 캐시와 선택을 다시 만든다
+              doc.draft = null;
+            }
           }
-          if (!next.enabled) {
+          if (detectionChanged && !next.enabled) {
             for (const doc of states.values()) doc.detections = [];
             clearHighlights();
-          } else {
+          } else if (detectionChanged) {
             for (const [input, doc] of states) void analyze(input, doc);
           }
           for (const [input, doc] of states) refreshUI(input, doc);
-          reportCount();
         })
         .catch(() => {});
     });
@@ -96,31 +94,34 @@ export default defineContentScript({
     /** 배지에 보여 줄 상태. 선택 중에는 기준 텍스트의 항목을, 그 외에는 현재 텍스트의 항목을 쓴다. */
     const viewFor = (doc: DocumentState): BadgeView => {
       const draft = doc.draft;
-      const items = doc.visibleDetections();
+      const items = doc.visibleDetections(draft?.detections);
+      const busy = doc.isBusy();
       if (draft) {
-        const choices = draft.detections.map((d) => draft.decisions.get(decisionKey(d)) ?? 'keep');
-        const first = choices[0];
         return {
-          items: draft.detections,
-          count: items.length, // 화면에 남은 민감 정보 수. 원문으로 되돌리면 다시 1이 된다
+          items,
+          count: doc.remainingCount(),
+          busy,
           hasChanges: true,
-          choice: first && choices.every((c) => c === first) ? first : 'mixed',
+          choice: choiceForDraft(items, draft.decisions, draft.batchChoice),
+          getChoice: (detection) => draft.decisions.get(decisionKey(detection)) ?? draft.batchChoice ?? 'keep',
           toRendered: (start: number, end: number) => mapRange(start, end, draft.edits),
         };
       }
-      return { items, count: items.length, hasChanges: false, choice: 'keep' };
+      return { items, count: items.length, busy, hasChanges: false, choice: 'keep' };
     };
 
-    const refreshUI = (input: HTMLElement, doc: DocumentState) => {
+    const refreshUI = (input: HTMLElement, doc: DocumentState, previewEdits?: InlineTransition[]) => {
       const view = viewFor(doc);
       const draft = doc.draft;
       if (draft) {
-        renderHighlights(input, draft.detections.map((d) => {
-          const range = mapRange(d.start, d.end, draft.edits);
+        renderHighlights(input, doc.visibleDetections(draft.detections).map((d) => {
+          const range = mapRange(d.start, d.end, previewEdits ?? draft.edits);
           const choice = draft.decisions.get(decisionKey(d));
           return {
             key: decisionKey(d), detection: { ...d, ...range },
-            processed: choice === 'mask' || choice === 'generalize',
+            processed: draft.verifiedText === draft.renderedText &&
+              (choice === 'mask' || choice === 'generalize') &&
+              draft.verifiedEdits.some((edit) => edit.start === d.start && edit.end === d.end),
           };
         }));
       } else {
@@ -128,7 +129,6 @@ export default defineContentScript({
         renderHighlights(input, highlighted);
       }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
-      reportCount();
     };
 
     /** 선택을 바꾸면 항상 기준 텍스트에서 다시 렌더한다. 되돌리기 저널은 없다. */
@@ -142,30 +142,54 @@ export default defineContentScript({
             baseText: doc.text,
             detections: [...doc.detections],
             decisions: new Map<string, Choice>(),
+            batchChoice: null,
             renderedText: doc.text,
             edits: [],
+            verifiedText: doc.text,
+            verifiedEdits: [],
           };
           doc.draft = draft;
         }
         const current = draft;
         const previousDecisions = new Map(current.decisions);
+        const previousBatchChoice = current.batchChoice;
         const previousEdits = current.edits;
         const previousRendered = current.renderedText;
+        const previousVerifiedText = current.verifiedText;
+        const previousVerifiedEdits = current.verifiedEdits;
 
         const targets = selected.length ? selected : current.detections;
-        for (const d of targets) current.decisions.set(decisionKey(d), choice);
-        const plan = renderPlan(current.baseText, current.detections, current.decisions, doc.replacements);
+        const effectiveChoice = (detection: Detection): Choice => choice === 'generalize' && !supportsGeneralization(detection)
+          ? 'mask' : choice;
+        for (const d of targets) current.decisions.set(decisionKey(d), effectiveChoice(d));
+        const plan = renderPlan(current.baseText, current.detections, current.decisions);
+        const writeEdits = planTransitionEdits(current.baseText, previousRendered, plan.text, previousEdits, plan.edits);
+        if (plan.text !== previousRendered && writeEdits === null) {
+          current.decisions = previousDecisions;
+          showNotice(writeFailureMessage('invalid-plan'));
+          analyzeSync(input, doc);
+          return;
+        }
+        const targetKeys = new Set(targets.map(decisionKey));
+        const visibleTargets = doc.visibleDetections(current.detections);
+        const allVisibleTargetsSelected = visibleTargets.length > 0 &&
+          visibleTargets.every((detection) => targetKeys.has(decisionKey(detection)));
+        current.batchChoice = allVisibleTargetsSelected ? choice : null;
         current.edits = plan.edits;
         const token = ++doc.writeToken; // 이전에 예약된 쓰기는 더 이상 화면에 반영하지 않는다
 
         const rollback = () => {
           current.decisions = previousDecisions;
+          current.batchChoice = previousBatchChoice;
           current.edits = previousEdits;
           current.renderedText = previousRendered;
+          current.verifiedText = previousVerifiedText;
+          current.verifiedEdits = previousVerifiedEdits;
         };
+        let writeFailure: string | null = null;
         const fail = () => {
           if (doc.draft === current) rollback();
-          showNotice('입력창을 바꾸지 못했어요. 직접 수정한 뒤 다시 보내 주세요.');
+          showNotice(writeFailure ?? '입력창 변경에 실패했어요. 내용을 확인한 뒤 다시 시도해 주세요.');
           analyzeSync(input, doc); // 실패한 상태가 배지에 남지 않게 다시 읽는다
         };
 
@@ -174,18 +198,28 @@ export default defineContentScript({
           return;
         }
         current.renderedText = plan.text;
+        // 선호 상태와 배경색은 입력창 쓰기 완료를 기다리지 않고 전환 첫 프레임에 반영한다.
+        refreshUI(input, doc, previousEdits);
         const commit = () => {
           doc.pendingWrites += 1;
           const isCurrent = () => input.isConnected && doc.writeToken === token &&
             doc.draft === current && current.renderedText === plan.text;
-          return writeEditorText(input, plan.text, isCurrent).finally(() => { doc.pendingWrites -= 1; });
+          return writeEditorText(input, plan.text, isCurrent, writeEdits ?? [], previousRendered)
+            .then((result) => {
+              if (!result.ok) writeFailure = writeFailureMessage(result.reason);
+              return result.ok;
+            }).finally(() => { doc.pendingWrites -= 1; });
         };
         void transitionEditorText(
           input, previousRendered, diffEdits(previousRendered, plan.text), commit,
         ).then((ok) => {
           if (token !== doc.writeToken) return; // 그 뒤에 고른 선택이 이 결과를 대신했다
           if (!ok) fail();
-          else analyzeSync(input, doc);
+          else {
+            current.verifiedText = plan.text;
+            current.verifiedEdits = plan.edits;
+            analyzeSync(input, doc);
+          }
         }).catch(() => { if (token === doc.writeToken) fail(); });
       };
 
@@ -194,7 +228,7 @@ export default defineContentScript({
     let lastInput: HTMLElement | null = null; // 단축키를 누를 때 포커스가 잠깐 빠져 있어도 쓰도록 기억
 
     const pickInput = (): HTMLElement | null => {
-      const focused = nearestTextEntry(document.activeElement);
+      const focused = nearestTextEntry(deepActiveElement());
       if (focused && states.has(focused)) return focused;
       if (lastInput && lastInput.isConnected && states.has(lastInput)) return lastInput;
       return [...states.keys()].find((el) => el.isConnected && isVisible(el)) ?? null;
@@ -230,14 +264,32 @@ export default defineContentScript({
     const attach = (input: HTMLElement) => {
       if (states.has(input)) return;
       input.dataset.pgAttached = '1';
-      const doc = new DocumentState(settings, phrases.allow, phrases.block);
+      const doc = new DocumentState(settings, phraseAllowlist);
       doc.onChange = (changed) => refreshUI(changed, doc);
       states.set(input, doc);
       watchInput(input, doc);
     };
 
-    // 입력 요소는 사이트가 언제든 새로 만들므로 화면 전체를 주기적으로 다시 훑는다.
+    // 입력 요소는 사이트가 언제든 새로 만들거나 속성을 바꾸므로 문서와 열린 shadow root를 다시 훑는다.
+    const observedRoots = new WeakSet<Node>();
+    let scanTimer: number | undefined;
+    const observer = new MutationObserver(() => {
+      clearTimeout(scanTimer);
+      scanTimer = window.setTimeout(scan, 150);
+    });
+    const observeRoot = (root: Node) => {
+      if (observedRoots.has(root)) return;
+      observedRoots.add(root);
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['contenteditable', 'disabled', 'readonly', 'hidden'],
+      });
+    };
     const scan = () => {
+      observeRoot(document.body);
+      for (const root of collectOpenShadowRoots()) observeRoot(root);
       for (const input of collectTextEntries()) attach(input);
       for (const [input] of states) {
         if (!input.isConnected) {
@@ -245,20 +297,13 @@ export default defineContentScript({
           removeBadge(input);
         }
       }
-      reportCount();
     };
 
     scan();
 
-    let scanTimer: number | undefined;
-    new MutationObserver(() => {
-      clearTimeout(scanTimer);
-      scanTimer = window.setTimeout(scan, 150);
-    }).observe(document.body, { childList: true, subtree: true });
-
     // 숨겨져 있다가 로그인 모달 등으로 나타난 입력 요소는 포커스 순간에 붙인다.
     document.addEventListener('focusin', (e) => {
-      const input = nearestTextEntry(e.target);
+      const input = nearestTextEntry(e.target, e.composedPath());
       if (!input) return;
       attach(input);
       lastInput = input;
@@ -269,7 +314,7 @@ export default defineContentScript({
 
     document.addEventListener('focusout', () => {
       setTimeout(() => {
-        if (!nearestTextEntry(document.activeElement)) clearHighlights();
+        if (!nearestTextEntry(deepActiveElement())) clearHighlights();
       }, 0);
     }, true);
 
@@ -278,5 +323,25 @@ export default defineContentScript({
       () => [...states.keys()],
       () => settings,
     );
+
+    // 파일 감지는 업로드를 막지 않는 사후 확인이다. 원문·파일명은 표시하지 않고 건수만 알린다.
+    onFileScanResult((result) => {
+      if (result.status === 'scanned') {
+        const n = result.counts.visible;
+        showNotice(n > 0
+          ? `첨부한 파일에서 개인 정보 ${n}건을 찾았어요. 업로드 전에 확인해 주세요.`
+          : '첨부한 파일에서 표시할 개인 정보가 발견되지 않았어요.', 6000);
+      } else if (result.kind === 'pdf' && result.reason === 'empty') {
+        showNotice('PDF에서 선택할 수 있는 텍스트를 찾지 못했어요. 스캔 이미지 OCR은 지원하지 않아요.', 5500);
+      } else if (result.reason === 'too-large') {
+        showNotice('PDF가 너무 커서 검사하지 않았어요. 최대 12MB까지 검사할 수 있어요.', 5000);
+      } else if (result.status === 'error') {
+        showNotice('파일을 읽거나 검사하지 못했어요. 파일은 그대로 첨부됩니다.', 5000);
+      }
+    });
+    installFileWatcher({
+      getSettings: () => settings,
+      getExceptions,
+    });
   },
 });

@@ -1,79 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { browser } from 'wxt/browser';
-import type { DetectionCountResponse, Message } from '../../src/shared/messages';
-import { Switch } from '../../src/ui/controls';
+import type { Settings } from '../../src/shared/types';
+import { dayKey, summarize } from '../../src/shared/stats';
 import { useSettings } from '../../src/ui/useSettings';
 import { useStats } from '../../src/ui/useStats';
-import { dayKey, summarize } from '../../src/shared/stats';
+import { SwitchControl } from '../../src/ui/controls';
+import { APP_ICON, FontAwesomeIcon } from '../../src/ui/icons';
 import '../../src/ui/style.css';
 
-export default function App() {
-  const { settings, error, update } = useSettings();
-  const [count, setCount] = useState<number | null>(null);
-  const { stats } = useStats();
-
-  // 지금 보고 있는 탭의 감지 건수. 지원 사이트가 아니면 건수가 없다.
+function useTheme(theme: Settings['theme'] | undefined) {
   useEffect(() => {
-    let alive = true;
-    void (async () => {
-      try {
-        const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-        if (tab?.id === undefined) return;
-        const res = await browser.tabs.sendMessage(
-          tab.id,
-          { target: 'content', kind: 'GET_DETECTION_COUNT' } satisfies Message,
-        ) as DetectionCountResponse;
-        if (alive) setCount(res?.count ?? null);
-      } catch {
-        if (alive) setCount(null);
-      }
-    })();
-    return () => { alive = false; };
-  }, []);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => { document.documentElement.dataset.theme = theme === 'system' || theme === undefined ? media.matches ? 'dark' : 'light' : theme; };
+    apply(); media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, [theme]);
+}
 
-  if (!settings) {
-    return <main className="app popup"><p>설정을 불러오는 중입니다…</p>{error && <p className="error">{error}</p>}</main>;
-  }
+export default function App() {
+  const { settings, update } = useSettings();
+  const { stats } = useStats();
+  useTheme(settings?.theme);
+  const period = settings?.statsPeriod ?? '7';
+  const summary = stats ? summarize(stats, dayKey(), period === 'off' ? 7 : Number(period)) : null;
+  const blocked = summary?.protectedCount ?? 0;
 
-  return (
-    <main className="app popup">
-      <header className="header">
-        <h1>개인정보 지킴이</h1>
-        <p>ChatGPT · Gemini · Claude</p>
-      </header>
-
-      <div className={'status' + (settings.enabled ? '' : ' is-off')}>
-        <span className="status-dot" />
-        <span>{settings.enabled ? '보호 켜짐' : '보호 꺼짐'}</span>
-        <small>{count === null ? '' : `감지 ${count}개`}</small>
+  return <main className="popup-frame">
+    <header className="popup-heading">
+      <div className="popup-brand"><FontAwesomeIcon icon={APP_ICON.shield} className="shield-mark" aria-hidden="true" /><h1>개인정보 지킴이</h1></div>
+      <div className="popup-heading-actions">
+        <SwitchControl label="개인 정보 보호" checked={settings?.enabled ?? true} disabled={!settings}
+          className="popup-switch" onChange={(enabled) => void update({ enabled })} />
+        <button type="button" className="popup-settings-icon" aria-label="모든 설정 열기" title="모든 설정 열기"
+          onClick={() => void browser.runtime.openOptionsPage()}><FontAwesomeIcon icon={APP_ICON.settings} aria-hidden="true" /></button>
       </div>
-
-      {settings.statsEnabled && stats && (() => {
-        const week = summarize(stats, dayKey(), 7);
-        return (
-          <button type="button" className="popup-stats"
-            onClick={() => { void browser.runtime.openOptionsPage(); }}>
-            <span>최근 7일 보호</span>
-            <strong>{week.protectedCount}개</strong>
-            <small>마스킹 {week.total.mask} · 일반화 {week.total.generalize}</small>
-          </button>
-        );
-      })()}
-
-      <div className="popup-actions">
-        <Switch
-          label="보호 켜기"
-          checked={settings.enabled}
-          onChange={(checked) => void update({ enabled: checked })}
-        />
-        <button type="button" className="primary"
-          onClick={() => { void browser.runtime.openOptionsPage(); }}>
-          설정 열기
-        </button>
-      </div>
-
-      {error && <p className="error">{error}</p>}
-      <p className="footer">입력한 글자는 브라우저 밖으로 나가지 않습니다.</p>
-    </main>
-  );
+    </header>
+    <p className="popup-blocked-count" aria-live="polite">{period === 'off' ? '통계 기록 꺼짐' : <>최근 {period}일 <strong>{blocked}건</strong> 차단함</>}</p>
+  </main>;
 }

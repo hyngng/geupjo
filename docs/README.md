@@ -1,6 +1,6 @@
 ﻿# 개인정보 지킴이 — 개발 문서
 
-브라우저 안에서만 동작하는 크롬 확장이다. ChatGPT·Gemini·Claude에서 입력 중 개인정보를 감지하고, 전송할 때 확인을 받아 마스킹한 글자로 바꿔 보낸다. 외부로 보내는 데이터는 없다.
+브라우저 안에서 동작하는 크롬 확장이다. 웹페이지 입력과 첨부 파일에서 개인정보를 찾아 입력창 처리 선택지와 파일 경고를 제공한다. 원문과 탐지 값은 브라우저 밖으로 보내지 않는다.
 
 ## 문서 지도
 
@@ -13,6 +13,9 @@
 | [`05-client-ner-integration.md`](05-client-ner-integration.md) | 클라이언트 | NER 연결 구조, Step 6 확인, 실행 방법, 클라이언트 할 일 |
 | [`06-model-handoff.md`](06-model-handoff.md) | 모델 | 변환 결과, 전달 규칙, 모델 할 일, 발표 대비 |
 | [`07-animation.md`](07-animation.md) | 클라이언트 | 글자 전환·메뉴 애니메이션 규칙 (끼어들기·겹침·정리) |
+| [`08-file-scan.md`](08-file-scan.md) | 클라이언트 | 파일 첨부 텍스트 감지 범위, 인코딩·상한, 결과 전달, 한계 |
+| [`09-architecture-diagrams.md`](09-architecture-diagrams.md) | 전체 | 보고서 첨부용 C4·시퀀스·상태·클래스·ER·흐름 다이어그램 |
+| [`10-client-spec.md`](10-client-spec.md) | 클라이언트 | 모델 제외 클라이언트 프로그램 명세(기능·인터페이스·실패 정책·한계·시행착오 부록) |
 | [`model-plan.md`](model-plan.md) | 모델 | L2 모델 계획, 용어, 데이터·평가 기준 |
 | [`training-01-baseline.md`](training-01-baseline.md) | 모델 | 1차 학습 결과, 라벨별 precision/recall |
 | [`training-02-onnx-postprocess.md`](training-02-onnx-postprocess.md) | 모델 | ONNX int8 변환, 속도·정확도, 조사 후처리 |
@@ -23,7 +26,7 @@
 ## 읽는 순서
 
 - **처음 보는 팀원:** `01` → `03` → 필요한 상세 문서
-- **확장 코드를 만지는 사람:** `03` → `04` → `05`
+- **확장 코드를 만지는 사람:** `03` → `04` → `05` → 파일 첨부를 만질 때 `08`
 - **모델을 학습·전달하는 사람:** `model-plan` → `training-01`~`03` → `06`
 - **PR을 올리기 전:** `02`
 - **최근에 무엇이 바뀌었는지:** `work-log/` 최신 번호부터

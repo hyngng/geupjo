@@ -41,10 +41,14 @@ function getClassifier(): Promise<TokenClassifier> {
 
 async function infer(message: Extract<Message, { target: 'offscreen'; kind: 'NER_REQUEST' }>): Promise<NerResponse> {
   const classifier = await getClassifier();
-  const batches = await classifier(message.sentences, { aggregation_strategy: 'none', ignore_labels: [] });
-  const entities = batches.flatMap((tokens, sentence) =>
-    decodeNerTokens(message.sentences[sentence] ?? '', tokens).map((span) => ({ sentence, ...span })),
-  );
+  const entities: NerResponse['entities'] = [];
+  // 문장을 한 번에 배치하면 패딩과 배치 구성에 따라 int8 모델 점수가 달라질 수 있다.
+  // 다른 문장의 길이와 무관하게 같은 결과가 나오도록 문장별로 추론한다.
+  for (let sentence = 0; sentence < message.sentences.length; sentence++) {
+    const text = message.sentences[sentence] ?? '';
+    const [tokens = []] = await classifier([text], { aggregation_strategy: 'none', ignore_labels: [] });
+    for (const span of decodeNerTokens(text, tokens)) entities.push({ sentence, ...span });
+  }
   return { reqId: message.reqId, docId: message.docId, version: message.version, entities };
 }
 
@@ -56,6 +60,13 @@ browser.runtime.onMessage.addListener((message: Message, _sender, sendResponse) 
   }
   if (message.kind === 'NER_REQUEST') {
     void infer(message).then(sendResponse).catch(() => sendResponse(null));
+    return true;
+  }
+  if (message.kind === 'PDF_TEXT_REQUEST') {
+    void import('../../src/files/pdf')
+      .then(({ extractPdfText }) => extractPdfText(new Uint8Array(message.bytes)))
+      .then((text) => sendResponse({ reqId: message.reqId, text }))
+      .catch(() => sendResponse(null));
     return true;
   }
 });
