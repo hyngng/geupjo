@@ -4,6 +4,8 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 070 | 상태 배지 선택 UI 호버 피드백과 색상 토큰 통일 | [070-badge-choice-hover-and-tokens.md](070-badge-choice-hover-and-tokens.md) |
+| 069 | 선택 알약과 호버 배경 겹침 제거 | [069-selection-pill-hover-overlap.md](069-selection-pill-hover-overlap.md) |
 | 068 | 배지 메뉴 겹침 정리와 다크 테마 잉크 색상 분리 | [068-badge-menu-overlap-and-dark-ink.md](068-badge-menu-overlap-and-dark-ink.md) |
 | 067 | 텍스트 교체 전환을 잉크 스윕으로 교체 | [067-ink-sweep-text-transition.md](067-ink-sweep-text-transition.md) |
 | 066 | 모델 제외 클라이언트 프로그램 명세 | [066-client-spec.md](066-client-spec.md) |

@@ -44,24 +44,25 @@ function getRoot(): ShadowRoot {
     .corner { position: fixed; z-index: 2147483646; display:flex; align-items:center; width:36px; height:36px; font: 15px/1.2 system-ui,sans-serif;
               padding:0; border:0; border-radius:999px; background:transparent; color:#202124; }
     .choice-surface { box-sizing:border-box; height:46px; display:flex; align-items:center; gap:2px; padding:4px;
-                   border:1px solid #ddd; border-radius:999px; background:#fff; color:#202124; box-shadow:0 4px 18px #0003; white-space:nowrap; }
+                   border:1px solid #d5d7dc; border-radius:999px; background:#fff; color:#202127; box-shadow:0 4px 18px #0003; white-space:nowrap; }
     .corner-menu { position:absolute; left:40px; top:50%; transform:translateY(-50%); display:flex; align-items:center; gap:2px;
                    box-sizing:border-box; height:46px; max-width:0; padding:0; overflow:hidden; white-space:nowrap;
-                   border:0 solid transparent; border-radius:999px; background:#fff; color:#202124; box-shadow:0 3px 12px #0002;
+                   border:0 solid transparent; border-radius:999px; background:#fff; color:#202127; box-shadow:0 3px 12px #0002;
                    opacity:0; visibility:hidden; pointer-events:none;
                    transition:max-width .28s cubic-bezier(.2,.8,.2,1),opacity .2s,padding .28s,border-width .28s; }
-    .corner-menu.choice-surface { border-color:#ddd; box-shadow:0 4px 18px #0003; }
+    .corner-menu.choice-surface { border-color:#d5d7dc; box-shadow:0 4px 18px #0003; }
     .corner.menu-left .corner-menu { left:auto; right:40px; }
     .corner.open .corner-menu { max-width:320px; padding:4px; border-width:1px; opacity:1; visibility:visible; pointer-events:auto; }
     .segmented-control { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:2px; padding:0; }
     .segmented-control-pill { position:absolute; z-index:0; top:0; left:0; height:36px; border-radius:999px; background:#e7e8eb;
                    transition:transform .22s cubic-bezier(.2,.8,.2,1),width .22s cubic-bezier(.2,.8,.2,1),opacity .2s; pointer-events:none; }
     .choice-surface .segmented-control-option { position:relative; z-index:1; flex:0 0 auto; min-width:66px; min-height:36px;
-                   padding:7px 14px; background:transparent; color:#6c7079; font:15px/1.2 system-ui,sans-serif; }
-    .choice-surface .segmented-control-option:hover { background:transparent; }
-    .choice-surface .segmented-control-option[aria-pressed="true"] { color:#282a30; font-weight:600; }
+                   padding:7px 14px; background:transparent; color:#6c7079; font:15px/1.2 system-ui,sans-serif; transition:color .16s ease; }
+    .choice-surface .segmented-control-option:hover { background:transparent; color:#202127; }
+    .choice-surface .segmented-control-option[aria-pressed="true"] { color:#282a30; font-weight:650; }
     .corner button,.word-menu button { border:0; border-radius:999px; background:transparent; color:inherit; padding:6px 9px; font:inherit; white-space:nowrap; cursor:pointer; }
-    .corner button:hover,.word-menu button:hover { background:#f0f1f3; }
+    /* 세그먼트 선택지는 선택 알약만 배경을 갖는다. hover 배경을 겹쳐 그리지 않는다. */
+    .corner button:not(.segmented-control-option):hover,.word-menu button:not(.segmented-control-option):hover { background:#f0f1f3; }
     .corner .count { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0 8px; border-radius:50%; background:#b75a4b; color:white; font-weight:600; box-shadow:0 3px 12px #0003; transition:background-color .22s cubic-bezier(.2,.8,.2,1); }
     .corner.done .count { background:#4f805d; }
     .corner.working .count { background:#5f6368; }
@@ -78,10 +79,11 @@ function getRoot(): ShadowRoot {
     .word-menu { position:fixed; z-index:2147483647; width:max-content; max-width:calc(100vw - 16px); font:15px/1.2 system-ui,sans-serif; }
     :host([data-theme="dark"]) .corner-menu { background:#202126; color:#f0f0f2; box-shadow:0 4px 18px #0008; }
     :host([data-theme="dark"]) .segmented-control-pill { background:#45474f; }
-    :host([data-theme="dark"]) .choice-surface { border-color:#41434a; background:#202126; color:#f0f0f2; box-shadow:0 4px 18px #0008; }
+    :host([data-theme="dark"]) .choice-surface { border-color:#4a4c54; background:#202126; color:#f0f0f2; box-shadow:0 4px 18px #0008; }
     :host([data-theme="dark"]) .choice-surface .segmented-control-option { color:#b2b4bc; }
+    :host([data-theme="dark"]) .choice-surface .segmented-control-option:hover { color:#f0f0f2; }
     :host([data-theme="dark"]) .choice-surface .segmented-control-option[aria-pressed="true"] { color:#f6f6f7; }
-    :host([data-theme="dark"]) .corner button:hover,:host([data-theme="dark"]) .word-menu button:hover { background:#383a41; }
+    :host([data-theme="dark"]) .corner button:not(.segmented-control-option):hover,:host([data-theme="dark"]) .word-menu button:not(.segmented-control-option):hover { background:#383a41; }
     .sweep-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
     /* 라이트 테마 잉크: 덮개는 확장 창 배경색(--page #f7f8fa)과 같게, 검증색은 짙은 초록 */
     .ink-bar { position:absolute; box-sizing:border-box; overflow:hidden; border-radius:3px;
