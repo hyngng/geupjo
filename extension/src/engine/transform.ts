@@ -16,12 +16,12 @@ function maskName(value: string): string {
   return Array.from(value, (character) => {
     if (/\s/u.test(character)) return character;
     if (!keptFirstLetter) { keptFirstLetter = true; return character; }
-    return 'x';
+    return '*';
   }).join('');
 }
 
 function maskAll(value: string): string {
-  return Array.from(value, () => 'x').join('');
+  return Array.from(value, () => '*').join('');
 }
 
 export function mask(d: Detection): string {

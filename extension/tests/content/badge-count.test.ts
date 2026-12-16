@@ -32,7 +32,7 @@ describe('countRemainingDetections', () => {
     ]);
 
     const edits: InlineTransition[] = [
-      { start: name.start, end: name.end, replacement: '가xxx' },
+      { start: name.start, end: name.end, replacement: '가***' },
       { start: date.start, end: date.end, replacement: '****년 *월 *일' },
     ];
     expect(countRemainingDetections([name, date], decisions, edits)).toBe(0);

@@ -21,7 +21,7 @@ describe('buildAutomaticPlan', () => {
 
   it('generalizes supported contextual findings', () => {
     const plan = buildAutomaticPlan('이름: 김민준', [name], { ...base, defaultAction: 'generalize' });
-    expect(plan.text).toBe('이름: 김xx');
+    expect(plan.text).toBe('이름: 김**');
     expect(plan.actions[0]?.choice).toBe('generalize');
   });
 

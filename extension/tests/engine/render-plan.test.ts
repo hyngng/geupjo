@@ -32,12 +32,12 @@ describe('renderPlan', () => {
 
   it('L2 문맥 탐지는 일반화 결과를 만든다', () => {
     const name: Detection = { type: 'name', level: 'L2', start: 0, end: 4, text: '가짜이름', score: 0.9, reason: '가짜 문맥 결과' };
-    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('가xxx');
+    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('가***');
   });
 
   it('이름과 생년월일은 일반화 시 각각 첫 글자 보존·숫자 마스킹하고 주소는 유형명으로 바꾼다', () => {
     const cases: Array<[Detection['type'], string, string]> = [
-      ['name', '가상 인물', '가x xx'],
+      ['name', '가상 인물', '가* **'],
       ['address', '가상로 10', '주소'],
       ['birthdate', '2000년 1월 2일', '****년 *월 *일'],
     ];
@@ -49,9 +49,9 @@ describe('renderPlan', () => {
 
   it('L2 개인정보별 마스킹 형식을 보존하고 회사·학교 일반화는 한국어 항목명으로 바꾼다', () => {
     const cases: Array<[Detection['type'], string, 'mask' | 'generalize', string]> = [
-      ['name', '가상 인물', 'mask', '가x xx'],
+      ['name', '가상 인물', 'mask', '가* **'],
       ['birthdate', '2000년 1월 2일', 'mask', '****년 *월 *일'],
-      ['address', '예시로 10', 'mask', 'xxxxxx'],
+      ['address', '예시로 10', 'mask', '******'],
       ['company', '예시 회사', 'generalize', '회사'],
       ['school', '예시 학교', 'generalize', '학교'],
     ];
@@ -83,7 +83,7 @@ describe('renderPlan', () => {
     expect(render()).toBe(source);
 
     decisions.set(decisionKey(name), 'generalize');
-    expect(render()).toBe('연락처 010-1234-5678, 담당자 가xxx');
+    expect(render()).toBe('연락처 010-1234-5678, 담당자 가***');
     decisions.set(decisionKey(name), 'keep');
     expect(render()).toBe(source);
 

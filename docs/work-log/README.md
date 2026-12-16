@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 072 | 마스킹 표기를 `*`로 통일 | [072-unify-mask-asterisk.md](072-unify-mask-asterisk.md) |
 | 071 | NER 구간 점수 최댓값 집계와 문장별 추론 | [071-ner-max-score-and-per-sentence.md](071-ner-max-score-and-per-sentence.md) |
 | 070 | 상태 배지 선택 UI 호버 피드백과 색상 토큰 통일 | [070-badge-choice-hover-and-tokens.md](070-badge-choice-hover-and-tokens.md) |
 | 069 | 선택 알약과 호버 배경 겹침 제거 | [069-selection-pill-hover-overlap.md](069-selection-pill-hover-overlap.md) |
