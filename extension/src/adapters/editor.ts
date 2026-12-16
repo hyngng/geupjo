@@ -38,13 +38,42 @@ export function isVisible(el: HTMLElement): boolean {
   return style.display !== 'none' && style.visibility !== 'hidden' && style.visibility !== 'collapse';
 }
 
+/** 열린 shadow root를 모두 모은다. 닫힌 shadow root는 페이지 스크립트 밖에서 접근할 수 없다. */
+export function collectOpenShadowRoots(root: ParentNode = document): ShadowRoot[] {
+  const roots: ShadowRoot[] = [];
+  const visit = (scope: ParentNode) => {
+    for (const el of scope.querySelectorAll<HTMLElement>('*')) {
+      const shadow = el.shadowRoot;
+      if (!shadow) continue;
+      roots.push(shadow);
+      visit(shadow);
+    }
+  };
+  visit(root);
+  return roots;
+}
+
 /** 화면에 보이는 입력 요소를 모두 모은다. 중첩된 contenteditable 자식은 제외한다. */
 export function collectTextEntries(root: ParentNode = document): HTMLElement[] {
   const out: HTMLElement[] = [];
-  for (const el of root.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
-    if (!isTextEntryElement(el) || !isVisible(el) || isNestedEntry(el)) continue;
-    out.push(el);
-  }
+  const seen = new Set<HTMLElement>();
+  const visit = (scope: ParentNode) => {
+    for (const el of scope.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
+      if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el) && !seen.has(el)) {
+        seen.add(el);
+        out.push(el);
+      }
+    }
+    for (const shadow of collectOpenShadowRoots(scope)) {
+      for (const el of shadow.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
+        if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el) && !seen.has(el)) {
+          seen.add(el);
+          out.push(el);
+        }
+      }
+    }
+  };
+  visit(root);
   return out;
 }
 
@@ -53,14 +82,30 @@ function isNestedEntry(el: HTMLElement): boolean {
   return !!parent && parent !== el && (parent as HTMLElement).isContentEditable;
 }
 
-/** 이벤트가 발생한 노드에서 가장 가까운 편집기를 찾는다 (ProseMirror 내부 노드 → 편집기 루트). */
-export function nearestTextEntry(node: EventTarget | null): HTMLElement | null {
+/** 이벤트가 발생한 노드에서 가장 가까운 편집기를 찾는다 (ProseMirror 내부 노드 → 편집기 루트, shadow DOM 포함). */
+export function nearestTextEntry(node: EventTarget | null, path?: EventTarget[]): HTMLElement | null {
+  // shadow DOM 안의 이벤트는 바깥에서 host로 리타게팅되므로 composedPath에서 안쪽 편집기를 먼저 찾는다.
+  for (const target of path ?? []) {
+    if (target instanceof Element && isTextEntryElement(target)) return target;
+  }
   let el = node instanceof Element ? node : null;
   while (el) {
     if (isTextEntryElement(el)) return el;
-    el = el.parentElement;
+    if (el.parentElement) {
+      el = el.parentElement;
+      continue;
+    }
+    const root = el.getRootNode();
+    el = root instanceof ShadowRoot ? (root.host as HTMLElement) : null;
   }
   return null;
+}
+
+/** shadow DOM을 통과해 현재 포커스된 요소를 찾는다. */
+export function deepActiveElement(root: Document = document): Element | null {
+  let active: Element | null = root.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
 }
 
 export function readEditorText(el: HTMLElement): string {
@@ -126,6 +171,15 @@ export function canSendFrom(input: HTMLElement): boolean {
   if (input.closest('form')) return true;
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) return false;
   return findSendControl(input) !== null;
+}
+
+/**
+ * 전송 버튼 클릭을 가로챌 수 있는 편집기인가.
+ * form 밖의 textarea·input도 같은 영역에 전송 컨트롤이 있으면 대상이다.
+ * (Enter 규칙은 canSendFrom을 그대로 써서 검색창 Enter 같은 동작을 넓히지 않는다.)
+ */
+export function canSubmitFrom(input: HTMLElement): boolean {
+  return input.closest('form') !== null || findSendControl(input) !== null;
 }
 
 /** 원래 전송을 이어 간다. 보이는 버튼은 클릭하고, 숨은 submit 이면 form 을 제출한다. */

@@ -11,6 +11,8 @@ import { writeFailureMessage, isExtensionEditorWrite } from '../../src/adapters/
 import {
   SEND_CANDIDATE,
   canSendFrom,
+  canSubmitFrom,
+  deepActiveElement,
   findSendControl,
   isVisible,
   nearestTextEntry,
@@ -159,7 +161,7 @@ export function installSendHook(
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (resuming || event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
-    const input = nearestTextEntry(event.target);
+    const input = nearestTextEntry(event.target, event.composedPath());
     if (!input || !canSendFrom(input)) return;
     // In multiline textareas, plain Enter is normally a line break. Preserve it unless the
     // element is explicitly single-line or the user invoked the common Ctrl/Meta+Enter send form.
@@ -171,7 +173,7 @@ export function installSendHook(
     if (resuming) return;
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
-    const focused = nearestTextEntry(document.activeElement);
+    const focused = nearestTextEntry(deepActiveElement());
     const inForm = getInputs().filter((el) => form.contains(el) && readEditorText(el).trim() !== '');
     const input = focused && inForm.includes(focused) ? focused : inForm[0];
     if (!input) return;
@@ -183,11 +185,12 @@ export function installSendHook(
 
   const onClick = (event: MouseEvent) => {
     if (resuming || !event.isTrusted) return;
-    const target = event.target instanceof Element ? event.target : null;
+    const target = event.composedPath().find((node): node is Element => node instanceof Element) ?? null;
     const button = target?.closest<HTMLElement>(SEND_CANDIDATE);
     if (!button) return;
-    const focused = nearestTextEntry(document.activeElement);
-    const inputs = getInputs().filter((el) => isVisible(el) && canSendFrom(el));
+    const focused = nearestTextEntry(deepActiveElement());
+    // form 밖의 textarea·input도 같은 영역의 전송 버튼 클릭이면 가로챈다.
+    const inputs = getInputs().filter((el) => isVisible(el) && canSubmitFrom(el));
     const ordered = focused ? [focused, ...inputs.filter((el) => el !== focused)] : inputs;
     const input = ordered.find((el) => findSendControl(el) === button);
     if (!input) return;

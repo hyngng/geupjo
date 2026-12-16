@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
 import { normalizeDomain } from '../../src/shared/domain';
-import { addPhrase, getExceptions, getStats, removePhrase, saveStats } from '../../src/shared/storage';
+import { addPhrase, clearStats, getExceptions, getStats, removePhrase, saveStats } from '../../src/shared/storage';
 import { type Detection, type PiiType, type Settings } from '../../src/shared/types';
 import { useSettings } from '../../src/ui/useSettings';
 import { useStats } from '../../src/ui/useStats';
@@ -168,7 +168,7 @@ function RuleEditor({ rules, onAdd, onRemove, placeholder, addLabel, empty, site
   </div>;
 }
 
-function StatsSummary({ period }: { period: Settings['statsPeriod'] }) {
+function StatsSummary({ period, onClear }: { period: Settings['statsPeriod']; onClear: () => void }) {
   const { stats } = useStats();
   const chartRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -231,6 +231,9 @@ function StatsSummary({ period }: { period: Settings['statsPeriod'] }) {
         <small>{point.label}</small>
       </div>)}
     </div>
+    {stats && Object.keys(stats.days).length > 0 && <div className="stats-clear-row">
+      <button type="button" className="secondary" onClick={onClear}>기록 모두 삭제</button>
+    </div>}
   </div>;
 }
 
@@ -317,6 +320,16 @@ export default function OptionsApp() {
     }
     setSaved(true);
   };
+  const clearProtectionStats = async () => {
+    if (!window.confirm('기기에 저장된 보호 통계를 모두 삭제할까요?')) return;
+    setActionError('');
+    try {
+      await clearStats();
+      setSaved(true);
+    } catch {
+      setActionError('보호 통계를 삭제하지 못했어요.');
+    }
+  };
   if (!settings) return <main className="options-loading">설정을 불러오는 중…{error && <p className="error">{error}</p>}</main>;
 
   const domainRules: Rule[] = settings.domainAllowlist.map((value) => ({ kind: 'domain', value }));
@@ -352,9 +365,9 @@ export default function OptionsApp() {
         <SettingSection title="테마" hint="화면에 표시될 UI의 테마를 설정합니다.">
           <PillSelect label="화면 테마" value={settings.theme} options={themeOptions} onChange={(value) => void change({ theme: value })} />
         </SettingSection>
-        <SettingSection title="기록 저장" hint="원문 없이 날짜, 사이트, 종류별 개수만 보관합니다." action={<PillSelect label="기록 저장 기간" value={settings.statsPeriod} options={statOptions}
+        <SettingSection title="기록 저장" hint="기간을 선택하면 원문 없이 날짜, 사이트, 종류별 개수만 이 기기에 보관합니다. 기본은 기록하지 않습니다." action={<PillSelect label="기록 저장 기간" value={settings.statsPeriod} options={statOptions}
           onChange={(value) => void change({ statsPeriod: value })} />}>
-          <StatsSummary period={settings.statsPeriod} />
+          <StatsSummary period={settings.statsPeriod} onClear={() => void clearProtectionStats()} />
         </SettingSection>
         <SettingSection title="단축키 지정" hint="감지된 개인 정보를 한 번에 처리할 수 있도록 단축키를 지정합니다." action={<button type="button" className="secondary"
           onClick={() => void browser.tabs.create({ url: 'edge://extensions/shortcuts' })}>단축키 바꾸기</button>} />

@@ -14,6 +14,8 @@
 | [`06-model-handoff.md`](06-model-handoff.md) | 모델 | 변환 결과, 전달 규칙, 모델 할 일, 발표 대비 |
 | [`07-animation.md`](07-animation.md) | 클라이언트 | 글자 전환·메뉴 애니메이션 규칙 (끼어들기·겹침·정리) |
 | [`08-file-scan.md`](08-file-scan.md) | 클라이언트 | 파일 첨부 텍스트 감지 범위, 인코딩·상한, 결과 전달, 한계 |
+| [`09-architecture-diagrams.md`](09-architecture-diagrams.md) | 전체 | 보고서 첨부용 C4·시퀀스·상태·클래스·ER·흐름 다이어그램 |
+| [`10-client-spec.md`](10-client-spec.md) | 클라이언트 | 모델 제외 클라이언트 프로그램 명세(기능·인터페이스·실패 정책·한계·시행착오 부록) |
 | [`model-plan.md`](model-plan.md) | 모델 | L2 모델 계획, 용어, 데이터·평가 기준 |
 | [`training-01-baseline.md`](training-01-baseline.md) | 모델 | 1차 학습 결과, 라벨별 precision/recall |
 | [`training-02-onnx-postprocess.md`](training-02-onnx-postprocess.md) | 모델 | ONNX int8 변환, 속도·정확도, 조사 후처리 |

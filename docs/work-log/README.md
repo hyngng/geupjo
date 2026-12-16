@@ -4,6 +4,12 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 068 | 배지 메뉴 겹침 정리와 다크 테마 잉크 색상 분리 | [068-badge-menu-overlap-and-dark-ink.md](068-badge-menu-overlap-and-dark-ink.md) |
+| 067 | 텍스트 교체 전환을 잉크 스윕으로 교체 | [067-ink-sweep-text-transition.md](067-ink-sweep-text-transition.md) |
+| 066 | 모델 제외 클라이언트 프로그램 명세 | [066-client-spec.md](066-client-spec.md) |
+| 065 | 보고서 첨부용 아키텍처 다이어그램 모음 | [065-architecture-diagrams.md](065-architecture-diagrams.md) |
+| 064 | iframe·열린 shadow root·form 밖 입력창 전송 클릭 감시 | [064-all-frames-shadow-dom-send-click.md](064-all-frames-shadow-dom-send-click.md) |
+| 063 | 보호 통계 동의·삭제와 동기 탐지 지연 측정 | [063-stats-consent-clear-and-latency-check.md](063-stats-consent-clear-and-latency-check.md) |
 | 062 | 프로젝트 README.md 작성 | [062-readme-overview.md](062-readme-overview.md) |
 | 061 | 상태 배지 작업중 아이콘 파이프라인과 이메일 문맥 판정 개선 | [061-badge-working-state-and-email-context.md](061-badge-working-state-and-email-context.md) |
 | 060 | 레거시 상태·UI·저장 API 정리 | [060-remove-orphan-paths.md](060-remove-orphan-paths.md) |

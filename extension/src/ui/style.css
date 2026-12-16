@@ -219,6 +219,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline-color:
 .stats-inline { display: grid; justify-items: end; gap: 12px; }
 .stats-inline p { margin: 0; color: var(--muted); text-align: right; }
 .stats-summary-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
+.stats-clear-row { display: flex; justify-content: flex-end; margin-top: 12px; }
 .detection-type-icon { display: inline-block; width: 15px; height: 15px; flex: none; vertical-align: -2px; }
 .stats-week-chart { display: grid; grid-template-columns: repeat(var(--bar-count, 7), minmax(0, 1fr)); align-items: end; gap: 8px; width: 100%; height: 76px; margin: 16px 0 28px; transition: opacity .3s; }
 .stats-week-chart.is-off { opacity: .25; }

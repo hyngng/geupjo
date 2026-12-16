@@ -14,7 +14,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultAction: 'mask',
   domainAllowlist: [],
   idleDelayMs: 400,       // 보류 사항: 측정 후 확정
-  statsPeriod: '7',
+  // 기록은 사용자가 기간을 선택할 때만 시작한다(동의).
+  statsPeriod: 'off',
   theme: 'system',
   fileScanEnabled: true,
 };
@@ -33,8 +34,10 @@ export async function getSettings(): Promise<Settings> {
   delete oldFields.strictMode;
   // 이전 버전의 유형별 기억은 더 이상 기본 처리에 사용하지 않는다.
   delete (merged as Settings & { typeActions?: unknown }).typeActions;
-  // 구버전의 통계 스위치만 있던 설정도 보존하며, 새 기간 옵션과 동기화한다.
-  if (stored.statsPeriod === undefined && legacy.statsEnabled === false) merged.statsPeriod = 'off';
+  // 구버전의 통계 스위치만 있던 설정은 사용자가 켰던 경우에만 기록을 유지한다.
+  if (stored.statsPeriod === undefined && legacy.statsEnabled !== undefined) {
+    merged.statsPeriod = legacy.statsEnabled ? '7' : 'off';
+  }
   return merged;
 }
 
@@ -55,6 +58,11 @@ export async function getStats(): Promise<Stats> {
 
 export async function saveStats(stats: Stats): Promise<void> {
   await browser.storage.local.set({ stats });
+}
+
+/** 기기에 저장된 보호 통계를 모두 지운다. 설정(기록 기간)은 바꾸지 않는다. */
+export async function clearStats(): Promise<void> {
+  await browser.storage.local.remove('stats');
 }
 
 let legacyBlockedPhraseCleanup: Promise<void> | null = null;

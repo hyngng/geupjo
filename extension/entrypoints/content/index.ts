@@ -2,7 +2,7 @@
 
 import { browser } from 'wxt/browser';
 import { findAdapter } from '../../src/adapters';
-import { collectTextEntries, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
+import { collectOpenShadowRoots, collectTextEntries, deepActiveElement, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
 import { writeFailureMessage } from '../../src/adapters/editor-write';
 import { isDomainAllowlisted } from '../../src/shared/domain';
 import { getExceptions, getSettings } from '../../src/shared/storage';
@@ -19,6 +19,8 @@ import { decisionKey, diffEdits, mapRange, planTransitionEdits, renderPlan, supp
 
 export default defineContentScript({
   matches: ['*://*/*'],
+  // iframe 안에 임베드된 입력 폼도 같은 규칙으로 감시한다.
+  allFrames: true,
   runAt: 'document_idle',
 
   async main() {
@@ -226,7 +228,7 @@ export default defineContentScript({
     let lastInput: HTMLElement | null = null; // 단축키를 누를 때 포커스가 잠깐 빠져 있어도 쓰도록 기억
 
     const pickInput = (): HTMLElement | null => {
-      const focused = nearestTextEntry(document.activeElement);
+      const focused = nearestTextEntry(deepActiveElement());
       if (focused && states.has(focused)) return focused;
       if (lastInput && lastInput.isConnected && states.has(lastInput)) return lastInput;
       return [...states.keys()].find((el) => el.isConnected && isVisible(el)) ?? null;
@@ -268,8 +270,26 @@ export default defineContentScript({
       watchInput(input, doc);
     };
 
-    // 입력 요소는 사이트가 언제든 새로 만들므로 화면 전체를 주기적으로 다시 훑는다.
+    // 입력 요소는 사이트가 언제든 새로 만들거나 속성을 바꾸므로 문서와 열린 shadow root를 다시 훑는다.
+    const observedRoots = new WeakSet<Node>();
+    let scanTimer: number | undefined;
+    const observer = new MutationObserver(() => {
+      clearTimeout(scanTimer);
+      scanTimer = window.setTimeout(scan, 150);
+    });
+    const observeRoot = (root: Node) => {
+      if (observedRoots.has(root)) return;
+      observedRoots.add(root);
+      observer.observe(root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['contenteditable', 'disabled', 'readonly', 'hidden'],
+      });
+    };
     const scan = () => {
+      observeRoot(document.body);
+      for (const root of collectOpenShadowRoots()) observeRoot(root);
       for (const input of collectTextEntries()) attach(input);
       for (const [input] of states) {
         if (!input.isConnected) {
@@ -281,15 +301,9 @@ export default defineContentScript({
 
     scan();
 
-    let scanTimer: number | undefined;
-    new MutationObserver(() => {
-      clearTimeout(scanTimer);
-      scanTimer = window.setTimeout(scan, 150);
-    }).observe(document.body, { childList: true, subtree: true });
-
     // 숨겨져 있다가 로그인 모달 등으로 나타난 입력 요소는 포커스 순간에 붙인다.
     document.addEventListener('focusin', (e) => {
-      const input = nearestTextEntry(e.target);
+      const input = nearestTextEntry(e.target, e.composedPath());
       if (!input) return;
       attach(input);
       lastInput = input;
@@ -300,7 +314,7 @@ export default defineContentScript({
 
     document.addEventListener('focusout', () => {
       setTimeout(() => {
-        if (!nearestTextEntry(document.activeElement)) clearHighlights();
+        if (!nearestTextEntry(deepActiveElement())) clearHighlights();
       }, 0);
     }, true);
 

@@ -16,7 +16,7 @@ vi.mock('wxt/browser', () => ({
   },
 }));
 
-import { addPhrase, getExceptions, getSettings, removePhrase, saveSettings } from '../../src/shared/storage';
+import { addPhrase, clearStats, getExceptions, getSettings, getStats, removePhrase, saveSettings, saveStats } from '../../src/shared/storage';
 
 describe('storage settings and phrase allowlist', () => {
   beforeEach(() => {
@@ -45,6 +45,29 @@ describe('storage settings and phrase allowlist', () => {
     const settings = await saveSettings({ statsPeriod: 'off' });
     expect(settings.statsPeriod).toBe('off');
     expect(memory.get('settings')).not.toHaveProperty('statsEnabled');
+  });
+
+  it('statistics stay off until the user chooses a period', async () => {
+    const settings = await getSettings();
+    expect(settings.statsPeriod).toBe('off');
+  });
+
+  it('legacy statistics switch stays enabled only when it was on', async () => {
+    memory.set('settings', { statsEnabled: true });
+    expect((await getSettings()).statsPeriod).toBe('7');
+    memory.set('settings', { statsEnabled: false });
+    expect((await getSettings()).statsPeriod).toBe('off');
+  });
+
+  it('clearing protection stats removes stored counts without touching settings', async () => {
+    await saveSettings({ statsPeriod: '30' });
+    await saveStats({ schemaVersion: 1, days: { '2026-01-01': { 'chat.example': { phone: { mask: 1 } } } } });
+
+    await clearStats();
+
+    expect(memory.has('stats')).toBe(false);
+    expect(await getStats()).toEqual({ schemaVersion: 1, days: {} });
+    expect((await getSettings()).statsPeriod).toBe('30');
   });
 
   it('phrase allowlist APIs read and return one flat list', async () => {
