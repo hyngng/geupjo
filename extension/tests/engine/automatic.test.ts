@@ -25,6 +25,25 @@ describe('buildAutomaticPlan', () => {
     expect(plan.actions[0]?.choice).toBe('generalize');
   });
 
+  it('always masks invoice findings even when the default action is generalize', () => {
+    const invoice: Detection = {
+      type: 'invoice', level: 'L2', start: 4, end: 16, text: '123456789012', score: 0.9, reason: '가짜 송장 결과',
+    };
+    const plan = buildAutomaticPlan('운송장 123456789012', [invoice], { ...base, defaultAction: 'generalize' });
+    expect(plan.text).toBe('운송장 ********9012');
+    expect(plan.actions[0]?.choice).toBe('mask');
+  });
+
+  it('processes low-score NER argmax findings without a client score floor', () => {
+    const school: Detection = {
+      type: 'school', level: 'L2', start: 0, end: 4, text: '예시학교',
+      score: 0.437, reason: '로컬 NER 모델', source: 'ner',
+    };
+    const plan = buildAutomaticPlan('예시학교', [school], { ...base, defaultAction: 'generalize' });
+    expect(plan.text).toBe('학교');
+    expect(plan.actions).toHaveLength(1);
+  });
+
   it('leaves explicitly handled ranges and ignored findings untouched', () => {
     const plan = buildAutomaticPlan('연락처 010-1234-5678', [phone], base, [{ type: 'phone', start: 4, end: 17 }]);
     expect(plan.text).toBe('연락처 010-1234-5678');

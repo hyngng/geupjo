@@ -61,6 +61,16 @@ describe('renderPlan', () => {
     }
   });
 
+  it('송장번호는 마스킹·일반화 선택과 무관하게 항상 마스킹으로 적용한다', () => {
+    const text = '운송장 123456789012';
+    const invoice: Detection = {
+      type: 'invoice', level: 'L2', start: 4, end: 16, text: '123456789012', score: 0.9, reason: '가짜 송장 결과',
+    };
+    const expected = '운송장 ********9012';
+    expect(renderPlan(text, [invoice], new Map([[decisionKey(invoice), 'mask']])).text).toBe(expected);
+    expect(renderPlan(text, [invoice], new Map([[decisionKey(invoice), 'generalize']])).text).toBe(expected);
+  });
+
   it('원문으로 다시 바꾸면 저널 없이 기준 텍스트로 돌아간다', () => {
     const decisions = new Map<string, Choice>([[key, 'mask']]);
     expect(renderPlan(base, found, decisions).text).not.toBe(base);
