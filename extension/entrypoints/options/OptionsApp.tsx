@@ -357,7 +357,7 @@ export default function OptionsApp() {
           <StatsSummary period={settings.statsPeriod} onClear={() => void clearProtectionStats()} />
         </SettingSection>
         <SettingSection title="단축키 지정" hint="감지된 개인 정보를 한 번에 처리할 수 있도록 단축키를 지정합니다." action={<button type="button" className="secondary"
-          onClick={() => void browser.tabs.create({ url: 'edge://extensions/shortcuts' })}>단축키 바꾸기</button>} />
+          onClick={() => void browser.tabs.create({ url: navigator.userAgent.includes('Edg/') ? 'edge://extensions/shortcuts' : 'chrome://extensions/shortcuts' })}>단축키 바꾸기</button>} />
       </div>}
       {tab === 'sites' && <div className="settings-page">
         <SettingSection title="도메인 화이트리스트" hint="등록한 도메인에서는 개인정보 검사를 건너뜁니다.">

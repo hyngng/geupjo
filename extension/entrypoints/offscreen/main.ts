@@ -33,6 +33,7 @@ function getClassifier(): Promise<TokenClassifier> {
   if (!classifierPromise) {
     classifierPromise = pipeline('token-classification', MODEL_ID, {
       model_file_name: 'model',
+      dtype: 'fp32',
       local_files_only: true,
     }) as unknown as Promise<TokenClassifier>;
     classifierPromise.catch(() => { classifierPromise = null; });
