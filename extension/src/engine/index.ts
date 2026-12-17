@@ -57,8 +57,7 @@ export type Verdict = 'protect' | 'review' | 'ignore';
 export function judge(d: Detection, alertLevel: Settings['alertLevel']): Verdict {
   if (d.source === 'ner') {
     // NER은 argmax 라벨로 구간을 만들며 모델 평가도 확률 임계값을 쓰지 않는다.
-    // 다토큰 이름은 최댓값도 0.8 미만일 수 있어 약함에서도 0.5 이상이면 표시한다.
-    if (d.score < 0.5) return 'ignore';
+    // 클라이언트가 점수로 다시 걸러내지 않도록 argmax 구간은 모두 표시한다.
     return alertLevel === 'normal' && d.score < 0.8 ? 'review' : 'protect';
   }
   if (alertLevel === 'high') return d.score >= 0.5 ? 'protect' : 'ignore';

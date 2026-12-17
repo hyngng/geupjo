@@ -10,6 +10,7 @@ import { createContentEditableRange } from '../../src/adapters/editor-write';
 import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
 import { createPillControl, setPillControlValue, syncPillControl } from '../../src/ui/segmentedControl';
 import { applySweepEdits, sweepRanges, type SweepRange } from './sweep';
+import { resolveCoverColor, type BackgroundLayer } from './inkColor';
 
 const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹', generalize: '일반화' };
 
@@ -85,17 +86,17 @@ function getRoot(): ShadowRoot {
     :host([data-theme="dark"]) .choice-surface .segmented-control-option[aria-pressed="true"] { color:#f6f6f7; }
     :host([data-theme="dark"]) .corner button:not(.segmented-control-option):hover,:host([data-theme="dark"]) .word-menu button:not(.segmented-control-option):hover { background:#383a41; }
     .sweep-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
-    /* 라이트 테마 잉크: 덮개는 확장 창 배경색(--page #f7f8fa)과 같게, 검증색은 짙은 초록 */
+    /* 덮개는 편집기 뒤의 실제 페이지 배경색을 따른다. 찾지 못하면 라이트 테마 기본색 #f7f8fa */
     .ink-bar { position:absolute; box-sizing:border-box; overflow:hidden; border-radius:3px;
-               background:#f7f8fa; box-shadow:inset 0 0 0 1px #0000000f, 0 1px 5px #00000024;
+               background:var(--ink-cover, #f7f8fa); box-shadow:inset 0 0 0 1px #0000000f, 0 1px 5px #00000024;
                clip-path:inset(0 100% 0 0);
                transition:clip-path .07s cubic-bezier(.2,.8,.2,1),background-color .18s ease,box-shadow .18s ease,opacity .12s linear; }
     .ink-bar.covered { clip-path:inset(0); }
     .ink-bar.verified { background:#3f7350; box-shadow:inset 0 1px 0 #ffffff47, 0 1px 6px #3f735059; }
     .ink-bar.reveal { clip-path:inset(0 0 0 100%); transition:clip-path .17s cubic-bezier(.2,.8,.2,1); }
     .ink-bar.retract { opacity:0; }
-    /* 다크 테마 잉크: 덮개는 확장 창 배경색(--page #17181b)과 같게, 검증색은 낮은 채도 초록 */
-    :host([data-theme="dark"]) .ink-bar { background:#17181b; box-shadow:inset 0 0 0 1px #ffffff12, 0 1px 6px #00000099; }
+    /* 배경색을 찾지 못한 경우 다크 테마 기본 덮개 #17181b, 검증색은 낮은 채도 초록 */
+    :host([data-theme="dark"]) .ink-bar { background:var(--ink-cover, #17181b); box-shadow:inset 0 0 0 1px #ffffff12, 0 1px 6px #00000099; }
     :host([data-theme="dark"]) .ink-bar.verified { background:#356347; box-shadow:inset 0 1px 0 #ffffff26, 0 1px 7px #00000099; }
     @media (prefers-reduced-motion: reduce) { .corner-menu,.ink-bar { transition:none !important; } .corner .count-glyph.enter,.corner.working .count svg { animation:none; } }
     button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
@@ -324,6 +325,22 @@ function applySweepBarPhase(bar: HTMLDivElement, phase: SweepPhase) {
   if (phase === 'reveal') bar.classList.add('reveal');
 }
 
+function readCoverColor(input: HTMLElement): string | null {
+  const layers: BackgroundLayer[] = [];
+  let node: Element | null = input;
+  while (node) {
+    const style = getComputedStyle(node);
+    layers.push({ backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage });
+    if (node.parentElement) {
+      node = node.parentElement;
+    } else {
+      const root = node.getRootNode();
+      node = root instanceof ShadowRoot ? root.host : null;
+    }
+  }
+  return resolveCoverColor(layers);
+}
+
 function refreshSweepGeometry(sweep: SweepState) {
   if (sweep.disposed) return;
   const { input } = sweep;
@@ -337,6 +354,9 @@ function refreshSweepGeometry(sweep: SweepState) {
   const fullyVisible = visible.left === rect.left && visible.top === rect.top &&
     visible.right === rect.right && visible.bottom === rect.bottom;
   sweep.layer.style.display = 'block';
+  const coverColor = readCoverColor(input);
+  if (coverColor) sweep.layer.style.setProperty('--ink-cover', coverColor);
+  else sweep.layer.style.removeProperty('--ink-cover');
   Object.assign(sweep.layer.style, {
     left: `${visible.left}px`, top: `${visible.top}px`,
     width: `${visible.right - visible.left}px`, height: `${visible.bottom - visible.top}px`,

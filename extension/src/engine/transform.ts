@@ -76,10 +76,10 @@ export function generalize(d: Detection): string | null {
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
-    case 'invoice': return '[송장번호]';
     case 'card':
     case 'account':
     case 'passport':
+    case 'invoice':
       return null;
     default: {
       const exhaustive: never = d.type;
