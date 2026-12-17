@@ -8,6 +8,10 @@ const NAME_PATTERNS = [
 const LABELED_PERSON = /(?:이름|성명|배우자|자녀|담당자)\s*[:：]\s*([가-힣]{2,4})(?=$|[\s,;()])/gm;
 const LABELED_COMPANY = /(?:회사명|회사)\s*[:：]\s*([^\r\n,;]{2,40})/gm;
 const LABELED_SCHOOL = /(?:학교명|학교)\s*[:：]\s*([^\r\n,;]{2,40})/gm;
+// NER 모델이 학교명을 회사명으로 보내거나 조각내는 경우를 규칙으로 보완한다.
+// 학교 종류 접미사가 붙은 고유 이름만 찾고, "대학교 때" 같은 일반 명사는 제외한다.
+const SCHOOL_NAME = /([가-힣]{2,10}(?:초등학교|중학교|고등학교|대학교|대학|초교|고교))/g;
+const GENERIC_SCHOOL_STEMS = new Set(['국립', '사립', '공립', '온라인', '사이버', '일반', '특수', '우리']);
 const ADDRESS = /(?:(?:[가-힣]+(?:시|도)\s+))?(?:[가-힣0-9]+(?:시|군|구|읍|면|동|리)\s+){1,3}[가-힣0-9]+(?:대로|로|길)\s*\d+(?:-\d+)?(?:\s+\d+(?:동|호)){0,2}/g;
 const DATE = /(?:\d{4}[-/.]\s*\d{1,2}[-/.]\s*\d{1,2}|\d{4}년\s*\d{1,2}월\s*\d{1,2}일)/g;
 const NUMBER = /\d{10,14}/g;
@@ -58,6 +62,14 @@ export function detectL2Rules(text: string): Detection[] {
       const start = match.index! + match[0].lastIndexOf(raw) + raw.indexOf(value);
       add(out, text, type, start, start + value.length, reason);
     }
+  }
+
+  for (const match of text.matchAll(SCHOOL_NAME)) {
+    const value = match[1];
+    if (!value) continue;
+    const stem = value.replace(/(?:초등학교|중학교|고등학교|대학교|대학|초교|고교)$/, '');
+    if (!stem || GENERIC_SCHOOL_STEMS.has(stem)) continue;
+    add(out, text, 'school', match.index!, match.index! + value.length, '학교명 접미사 형식');
   }
 
   for (const match of text.matchAll(ADDRESS)) {

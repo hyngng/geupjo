@@ -43,20 +43,40 @@ describe('decodeNerTokens', () => {
     };
     expect(judge(detection, 'normal')).toBe('review');
     expect(judge(detection, 'low')).toBe('protect');
-    expect(judge({ ...detection, score: 0.45 }, 'normal')).toBe('ignore');
+    expect(judge({ ...detection, score: 0.45 }, 'normal')).toBe('review');
+    expect(judge({ ...detection, score: 0.45 }, 'low')).toBe('protect');
+    expect(judge({ ...detection, score: 0.45 }, 'high')).toBe('protect');
   });
 
-  it('주소·학교·회사·생년월일 라벨을 generalization 타입에 맞춰 보존한다', () => {
-    const spans = decodeNerTokens('주소 입니다 학교 회사 생일', [
+  it('낮은 점수의 NER argmax 학교 구간도 클라이언트가 버리지 않는다', () => {
+    const text = '예시학교';
+    const spans = decodeNerTokens(text, [
+      { entity: 'B-SCHOOL', score: 0.437, index: 1, word: '예시' },
+      { entity: 'I-SCHOOL', score: 0.36, index: 2, word: '##학교' },
+    ]);
+    expect(spans).toEqual([{ type: 'school', start: 0, end: 4, score: 0.437 }]);
+
+    const detection = {
+      type: 'school' as const, level: 'L2' as const, start: 0, end: 4,
+      text, score: spans[0]!.score, reason: '로컬 NER 모델', source: 'ner' as const,
+    };
+    expect(judge(detection, 'normal')).toBe('review');
+    expect(judge(detection, 'low')).toBe('protect');
+    expect(judge(detection, 'high')).toBe('protect');
+  });
+
+  it('주소·학교·회사·송장·생년월일 라벨을 generalization 타입에 맞춰 보존한다', () => {
+    const spans = decodeNerTokens('주소 입니다 학교 회사 송장 생일', [
       { entity: 'B-ADDRESS', score: 0.9, index: 1, word: '주소' },
       { entity: 'O', score: 0.99, index: 2, word: '입니다' },
       { entity: 'B-SCHOOL', score: 0.8, index: 3, word: '학교' },
       { entity: 'B-COMPANY', score: 0.85, index: 4, word: '회사' },
-      { entity: 'B-BIRTH', score: 0.95, index: 5, word: '생일' },
+      { entity: 'B-INVOICE', score: 0.88, index: 5, word: '송장' },
+      { entity: 'B-BIRTH', score: 0.95, index: 6, word: '생일' },
     ]);
 
-    expect(spans.map(({ type }) => type)).toEqual(['address', 'school', 'company', 'birthdate']);
-    expect(spans.map(({ start, end }) => [start, end])).toEqual([[0, 2], [7, 9], [10, 12], [13, 15]]);
+    expect(spans.map(({ type }) => type)).toEqual(['address', 'school', 'company', 'invoice', 'birthdate']);
+    expect(spans.map(({ start, end }) => [start, end])).toEqual([[0, 2], [7, 9], [10, 12], [13, 15], [16, 18]]);
   });
 
   it('표면형이 원문에 없으면 엉뚱한 원문 구간으로 추정하지 않는다', () => {

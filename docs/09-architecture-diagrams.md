@@ -266,10 +266,10 @@ flowchart LR
     MERGE --> CACHE["문장별 cache<br/>탐지 위치는 문장 기준"]
     MERGE_NER --> CACHE
 
-    CACHE --> JUDGE{"judge(alertLevel)"}
-    JUDGE -->|"0.8 이상"| PROTECT["protect<br/>밑줄·배지·전송 시 처리"]
-    JUDGE -->|"보통: 0.5~0.8"| REVIEW["review<br/>표시·처리 대상"]
-    JUDGE -->|"미만 또는 비활성"| IGNORE["ignore"]
+    CACHE --> JUDGE{"judge(alertLevel)<br/>NER argmax는 점수로 버리지 않음"}
+    JUDGE -->|"protect"| PROTECT["protect<br/>밑줄·배지·전송 시 처리"]
+    JUDGE -->|"review"| REVIEW["review<br/>표시·처리 대상"]
+    JUDGE -->|"ignore (비-NER 저점수·비활성)"| IGNORE["ignore"]
     PROTECT --> COLLECT["collect()<br/>문장 offset을 더해 전체 위치로 변환"]
     REVIEW --> COLLECT
     COLLECT --> UI["밑줄·배지·draft 기준"]

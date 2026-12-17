@@ -1,3 +1,5 @@
+import { parentAcrossShadow } from './editor';
+
 export interface Bounds { left: number; top: number; right: number; bottom: number }
 
 export interface ClipRegion {
@@ -30,7 +32,7 @@ export function intersectVisibleBounds(editor: Bounds, viewport: Bounds, clips: 
 /** Measure the visible viewport of an editor, including scroll and overflow-clipping ancestors. */
 export function getVisibleEditorBounds(input: HTMLElement, editor: DOMRect): Bounds {
   const clips: ClipRegion[] = [];
-  for (let ancestor = input.parentElement; ancestor; ancestor = ancestor.parentElement) {
+  for (let ancestor = parentAcrossShadow(input); ancestor; ancestor = parentAcrossShadow(ancestor)) {
     const style = getComputedStyle(ancestor);
     const clipX = !['visible', 'unset', 'initial'].includes(style.overflowX);
     const clipY = !['visible', 'unset', 'initial'].includes(style.overflowY);

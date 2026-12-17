@@ -32,14 +32,14 @@ describe('renderPlan', () => {
 
   it('L2 문맥 탐지는 일반화 결과를 만든다', () => {
     const name: Detection = { type: 'name', level: 'L2', start: 0, end: 4, text: '가짜이름', score: 0.9, reason: '가짜 문맥 결과' };
-    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('가***');
+    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('누군가');
   });
 
-  it('이름과 생년월일은 일반화 시 각각 첫 글자 보존·숫자 마스킹하고 주소는 유형명으로 바꾼다', () => {
+  it('이름·주소·생년월일은 일반화 시 각각 누군가·어딘가·언젠가로 바꾼다', () => {
     const cases: Array<[Detection['type'], string, string]> = [
-      ['name', '가상 인물', '가* **'],
-      ['address', '가상로 10', '주소'],
-      ['birthdate', '2000년 1월 2일', '****년 *월 *일'],
+      ['name', '가상 인물', '누군가'],
+      ['address', '가상로 10', '어딘가'],
+      ['birthdate', '2000년 1월 2일', '언젠가'],
     ];
     for (const [type, text, label] of cases) {
       const detection: Detection = { type, level: 'L2', start: 0, end: text.length, text, score: 0.9, reason: '가짜 NER 결과' };
@@ -59,6 +59,16 @@ describe('renderPlan', () => {
       const detection: Detection = { type, level: 'L2', start: 0, end: text.length, text, score: 0.9, reason: '가짜 L2 결과' };
       expect(renderPlan(text, [detection], new Map([[decisionKey(detection), choice]])).text).toBe(expected);
     }
+  });
+
+  it('송장번호는 마스킹·일반화 선택과 무관하게 항상 마스킹으로 적용한다', () => {
+    const text = '운송장 123456789012';
+    const invoice: Detection = {
+      type: 'invoice', level: 'L2', start: 4, end: 16, text: '123456789012', score: 0.9, reason: '가짜 송장 결과',
+    };
+    const expected = '운송장 ********9012';
+    expect(renderPlan(text, [invoice], new Map([[decisionKey(invoice), 'mask']])).text).toBe(expected);
+    expect(renderPlan(text, [invoice], new Map([[decisionKey(invoice), 'generalize']])).text).toBe(expected);
   });
 
   it('원문으로 다시 바꾸면 저널 없이 기준 텍스트로 돌아간다', () => {
@@ -83,7 +93,7 @@ describe('renderPlan', () => {
     expect(render()).toBe(source);
 
     decisions.set(decisionKey(name), 'generalize');
-    expect(render()).toBe('연락처 010-1234-5678, 담당자 가***');
+    expect(render()).toBe('연락처 010-1234-5678, 담당자 누군가');
     decisions.set(decisionKey(name), 'keep');
     expect(render()).toBe(source);
 
@@ -213,7 +223,7 @@ describe('planTransitionEdits', () => {
     const edits = planTransitionEdits(baseText, generalized.text, masked.text, generalized.edits, masked.edits);
 
     expect(edits).not.toBeNull();
-    expect(edits).toHaveLength(1); // 이름·생년월일은 일반화와 마스킹 결과가 같아 주소 범위만 바뀐다.
+    expect(edits).toHaveLength(3); // 이름·생년월일·주소 모두 일반화와 마스킹 결과가 달라 각 범위를 쓴다.
     expect(validateWritePlan(generalized.text, masked.text, edits!)).toBe(true);
   });
 
