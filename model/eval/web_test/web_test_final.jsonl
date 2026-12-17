@@ -1,0 +1,566 @@
+{"id": "gm25-001", "text": "받는 사람 김민석이고 경기도 수원시 영통구 청명로 42 해솔빌 A동 401호로 보내 주세요.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 24, "end": 30, "type": "ADDRESS"}, {"start": 31, "end": 42, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-002", "text": "혹시 부재중이면 문 앞에 놔주시고 은하로15번길 18 3층 302호 공동현관 비밀번호는 문자로 다시 남길게요.", "spans": [{"start": 19, "end": 29, "type": "ADDRESS"}, {"start": 30, "end": 37, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-003", "text": "서울 마포구 연남로 73 다온타워 6층 다온소프트 앞으로 택배 보냈는데 내일 도착하겠죠?", "spans": [{"start": 7, "end": 13, "type": "ADDRESS"}, {"start": 14, "end": 21, "type": "ADDRESS"}, {"start": 22, "end": 27, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-004", "text": "주문할 때 박지훈으로 넣었는데 받는 곳을 부산 해운대구 달맞이로 114 102동 1503호로 변경하고 싶습니다.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 31, "end": 39, "type": "ADDRESS"}, {"start": 40, "end": 50, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-005", "text": "새벽배송 시킬 건데 인천 연수구 송도대로 205 푸른아파트 201동 804호 경비실에 맡겨도 될까요?", "spans": [{"start": 18, "end": 26, "type": "ADDRESS"}, {"start": 27, "end": 42, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-006", "text": "수령인 이수빈 생일선물로 나가는 거라 영수증은 빼주시고 대전 유성구 온천로8길 29 204호로 부탁해요.", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 38, "end": 46, "type": "ADDRESS"}, {"start": 47, "end": 51, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-007", "text": "광주 서구 상무대로 91 한결빌딩 4층 한결물산으로 퀵 보내실 때 기사님 연락처 좀 알려주세요.", "spans": [{"start": 6, "end": 13, "type": "ADDRESS"}, {"start": 14, "end": 21, "type": "ADDRESS"}, {"start": 22, "end": 26, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-008", "text": "대구 수성구 범어로 66 별빛오피스텔 709호인데 엘리베이터 점검 중이라 좀 늦으실 수도 있어요.", "spans": [{"start": 7, "end": 13, "type": "ADDRESS"}, {"start": 14, "end": 25, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-009", "text": "선물 포장해서 최예린 앞으로 보내주시면 되고요 주소는 서울 송파구 올림픽로35길 14 2층 201호예요.", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 37, "end": 47, "type": "ADDRESS"}, {"start": 48, "end": 55, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-010", "text": "울산 남구 삼산로 158 새롬상가 1층 새롬베이커리로 냉동 생지 10박스 발주 넣었습니다.", "spans": [{"start": 6, "end": 13, "type": "ADDRESS"}, {"start": 14, "end": 21, "type": "ADDRESS"}, {"start": 22, "end": 28, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-011", "text": "방금 주문 완료했고요 제주 제주시 노형로 37 하늘채 103동 502호로 안전하게 배송 부탁드립니다.", "spans": [{"start": 19, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 39, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-012", "text": "수령인명 김서진 아님 정우진으로 수정해 주세요 경기도 성남시 분당구 판교로 241 8층 넥스트코어입니다.", "spans": [{"start": 5, "end": 8, "type": "NAME"}, {"start": 12, "end": 15, "type": "NAME"}, {"start": 38, "end": 45, "type": "ADDRESS"}, {"start": 46, "end": 48, "type": "ADDRESS"}, {"start": 49, "end": 54, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-013", "text": "직거래 가능하신가요 저 성균관대 쪽이라 저녁 7시쯤이면 편할 것 같아요.", "spans": [{"start": 13, "end": 17, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-014", "text": "반택 말고 일반택배로 원하시면 강민지 이름으로 입금 확인 후 경기도 용인시 기흥구 구갈로 53 105동 1201호로 발송해 드릴게요.", "spans": [{"start": 17, "end": 20, "type": "NAME"}, {"start": 46, "end": 52, "type": "ADDRESS"}, {"start": 53, "end": 63, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-015", "text": "쿨거하시면 택포로 해드려요 저는 중앙대 졸업생이라 상태 깨끗한 전공책 많습니다.", "spans": [{"start": 18, "end": 21, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-016", "text": "구매 원하시는 조현우님 서울 광진구 아차산로 312 그린빌라 301호 맞으시죠?", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 20, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 38, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-017", "text": "아까 채팅 드린 윤서아인데요 내일 오후에 청솔문구 앞에서 뵐 수 있을까요?", "spans": [{"start": 9, "end": 12, "type": "NAME"}, {"start": 23, "end": 27, "type": "COMPANY"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-018", "text": "서울 강서구 화곡로 198 가온하우스 402호로 보내주시면 되고요 입금자명은 장동혁입니다.", "spans": [{"start": 7, "end": 14, "type": "ADDRESS"}, {"start": 15, "end": 25, "type": "ADDRESS"}, {"start": 43, "end": 46, "type": "NAME"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-019", "text": "경희대 재학생이시면 네고 조금 더 해드릴게요 상태 거의 새거예요.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-020", "text": "혹시 임하은님 맞으신가요 충남 천안시 서북구 불당로 84 503호 송장 번호 문자로 보냈습니다.", "spans": [{"start": 3, "end": 6, "type": "NAME"}, {"start": 25, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 36, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-021", "text": "노트북 가방 팔아요 한양대 다니면서 한 학기만 썼고 스크래치 없습니다.", "spans": [{"start": 11, "end": 14, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-022", "text": "직장 근처라 평일 낮에는 서울 강남구 테헤란로77길 22 11층 가온테크에서 거래 가능합니다.", "spans": [{"start": 21, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 35, "type": "ADDRESS"}, {"start": 36, "end": 40, "type": "COMPANY"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-023", "text": "아까 전화 통화했던 한승민이에요 강원 원주시 단구로 109 202호로 착불 보내주세요.", "spans": [{"start": 11, "end": 14, "type": "NAME"}, {"start": 25, "end": 32, "type": "ADDRESS"}, {"start": 33, "end": 37, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-024", "text": "건국대 편입 준비하시는 분께 교재 일괄 양도합니다 댓글 주세요.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-025", "text": "성명: 오지민 / 생년월일: 1998년 5월 14일 / 출신학교: 숙명여자대학교", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 16, "end": 28, "type": "BIRTH"}, {"start": 37, "end": 44, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-026", "text": "신청자 서태양, 생일 2001.11.03, 주소 경기도 고양시 일산동구 중앙로 1120 304동 901호", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 12, "end": 22, "type": "BIRTH"}, {"start": 40, "end": 48, "type": "ADDRESS"}, {"start": 49, "end": 58, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-027", "text": "이름: 신유진 / 생년월일: 950821 / 소속: 미소디자인", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 16, "end": 22, "type": "BIRTH"}, {"start": 29, "end": 34, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-028", "text": "회원가입 정보 수정 요청합니다. 권준호, 1992-02-19, 인하대학교 졸업.", "spans": [{"start": 18, "end": 21, "type": "NAME"}, {"start": 23, "end": 33, "type": "BIRTH"}, {"start": 35, "end": 40, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-029", "text": "보호자 성함: 황미영 / 자녀 생년월일: 2015년 9월 8일 / 재학: 서울초등학교", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 23, "end": 34, "type": "BIRTH"}, {"start": 41, "end": 47, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-030", "text": "입사지원서 제출: 안도윤 (1999년 12월 27일생), 부산대학교 컴퓨터공학과", "spans": [{"start": 10, "end": 13, "type": "NAME"}, {"start": 15, "end": 28, "type": "BIRTH"}, {"start": 32, "end": 37, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-031", "text": "성함 송채원 / 생년월일 03월 04일 / 직장 푸른물류", "spans": [{"start": 3, "end": 6, "type": "NAME"}, {"start": 14, "end": 21, "type": "BIRTH"}, {"start": 27, "end": 31, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-032", "text": "예약자 류성현, 생년월일 1989년 7월 30일, 연락처는 별도 기재했습니다.", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 14, "end": 26, "type": "BIRTH"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-033", "text": "장학생 신청: 홍지우, 2003년 1월 12일생, 전남대학교", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 13, "end": 25, "type": "BIRTH"}, {"start": 28, "end": 33, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-034", "text": "지민아 너 생일 4월 18일 맞지? 이번에 뭐 갖고 싶은 거 있어?", "spans": [{"start": 0, "end": 2, "type": "NAME"}, {"start": 9, "end": 15, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-035", "text": "야 현준아 나 다음 달에 별빛미디어로 이직하기로 했어 ㅋㅋ", "spans": [{"start": 2, "end": 4, "type": "NAME"}, {"start": 14, "end": 19, "type": "COMPANY"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-036", "text": "언니 저 이화여대 붙었어요!! ㅠㅠ 진짜 너무 기뻐요", "spans": [{"start": 5, "end": 9, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-037", "text": "우리 엄마 생신이 10월 22일이라 이번 주말에 가족끼리 밥 먹기로 했어.", "spans": [{"start": 10, "end": 17, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-038", "text": "이하준야 너 동국대 축제 간다며? 나도 거기 놀러 갈래!", "spans": [{"start": 0, "end": 3, "type": "NAME"}, {"start": 7, "end": 10, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-039", "text": "내 생일 97년 6월 15일인데 다들 까먹은 거 아니지? ㅠㅠ", "spans": [{"start": 5, "end": 15, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-040", "text": "아빠 회사 태양엔지니어링 주소가 서울 구로구 디지털로32길 45 501호 맞나?", "spans": [{"start": 6, "end": 13, "type": "COMPANY"}, {"start": 25, "end": 35, "type": "ADDRESS"}, {"start": 36, "end": 40, "type": "ADDRESS"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-041", "text": "저 숭실대 다니는 사람인데 근처 맛집 추천 좀 해주세요!", "spans": [{"start": 2, "end": 5, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-042", "text": "친구가 8월 9일이 생일이라는데 20대 초반 남자 선물 뭐가 좋을까요?", "spans": [{"start": 4, "end": 9, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-043", "text": "홍익대 미대 입시 준비하시는 분들 포트폴리오 학원 어디 다니세요?", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-044", "text": "저는 아주대 졸업하고 지금 한빛시스템에서 백엔드 개발자로 일하고 있습니다.", "spans": [{"start": 3, "end": 6, "type": "SCHOOL"}, {"start": 15, "end": 20, "type": "COMPANY"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-045", "text": "안녕하세요 이번에 새로 합류한 김서윤입니다. 연세대학교에서 심리학을 전공했고 생일은 1996년 3월 25일입니다.", "spans": [{"start": 17, "end": 20, "type": "NAME"}, {"start": 25, "end": 30, "type": "SCHOOL"}, {"start": 47, "end": 59, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm25-046", "text": "반갑습니다 저는 고려대학교 경영학과 출신 박도현이라고 합니다. 잘 부탁드립니다.", "spans": [{"start": 9, "end": 14, "type": "SCHOOL"}, {"start": 23, "end": 26, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm25-047", "text": "안녕하세요 한빛초등학교 3학년 2반 이준서 학부모입니다. 내일 체험학습 관련해서 문의드립니다.", "spans": [{"start": 6, "end": 12, "type": "SCHOOL"}, {"start": 20, "end": 23, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm25-048", "text": "우리 아이가 2017년 5월 2일생이라 올해 푸른유치원에 입학했습니다.", "spans": [{"start": 7, "end": 18, "type": "BIRTH"}, {"start": 25, "end": 30, "type": "SCHOOL"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm25-049", "text": "금일 오후 3시에 다올컨설팅 최진호 담당자님과 미팅 일정 잡아두었습니다.", "spans": [{"start": 10, "end": 15, "type": "COMPANY"}, {"start": 16, "end": 19, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm25-050", "text": "제 생일이 11월 29일인데 올해는 평일이라 주말에 미리 파티하려고요.", "spans": [{"start": 6, "end": 13, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm25-051", "text": "주문하신 상품은 12월 24일 이전에 출고될 예정입니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-052", "text": "이번 축제 날짜가 5월 15일부터 17일까지라는데 벌써 기대되네요.", "spans": [], "kind": "반례-생일", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-053", "text": "우리 다음 주 수요일 3월 18일에 강남에서 볼까?", "spans": [], "kind": "반례-생일", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-054", "text": "제출 마감일은 2026년 11월 30일 오후 6시까지입니다.", "spans": [], "kind": "반례-생일", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-055", "text": "중간고사 시험 기간은 10월 12일부터 10월 16일까지로 확정되었습니다.", "spans": [], "kind": "반례-생일", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm25-056", "text": "우유 유통기한이 2026-12-25까지라 빨리 마셔야겠어요.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm25-057", "text": "창립기념일 행사는 4월 3일에 진행할 계획입니다.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm25-058", "text": "95년생인데 사이즈 L 입으면 좀 클까요?", "spans": [], "kind": "반례-생일", "situation": "중고거래", "author": "gemini", "note": "나이·출생연도만 있음"}
+{"id": "gm25-059", "text": "서울 강서구 쪽으로 배송 가능하신지 궁금합니다.", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm25-060", "text": "지하철 2호선 4번 출구 앞에서 6시에 만나자!", "spans": [], "kind": "반례-주소", "situation": "메신저", "author": "gemini", "note": "지하철 출구 번호"}
+{"id": "gm25-061", "text": "본관 202호 강의실 너무 추워서 겉옷 챙겨와야 할 듯.", "spans": [], "kind": "반례-주소", "situation": "커뮤니티", "author": "gemini", "note": "기관 안 호실"}
+{"id": "gm25-062", "text": "회의는 3층 대회의실에서 진행할 예정입니다.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm25-063", "text": "호텔 805호 체크인하고 바로 밥 먹으러 나갈게요.", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "호텔 객실 번호"}
+{"id": "gm25-064", "text": "부산 해운대구에서 직거래 원하시면 채팅 주세요.", "spans": [], "kind": "반례-주소", "situation": "중고거래", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm25-065", "text": "기숙사 생활관 308호인데 택배 보관함 위치가 어디죠?", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 호실"}
+{"id": "gm25-066", "text": "2층 카페에 맡겨두시면 나중에 찾아갈게요.", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "가게 안 층"}
+{"id": "gm25-067", "text": "우리 서울대입구역 3번 출구에서 보자!", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "역 이름"}
+{"id": "gm25-068", "text": "연세대 앞 정류장에서 7720번 버스 타면 금방 가요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "장소·지명"}
+{"id": "gm25-069", "text": "고려대 정문 근처 카페에서 직거래합니다.", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": "장소·지명"}
+{"id": "gm25-070", "text": "아버지가 한양대병원에서 진료를 받으셔야 해서 연차 냈어요.", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "병원 이름"}
+{"id": "gm25-071", "text": "올해 국립 대학교 등록금이 동결된다는 기사를 봤어요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "일반명사"}
+{"id": "gm25-072", "text": "근처 초등학교 운동장에서 주말마다 조기축구합니다.", "spans": [], "kind": "반례-학교", "situation": "학교·학부모", "author": "gemini", "note": "일반명사"}
+{"id": "gm25-073", "text": "대학원 진학을 목표로 열심히 공부하고 있습니다.", "spans": [], "kind": "반례-학교", "situation": "자기소개", "author": "gemini", "note": "일반명사"}
+{"id": "gm25-074", "text": "한강 지나가는데 성수대교 차 진짜 막힌다.", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "교량 이름"}
+{"id": "gm25-075", "text": "오늘 하늘 진짜 맑고 예쁘다 산책하기 딱 좋네.", "spans": [], "kind": "반례-이름", "situation": "메신저", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm25-076", "text": "힘들게 준비했는데 결과가 좋아서 정말 보람을 느껴요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm25-077", "text": "김 과장님 말씀대로 일정 다시 조율해 보겠습니다.", "spans": [], "kind": "반례-이름", "situation": "업무", "author": "gemini", "note": "성+직함"}
+{"id": "gm25-078", "text": "담임 선생님께 내일 결석한다고 미리 연락드렸어요.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm25-079", "text": "저녁 노을 보면서 커피 한잔하니까 힐링되네요.", "spans": [], "kind": "반례-이름", "situation": "기타", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm25-080", "text": "팀장님 검토 끝나면 바로 최종안 공유드리겠습니다.", "spans": [], "kind": "반례-이름", "situation": "업무", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm25-081", "text": "포장 꼼꼼하게 잘 왔고 배송도 하루 만에 도착해서 만족합니다.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-082", "text": "에눌 가능한지 여쭤보셔도 되는데 터무니없는 가격은 거절합니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-084", "text": "점심 뭐 먹을지 아직 못 정했는데 김치찌개 어때?", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-085", "text": "금일 요청하신 보고서 초안 첨부하여 회신드립니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm25-086", "text": "넷플릭스 볼만한 드라마나 영화 추천 좀 해주세요!", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm25-087", "text": "재입고 예정일이 언제쯤인지 알 수 있을까요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-088", "text": "사용감 거의 없고 박스랑 구성품 풀세트로 다 있습니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-089", "text": "다들 연말 계획 세우셨나요 저는 집에서 푹 쉴 예정입니다.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-090", "text": "어제 잠을 못 자서 그런지 오늘 하루 종일 졸리네 ㅋㅋ", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-091", "text": "내일 비 온다는데 우산 꼭 챙겨서 등교시켜야겠어요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm25-092", "text": "이번 주 주간 회의 자료는 오후 5시 전까지 공유 폴더에 올려주세요.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm25-093", "text": "운동 시작하려고 하는데 헬스장이랑 필라테스 중에 고민되네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm25-094", "text": "교환 신청 접수했는데 수거 기사님은 언제쯤 오실까요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm25-095", "text": "직거래할 때 계좌이체보다 현금으로 주시는 게 편합니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm25-096", "text": "아침에 커피 한잔 마시니까 정신이 번쩍 드는 기분이네요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm25-097", "text": "고양이 사진 좀 보내줘 ㅠㅠ 보고 싶어 죽겠어.", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm25-098", "text": "기타 문의사항이 있으시면 고객센터로 연락해 주시기 바랍니다.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm25-099", "text": "새로운 도전을 즐기며 꾸준히 성장하는 사람이 되고 싶습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm25-100", "text": "주말에 오랜만에 대청소했더니 방이 엄청 깨끗해졌어요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm26-001", "text": "지원자: 김지훈 / 생년월일: 1995년 4월 12일 / 최종학력: 서울시립대학교 졸업", "spans": [{"start": 5, "end": 8, "type": "NAME"}, {"start": 17, "end": 29, "type": "BIRTH"}, {"start": 38, "end": 45, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-002", "text": "수강신청자 이채은, 생년월일 2002.07.19, 거주지 서울 노원구 동일로 1345 104동 602호", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 16, "end": 26, "type": "BIRTH"}, {"start": 39, "end": 47, "type": "ADDRESS"}, {"start": 48, "end": 57, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-003", "text": "등록 성명: 박성호 / 생년월일: 1988-10-05 / 근무처: 세움건축", "spans": [{"start": 7, "end": 10, "type": "NAME"}, {"start": 19, "end": 29, "type": "BIRTH"}, {"start": 37, "end": 41, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-004", "text": "동의서 제출인 최다연 (990328), 주소 경기도 안양시 동안구 평촌대로 212 3층 305호", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 13, "end": 19, "type": "BIRTH"}, {"start": 37, "end": 45, "type": "ADDRESS"}, {"start": 46, "end": 53, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-005", "text": "환불 계좌 예금주: 정민재 / 생일: 1991년 11월 14일 / 소속: 이룸바이오", "spans": [{"start": 11, "end": 14, "type": "NAME"}, {"start": 21, "end": 34, "type": "BIRTH"}, {"start": 41, "end": 46, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-007", "text": "참가자 조윤성 / 1997년 8월 23일생 / 충남대학교 재학 중", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 10, "end": 22, "type": "BIRTH"}, {"start": 26, "end": 31, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-008", "text": "임직원 명부 추가 - 윤지혜, 1993.01.31, 바름네트웍스", "spans": [{"start": 12, "end": 15, "type": "NAME"}, {"start": 17, "end": 27, "type": "BIRTH"}, {"start": 29, "end": 35, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-009", "text": "민원인: 장현석 / 주소: 인천 부평구 경원대로 1410 은하빌 201호 / 생년월일: 1985년 6월 17일", "spans": [{"start": 5, "end": 8, "type": "NAME"}, {"start": 22, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 40, "type": "ADDRESS"}, {"start": 49, "end": 61, "type": "BIRTH"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-011", "text": "견적 요청인: 한도영 / 배송지: 서울 성동구 왕십리로 88 아크타워 4층 / 회사명: 그린팩토리", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 26, "end": 33, "type": "ADDRESS"}, {"start": 34, "end": 41, "type": "ADDRESS"}, {"start": 49, "end": 54, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-012", "text": "장학금 수령인 오유나 (040511), 한국외국어대학교 스페인어과", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 13, "end": 19, "type": "BIRTH"}, {"start": 22, "end": 30, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-013", "text": "보험 피보험자: 서동민 / 생년월일: 1990년 12월 3일 / 직장: 누리물산", "spans": [{"start": 9, "end": 12, "type": "NAME"}, {"start": 21, "end": 33, "type": "BIRTH"}, {"start": 40, "end": 44, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-015", "text": "회원번호 확인용 성함: 권태우 / 생년월일: 1987년 7월 28일 / 주소: 대구 달서구 월배로 176 502동 1104호", "spans": [{"start": 13, "end": 16, "type": "NAME"}, {"start": 25, "end": 37, "type": "BIRTH"}, {"start": 51, "end": 58, "type": "ADDRESS"}, {"start": 59, "end": 69, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-016", "text": "처음 뵙겠습니다. 올해 강원대학교를 졸업하고 모두솔루션에 입사한 황선우입니다.", "spans": [{"start": 13, "end": 18, "type": "SCHOOL"}, {"start": 25, "end": 30, "type": "COMPANY"}, {"start": 36, "end": 39, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-017", "text": "안녕하세요! 저는 전북대학교 미디어커뮤니케이션학과 3학년 안소율이고 생일은 2004년 5월 9일이에요.", "spans": [{"start": 10, "end": 15, "type": "SCHOOL"}, {"start": 32, "end": 35, "type": "NAME"}, {"start": 42, "end": 53, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-018", "text": "모두 반갑습니다. 송민규라고 하고요, 현재 부산 남구 수영로 291 704호에 자취하고 있습니다.", "spans": [{"start": 10, "end": 13, "type": "NAME"}, {"start": 30, "end": 37, "type": "ADDRESS"}, {"start": 38, "end": 42, "type": "ADDRESS"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-019", "text": "이번 스터디에 참여하게 된 류다인입니다. 국민대학교에서 시각디자인을 전공했고 생일은 10월 14일입니다.", "spans": [{"start": 15, "end": 18, "type": "NAME"}, {"start": 23, "end": 28, "type": "SCHOOL"}, {"start": 47, "end": 54, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-020", "text": "안녕하세요, 다움출판사 편집팀으로 새로 온 홍성진입니다. 앞으로 잘 부탁드립니다.", "spans": [{"start": 7, "end": 12, "type": "COMPANY"}, {"start": 24, "end": 27, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-021", "text": "저는 단국대학교 체육교육과를 나온 김보람입니다. 생일은 1996년 1월 20일이에요.", "spans": [{"start": 3, "end": 8, "type": "SCHOOL"}, {"start": 19, "end": 22, "type": "NAME"}, {"start": 31, "end": 43, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-022", "text": "새로운 팀에 합류해서 설레네요. 이우진이고 한길로지스에서 해외 영업을 담당하고 있습니다.", "spans": [{"start": 18, "end": 21, "type": "NAME"}, {"start": 24, "end": 29, "type": "COMPANY"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-023", "text": "짧게 인사드릴게요. 세종대학교 졸업생 박하늘입니다. 데이터 분석에 관심이 많습니다.", "spans": [{"start": 11, "end": 16, "type": "SCHOOL"}, {"start": 21, "end": 24, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-024", "text": "반가워요 여러분! 제 이름은 최시우고 1998년 8월 30일에 태어났습니다.", "spans": [{"start": 16, "end": 19, "type": "NAME"}, {"start": 21, "end": 33, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-025", "text": "인사드립니다. 광운대학교 전자공학과 출신 정서진입니다. 현재 유니온테크 연구소에서 일합니다.", "spans": [{"start": 8, "end": 13, "type": "SCHOOL"}, {"start": 23, "end": 26, "type": "NAME"}, {"start": 34, "end": 39, "type": "COMPANY"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-026", "text": "동네 모임 처음 나와봤는데 반갑습니다. 강도훈이고 서울 은평구 통일로 715 203호 근처에 삽니다.", "spans": [{"start": 22, "end": 25, "type": "NAME"}, {"start": 35, "end": 42, "type": "ADDRESS"}, {"start": 43, "end": 47, "type": "ADDRESS"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-027", "text": "저를 소개하자면 명지대학교에서 문헌정보학을 공부한 조은비입니다.", "spans": [{"start": 9, "end": 14, "type": "SCHOOL"}, {"start": 28, "end": 31, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-028", "text": "안녕하세요, 생일이 6월 2일인 윤재민입니다. 운동이랑 독서를 좋아해요.", "spans": [{"start": 11, "end": 16, "type": "BIRTH"}, {"start": 18, "end": 21, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-029", "text": "이번 프로젝트 팀장을 맡은 장예지입니다. 가천대학교 소프트웨어학과 재학 중입니다.", "spans": [{"start": 15, "end": 18, "type": "NAME"}, {"start": 23, "end": 28, "type": "SCHOOL"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-030", "text": "택배 수령인을 임건우으로 바꾸고 서울 영등포구 여의대로 108 12층 씨엔에스파트너스로 보내주세요.", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 26, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 38, "type": "ADDRESS"}, {"start": 39, "end": 47, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-031", "text": "문 앞 배송 부탁드리며 주소는 경기도 화성시 동탄대로 482 301동 1402호입니다.", "spans": [{"start": 25, "end": 33, "type": "ADDRESS"}, {"start": 34, "end": 44, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-032", "text": "부모님 댁으로 바로 갈 거라 받는 분 한영숙, 경남 창원시 성산구 중앙대로 151 102동 303호로 적어놨어요.", "spans": [{"start": 21, "end": 24, "type": "NAME"}, {"start": 37, "end": 45, "type": "ADDRESS"}, {"start": 46, "end": 55, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-033", "text": "정기구독 주소 변경합니다. 광주 북구 용봉로 77 성산빌라 B동 201호로 변경해 주세요.", "spans": [{"start": 21, "end": 27, "type": "ADDRESS"}, {"start": 28, "end": 40, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-034", "text": "주문 번호 확인 부탁드려요. 서울 동작구 상도로 215 3층 301호로 오늘 출발하나요?", "spans": [{"start": 23, "end": 30, "type": "ADDRESS"}, {"start": 31, "end": 38, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-035", "text": "사무실로 시켰는데 푸른컨설팅 서울 종로구 새문안로 92 504호 경비실에 맡겨주세요.", "spans": [{"start": 10, "end": 15, "type": "COMPANY"}, {"start": 23, "end": 30, "type": "ADDRESS"}, {"start": 31, "end": 35, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-036", "text": "선물세트 받는 분 오민서님이고 대전 서구 둔산로 123 108동 905호입니다.", "spans": [{"start": 10, "end": 13, "type": "NAME"}, {"start": 23, "end": 30, "type": "ADDRESS"}, {"start": 31, "end": 40, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-037", "text": "서강대 근처에서 직거래하거나 택배 원하시면 서지훈 이름으로 입금해 주세요.", "spans": [{"start": 24, "end": 27, "type": "NAME"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-038", "text": "계산기 팔아요. 숭의여대 학생이시면 2천 원 깎아드릴게요.", "spans": [{"start": 9, "end": 13, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-039", "text": "일반택배로 보내주실 때 울산 중구 번영로 312 402호 신동현 앞으로 부탁드립니다.", "spans": [{"start": 19, "end": 26, "type": "ADDRESS"}, {"start": 27, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 35, "type": "NAME"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-040", "text": "제가 성신여대 졸업하면서 안 쓰는 전공 서적들 싸게 정리합니다.", "spans": [{"start": 3, "end": 7, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-041", "text": "전북 전주시 완산구 홍산로 245 미소오피스텔 608호로 착불 배송 가능할까요?", "spans": [{"start": 11, "end": 18, "type": "ADDRESS"}, {"start": 19, "end": 30, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-042", "text": "지우야 너 다음 주 12월 21일에 생일이지? 미리 축하해!", "spans": [{"start": 0, "end": 2, "type": "NAME"}, {"start": 11, "end": 18, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-043", "text": "내 생일 2월 14일인데 발렌타인데이랑 겹쳐서 항상 초콜릿만 받네 ㅋㅋ", "spans": [{"start": 5, "end": 11, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-044", "text": "오빠 나 이번에 별빛디자인 최종 합격했어 ㅠㅠ", "spans": [{"start": 9, "end": 14, "type": "COMPANY"}], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-045", "text": "도현아 집 주소가 충북 청주시 흥덕구 직지대로 530 101동 703호 맞지?", "spans": [{"start": 0, "end": 2, "type": "NAME"}, {"start": 21, "end": 29, "type": "ADDRESS"}, {"start": 30, "end": 39, "type": "ADDRESS"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-046", "text": "인하공전 항공운항과 면접 준비하는데 꿀팁 있을까요?", "spans": [{"start": 0, "end": 4, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm26-047", "text": "올해 7월 4일이 엄마 생신이라서 케이크 주문제작 맡기려고요.", "spans": [{"start": 3, "end": 8, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm26-048", "text": "샛별중학교 2학년 5반 권유진 어머니입니다. 방과후 수업 신청 문의드려요.", "spans": [{"start": 0, "end": 5, "type": "SCHOOL"}, {"start": 13, "end": 16, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm26-049", "text": "다음 주 화요일 미팅 자료는 다온엔지니어링 황민호 과장님께 전달했습니다.", "spans": [{"start": 16, "end": 23, "type": "COMPANY"}, {"start": 24, "end": 27, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm26-050", "text": "내일 김수빈 생일이라서 케이크 찾으러 서울 양천구 목동동로 293 1층 104호 들러야 해.", "spans": [{"start": 3, "end": 6, "type": "NAME"}, {"start": 28, "end": 36, "type": "ADDRESS"}, {"start": 37, "end": 44, "type": "ADDRESS"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm26-051", "text": "개인정보 수집 및 이용 동의 유효기간은 2027년 12월 31일까지입니다.", "spans": [], "kind": "반례-생일", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-052", "text": "2025년 3월에 첫 직장에 입사해서 지금까지 꾸준히 일하고 있습니다.", "spans": [], "kind": "반례-생일", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-053", "text": "해외 직구 상품이라 통관 완료 후 1월 15일경 도착 예정입니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-054", "text": "벚꽃 축제 기간이 4월 8일부터 12일까지라고 하네요.", "spans": [], "kind": "반례-생일", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm26-055", "text": "우리 8월 20일에 휴가 맞춰서 바다 놀러 갈래?", "spans": [], "kind": "반례-생일", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-056", "text": "3분기 결산 보고서 제출 기한은 10월 5일 오전까지입니다.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm26-057", "text": "겨울방학 식이 12월 30일로 앞당겨졌다고 안내장 나왔어요.", "spans": [], "kind": "반례-생일", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm26-058", "text": "어머님 98년생이신 게 아니라 혹시 68년생이신가요?", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": "나이·출생연도만 있음"}
+{"id": "gm26-059", "text": "희망 근무 지역: 서울 강남구 또는 서초구 일대", "spans": [], "kind": "반례-주소", "situation": "양식", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm26-060", "text": "제주 서귀포시 전역은 추가 배송비가 발생할 수 있습니다.", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm26-061", "text": "수원 영통구 근처에서 직접 보고 구매하고 싶습니다.", "spans": [], "kind": "반례-주소", "situation": "중고거래", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm26-062", "text": "신촌역 1번 출구 쪽으로 나오면 바로 보일 거야.", "spans": [], "kind": "반례-주소", "situation": "메신저", "author": "gemini", "note": "지하철 출구 번호"}
+{"id": "gm26-063", "text": "도서관 4층 열람실 자리 꽉 차서 공부하기 힘드네.", "spans": [], "kind": "반례-주소", "situation": "커뮤니티", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm26-064", "text": "워크숍 숙소 302호 배정받으신 분들은 짐 먼저 풀어주세요.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "숙소 객실 번호"}
+{"id": "gm26-065", "text": "과학실 2층으로 이동해서 실험 진행한다고 합니다.", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm26-066", "text": "식당 12번 테이블로 물 좀 더 가져다주세요.", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "테이블 번호"}
+{"id": "gm26-067", "text": "지방의 한 국립 대학교에서 컴퓨터공학을 전공하며 꿈을 키웠습니다.", "spans": [], "kind": "반례-학교", "situation": "자기소개", "author": "gemini", "note": "일반명사"}
+{"id": "gm26-068", "text": "최종 학력란에 고등학교 졸업 여부만 체크해 주세요.", "spans": [], "kind": "반례-학교", "situation": "양식", "author": "gemini", "note": "일반명사"}
+{"id": "gm26-069", "text": "우리 건대입구역 5번 출구 앞에서 만날까?", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "역 이름"}
+{"id": "gm26-070", "text": "홍대입구 근처 버스킹 구경하러 주말에 다녀왔어요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "장소·지명"}
+{"id": "gm26-071", "text": "부산대 앞 사거리에서 저녁 시간대에 거래 희망합니다.", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": "장소·지명"}
+{"id": "gm26-072", "text": "올해 대학교 신입생 환영회 행사는 비대면으로 진행된대요.", "spans": [], "kind": "반례-학교", "situation": "학교·학부모", "author": "gemini", "note": "일반명사"}
+{"id": "gm26-073", "text": "할머니께서 고려대병원에 입원하셔서 주말에 병문안 다녀왔어요.", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "병원 이름"}
+{"id": "gm26-074", "text": "차 막혀서 마포대교 건너는데 30분이나 걸렸어.", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "교량 이름"}
+{"id": "gm26-075", "text": "작은 일에도 큰 보람을 느끼며 성실하게 임하겠습니다.", "spans": [], "kind": "반례-이름", "situation": "자기소개", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm26-076", "text": "담당 부장님 결재가 완료된 서류만 접수 가능합니다.", "spans": [], "kind": "반례-이름", "situation": "양식", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm26-077", "text": "박 대리님께서 정리해 주신 엑셀 파일 잘 받았습니다.", "spans": [], "kind": "반례-이름", "situation": "업무", "author": "gemini", "note": "성+직함"}
+{"id": "gm26-078", "text": "오늘 바다 색깔이 진짜 하늘처럼 맑고 투명하다.", "spans": [], "kind": "반례-이름", "situation": "메신저", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm26-079", "text": "비 온 뒤에 뜬 무지개가 너무 예뻐서 기분이 좋네요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm26-080", "text": "교장 선생님 훈화 말씀이 길어져서 애들이 힘들어했대요.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm26-082", "text": "팀원들과 원활하게 소통하며 시너지를 내는 동료가 되고 싶습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-083", "text": "첨부 파일 용량은 최대 10MB까지 업로드 가능합니다.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-084", "text": "문제가 생기면 끝까지 파고들어 해결책을 찾는 끈기가 있습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-085", "text": "할인 쿠폰 적용이 안 되는데 조건을 다시 확인해 봐야겠어요.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-086", "text": "찔러보기 사절이고 정말 구매하실 분만 연락 부탁드립니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-087", "text": "퇴근하고 치맥 한잔하는 게 요즘 제 소소한 행복이에요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm26-088", "text": "오늘 저녁 메뉴 추천 좀 해줘 배고파 죽겠어.", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-089", "text": "급식 식단표 보니까 내일 돈가스 나오던데 애가 좋아하겠네요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm26-090", "text": "서버 점검 작업으로 인해 잠시 후 10분간 접속이 중단됩니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm26-091", "text": "오랜만에 영화관 가서 팝콘 먹으면서 재밌게 보고 왔어요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm26-092", "text": "작성하신 내용은 임시 저장되며 언제든 수정할 수 있습니다.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm26-093", "text": "빠르게 변화하는 기술 트렌드를 꾸준히 학습하고 있습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm26-094", "text": "사은품 누락되어 왔는데 추가 발송 처리 가능한가요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm26-095", "text": "네고 문의는 정중히 사양하겠습니다 가격 충분히 내렸어요.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm26-096", "text": "주말에 비 소식 있던데 실내 데이트 코스 어디가 좋을까요?", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm26-097", "text": "야 어제 드라마 봤냐? 결말 진짜 대박이더라 ㅋㅋ", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm26-098", "text": "다음 주 월요일 오전 회의는 줌 링크로 진행하겠습니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm26-099", "text": "체크리스트 보니까 현장학습 준비물 챙길 게 꽤 많네요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm26-100", "text": "가습기 틀어놨더니 아침에 목이 훨씬 덜 칼칼하네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm27-001", "text": "서현아 너 다음 주에 성결대 축제 간다며? 나도 데려가줘!", "spans": [{"start": 0, "end": 2, "type": "NAME"}, {"start": 12, "end": 15, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-002", "text": "야 준영이 생일이 3월 11일 맞지? 이번에 다 같이 돈 모아서 선물하자.", "spans": [{"start": 2, "end": 4, "type": "NAME"}, {"start": 10, "end": 16, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-003", "text": "엄마 나 지금 별샘출판 면접 보고 나오는 길인데 분위기 완전 좋았어 ㅠㅠ", "spans": [{"start": 8, "end": 12, "type": "COMPANY"}], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-004", "text": "혹시 김민주님 집이 대전 대덕구 계족로 522 302호였나? 헷갈리네.", "spans": [{"start": 3, "end": 6, "type": "NAME"}, {"start": 18, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 30, "type": "ADDRESS"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-005", "text": "친구 이도윤한테 택배 부쳐야 되는데 경기도 파주시 금촌로 45 201동 803호 맞냐?", "spans": [{"start": 3, "end": 6, "type": "NAME"}, {"start": 28, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 44, "type": "ADDRESS"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-006", "text": "나 이번에 가톨릭대 붙어서 기숙사 신청하려고! 너무 떨린다 ㅋㅋ", "spans": [{"start": 6, "end": 10, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-007", "text": "언니 생일이 9월 26일이라서 미리 레스토랑 예약해 뒀어.", "spans": [{"start": 7, "end": 13, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-008", "text": "박소희 너 아직도 늘봄마케팅 다니고 있어? 이직한다더니 어떻게 됐어?", "spans": [{"start": 0, "end": 3, "type": "NAME"}, {"start": 10, "end": 15, "type": "COMPANY"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-009", "text": "형 지금 서울 금천구 시흥대로 399 해든오피스텔 504호인데 와이파이 비번 뭐야?", "spans": [{"start": 12, "end": 20, "type": "ADDRESS"}, {"start": 21, "end": 32, "type": "ADDRESS"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-010", "text": "내 생일 1998년 5월 2일인데 오빠 자꾸 5월 3일로 기억하더라 서운해.", "spans": [{"start": 5, "end": 16, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-011", "text": "최태현이랑 인천대 졸업식 때 찍은 사진 아직도 프사네 ㅋㅋ", "spans": [{"start": 0, "end": 3, "type": "NAME"}, {"start": 6, "end": 9, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-012", "text": "누나 나 다음 달부터 서울 중구 퇴계로 214 10층 새벽미디어로 출근해!", "spans": [{"start": 18, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 29, "type": "ADDRESS"}, {"start": 30, "end": 35, "type": "COMPANY"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-013", "text": "정하린아 너네 강아지 말고 너 생일이 11월 8일이지? 헷갈려서 다시 물어봄.", "spans": [{"start": 0, "end": 3, "type": "NAME"}, {"start": 21, "end": 27, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-014", "text": "저기 강우석씨 연락처 아는 사람? 지난번 모임 때 지갑 두고 가셨대.", "spans": [{"start": 3, "end": 6, "type": "NAME"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-015", "text": "동생이 서울여대 다니는데 학교 분위기 엄청 좋대.", "spans": [{"start": 4, "end": 8, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-016", "text": "저 경기대 재학생인데 이번에 자취방 구하려고요. 룸메 구하시는 분 계신가요?", "spans": [{"start": 2, "end": 5, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-017", "text": "님들 6월 29일이 제 생일인데 혼자 케이크 사 먹어도 안 이상하겠죠?", "spans": [{"start": 3, "end": 9, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-018", "text": "다올모빌리티 면접 후기 공유합니다. 압박 면접은 아니었고 직무 위주로 물어보셨어요.", "spans": [{"start": 0, "end": 6, "type": "COMPANY"}], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-019", "text": "제가 명지전문대 나왔는데 편입 준비하는 거 어떻게 생각하세요?", "spans": [{"start": 3, "end": 8, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-020", "text": "여자친구 생일이 1월 19일인데 20대 중반 향수 추천 좀 부탁드립니다.", "spans": [{"start": 9, "end": 15, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-021", "text": "경기 남양주시 경춘로 880 103동 1102호 근처에 괜찮은 필라테스 학원 있나요?", "spans": [{"start": 8, "end": 15, "type": "ADDRESS"}, {"start": 16, "end": 26, "type": "ADDRESS"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-022", "text": "은하로보틱스 다니시는 현직자분 계시면 복지 어떤지 살짝만 알려주세요.", "spans": [{"start": 0, "end": 6, "type": "COMPANY"}], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-023", "text": "덕성여대 학생식당 메뉴 요즘 잘 나오나요? 외부인도 먹을 수 있는지 궁금해요.", "spans": [{"start": 0, "end": 4, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-024", "text": "저는 94년 10월 11일생인데 서른 넘으니까 체력이 확 떨어지네요 ㅠㅠ", "spans": [{"start": 3, "end": 14, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-025", "text": "솔바람푸드에서 인턴 했던 사람인데 사내 분위기 진짜 자유롭고 좋았어요.", "spans": [{"start": 0, "end": 5, "type": "COMPANY"}], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-026", "text": "충북대 근처에서 원룸 월세 40 이하로 구할 수 있을까요?", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-027", "text": "아빠 생신이 4월 27일이셔서 지갑 하나 사드리려는데 브랜드 추천해 주세요.", "spans": [{"start": 7, "end": 13, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-028", "text": "서울 중랑구 망우로 353 2층 205호에 새로 생긴 카페 가보신 분 계신가요?", "spans": [{"start": 7, "end": 14, "type": "ADDRESS"}, {"start": 15, "end": 22, "type": "ADDRESS"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-029", "text": "동덕여대 졸업 전시회 언제까지 하나요? 주말에 보러 가고 싶어서요.", "spans": [{"start": 0, "end": 4, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-030", "text": "푸른나무병원에서 도수치료 받아보신 분들 후기 좀 들려주세요.", "spans": [{"start": 0, "end": 6, "type": "COMPANY"}], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-031", "text": "받는 분 성함 조성민이고 경남 김해시 내외중앙로 55 401호로 보내주세요.", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 21, "end": 29, "type": "ADDRESS"}, {"start": 30, "end": 34, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-032", "text": "부산 금정구 중앙대로 1712 107동 604호 문 앞에 두시고 벨은 누르지 말아주세요.", "spans": [{"start": 7, "end": 16, "type": "ADDRESS"}, {"start": 17, "end": 26, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-033", "text": "수령인 윤다혜 확인하시고 서울 도봉구 도봉로 511 가온빌 301호로 배송 부탁드립니다.", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 21, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 37, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-034", "text": "사무실 주소가 강원 춘천시 중앙로 112 3층 한길세무법인인데 평일 9시 이후에 도착하게 해주세요.", "spans": [{"start": 15, "end": 22, "type": "ADDRESS"}, {"start": 23, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 32, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-035", "text": "제주 서귀포시 일주동로 8612 202호로 시켰는데 우도나 도서산간 배송비 추가되나요?", "spans": [{"start": 8, "end": 17, "type": "ADDRESS"}, {"start": 18, "end": 22, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-036", "text": "단국대 죽전캠퍼스 쪽에서 아이패드 직거래 가능하신 분 연락 주세요.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm27-037", "text": "반택 말고 일반택배 원하시면 장서준 앞으로 입금 후 전북 익산시 무왕로 980 503호 남겨주세요.", "spans": [{"start": 16, "end": 19, "type": "NAME"}, {"start": 36, "end": 43, "type": "ADDRESS"}, {"start": 44, "end": 48, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm27-038", "text": "상명대 다니면서 쓰던 전공책 3권 일괄로 싸게 넘깁니다.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm27-039", "text": "경북 포항시 북구 새천년대로 1021 101동 1205호 임채원님께 오늘 편의점 택배 접수했습니다.", "spans": [{"start": 10, "end": 20, "type": "ADDRESS"}, {"start": 21, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 35, "type": "NAME"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm27-041", "text": "신청자 오현석, 생일 2001-03-29, 소속 넥스트웨이브", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 12, "end": 22, "type": "BIRTH"}, {"start": 27, "end": 33, "type": "COMPANY"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm27-043", "text": "성명: 신재호 / 생년월일: 921104 / 주소: 충남 아산시 온천대로 1455 304호", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 16, "end": 22, "type": "BIRTH"}, {"start": 36, "end": 45, "type": "ADDRESS"}, {"start": 46, "end": 50, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm27-044", "text": "안녕하세요, 조선대학교에서 경영학을 공부한 권민서입니다. 생일은 1999년 12월 4일이에요.", "spans": [{"start": 7, "end": 12, "type": "SCHOOL"}, {"start": 24, "end": 27, "type": "NAME"}, {"start": 36, "end": 48, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm27-045", "text": "반갑습니다! 이번에 세움데이터 기획팀으로 합류하게 된 황준서라고 합니다.", "spans": [{"start": 11, "end": 16, "type": "COMPANY"}, {"start": 30, "end": 33, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm27-046", "text": "제 이름은 안지유이고 제주대학교 졸업 후 현재 서울에서 거주 중입니다.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 12, "end": 17, "type": "SCHOOL"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm27-047", "text": "청운초등학교 5학년 1반 송도현 학부모입니다. 내일 우천 시 체육대회 진행 여부 문의드립니다.", "spans": [{"start": 0, "end": 6, "type": "SCHOOL"}, {"start": 14, "end": 17, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm27-048", "text": "어제 요청하신 견적서는 가온플래닝 류성민 대리님 메일로 발송 완료했습니다.", "spans": [{"start": 13, "end": 18, "type": "COMPANY"}, {"start": 19, "end": 22, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm27-049", "text": "금일 오후 4시 화상회의는 홍수진님 생일 파티 관계로 3시로 앞당기겠습니다.", "spans": [{"start": 15, "end": 18, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm27-050", "text": "내 생일 2월 28일이랑 친구 생일이 딱 하루 차이라 매년 같이 챙겨요.", "spans": [{"start": 5, "end": 11, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm27-051", "text": "이번 주말 1월 23일에 본가 내려가기로 했어.", "spans": [], "kind": "반례-생일", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-052", "text": "올림픽 개막일이 7월 24일이라는데 벌써 기대되네요.", "spans": [], "kind": "반례-생일", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-053", "text": "우리 5월 9일 어버이날 다음 날에 같이 밥 먹을래?", "spans": [], "kind": "반례-생일", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-054", "text": "기말고사 성적 정정 기간이 6월 18일부터 20일까지랍니다.", "spans": [], "kind": "반례-생일", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-055", "text": "예약 판매 상품은 9월 3일 이후 순차 발송됩니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-056", "text": "정기 점검일은 11월 15일 새벽 2시부터 5시까지입니다.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm27-057", "text": "보험 갱신 만료일이 2027-04-30으로 확인되었습니다.", "spans": [], "kind": "반례-생일", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm27-058", "text": "01년생이면 올해 몇 살인지 자꾸 헷갈리네.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": "나이·출생연도만 있음"}
+{"id": "gm27-059", "text": "9호선 급행 3번 출구 쪽으로 나가면 바로야.", "spans": [], "kind": "반례-주소", "situation": "메신저", "author": "gemini", "note": "지하철 출구 번호"}
+{"id": "gm27-060", "text": "서울 관악구 쪽에 치안 괜찮은 동네 어디 있나요?", "spans": [], "kind": "반례-주소", "situation": "커뮤니티", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm27-061", "text": "우리 지금 카페 3층 창가 자리에 앉아 있어!", "spans": [], "kind": "반례-주소", "situation": "메신저", "author": "gemini", "note": "가게 안 층"}
+{"id": "gm27-062", "text": "헬스장 사물함 104번 쓰시던 분 자물쇠 열어두셨어요.", "spans": [], "kind": "반례-주소", "situation": "커뮤니티", "author": "gemini", "note": "사물함 번호"}
+{"id": "gm27-063", "text": "대구 달서구에서 직거래 가능하신 분 구합니다.", "spans": [], "kind": "반례-주소", "situation": "중고거래", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm27-064", "text": "음악실 201호로 악기 챙겨서 모여달래요.", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 호실"}
+{"id": "gm27-065", "text": "사내 식당 지하 1층 오늘 메뉴 돈가스네요.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm27-066", "text": "펜션 204호 바베큐 이용 시간 문의드립니다.", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "숙소 객실 번호"}
+{"id": "gm27-067", "text": "성신여대입구역 1번 출구에서 10분 뒤에 보자!", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "역 이름"}
+{"id": "gm27-068", "text": "경희대 앞 삼거리 쪽 신호등 진짜 길지 않나요?", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "장소·지명"}
+{"id": "gm27-069", "text": "오늘 영동대교 쪽 사고 나서 엄청 막힌대.", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "교량 이름"}
+{"id": "gm27-070", "text": "사립 대학교 등록금이 매년 오르는 것 같아서 부담되네요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "일반명사"}
+{"id": "gm27-071", "text": "한양대 후문 쪽 편의점 앞에서 직거래 희망해요.", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": "장소·지명"}
+{"id": "gm27-072", "text": "고등학교 시절부터 꾸준히 봉사 활동을 이어왔습니다.", "spans": [], "kind": "반례-학교", "situation": "자기소개", "author": "gemini", "note": "일반명사"}
+{"id": "gm27-073", "text": "주말에 세브란스병원 말고 연세대병원 쪽으로 진료 예약했어요.", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "병원 이름"}
+{"id": "gm27-074", "text": "어린이집이랑 유치원 중에 어디로 보낼지 고민이 많네요.", "spans": [], "kind": "반례-학교", "situation": "학교·학부모", "author": "gemini", "note": "일반명사"}
+{"id": "gm27-075", "text": "오늘 진짜 기분 좋은 하루 보내고 있어, 완전 행복해!", "spans": [], "kind": "반례-이름", "situation": "메신저", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm27-076", "text": "봉사활동 끝내고 나니 마음이 뿌듯하고 보람이 있네요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm27-077", "text": "저녁 노을 색깔이 보라빛이라서 너무 예뻐.", "spans": [], "kind": "반례-이름", "situation": "메신저", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm27-078", "text": "이 차장님께서 검토하신 최종안 파일 공유드립니다.", "spans": [], "kind": "반례-이름", "situation": "업무", "author": "gemini", "note": "성+직함"}
+{"id": "gm27-079", "text": "보건 선생님께 조퇴증 받아서 집으로 갔습니다.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm27-080", "text": "실장님 설명이 친절하셔서 마음 편히 상담받고 왔어요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm27-081", "text": "야 오늘 날씨 미쳤다 완전 초여름 같아 ㅋㅋ", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-082", "text": "다들 영양제 어떤 거 챙겨 드시는지 궁금해요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-083", "text": "아 피곤해 죽겠네 집에 가서 바로 뻗어야지 ㅠㅠ", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-084", "text": "주말에 넷플릭스 정주행할 만한 애니 추천해 주세요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-085", "text": "밥 먹었어? 나 지금 떡볶이 시키려는데 같이 먹을래?", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-086", "text": "아침 공복에 물 한 잔 마시는 습관 들이고 있어요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-087", "text": "택배 상자 찢어져서 왔는데 교환 처리 가능한가요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-088", "text": "안전결제 수수료 포함해서 가격 올렸습니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm27-091", "text": "내일 현장학습 가는 날이라 도시락 일찍 싸야겠어요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm27-092", "text": "금일 오후 2시 회의는 취소되었음을 알려드립니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm27-093", "text": "요즘 잠을 설치더니 하루 종일 머리가 지끈거리네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm27-094", "text": "영화 티켓 예매했는데 팝콘은 가서 사자!", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm27-095", "text": "고양이가 자꾸 키보드 위에 올라와서 일을 못 하겠어요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm27-096", "text": "색상 변경 요청드렸는데 아직 반영이 안 된 것 같아요.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm27-097", "text": "구매 의사 있으신 분만 편하게 채팅 주세요.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm27-098", "text": "이용약관에 동의하지 않으실 경우 서비스 이용이 제한됩니다.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm27-099", "text": "협업 과정에서 경청의 중요성을 항상 기억하고 있습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm27-100", "text": "창문 열어놨더니 환기 잘 되고 공기가 상쾌하네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm28-001", "text": "담임 선생님 안녕하세요, 푸른숲초등학교 2학년 4반 김민재 엄마입니다. 내일 치과 예약 때문에 조퇴 좀 시키려고요.", "spans": [{"start": 14, "end": 21, "type": "SCHOOL"}, {"start": 29, "end": 32, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-002", "text": "우리 아이 이서연이 2018년 4월 11일생이라 올해 초등학교 입학 통지서를 받았습니다.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 11, "end": 23, "type": "BIRTH"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-003", "text": "한솔중학교 방과후 컴퓨터 반 신청하려고 하는데 학생 이름 박준혁으로 접수하면 되나요?", "spans": [{"start": 0, "end": 5, "type": "SCHOOL"}, {"start": 32, "end": 35, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-004", "text": "선생님, 백합유치원 햇살반 최수아 하원 차량 위치를 경기 부천시 길주로 276 102동 405호 앞으로 변경 부탁드립니다.", "spans": [{"start": 5, "end": 10, "type": "SCHOOL"}, {"start": 15, "end": 18, "type": "NAME"}, {"start": 36, "end": 43, "type": "ADDRESS"}, {"start": 44, "end": 53, "type": "ADDRESS"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-005", "text": "학부모 총회 참석 명단에 정우진 아버지라고 적어뒀고, 아이는 새롬고등학교 1학년에 재학 중입니다.", "spans": [{"start": 14, "end": 17, "type": "NAME"}, {"start": 34, "end": 40, "type": "SCHOOL"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-006", "text": "다솜초등학교 돌봄교실 신청서에 아이 생년월일을 2016년 9월 3일로 잘못 적어서 수정 요청드립니다.", "spans": [{"start": 0, "end": 6, "type": "SCHOOL"}, {"start": 26, "end": 37, "type": "BIRTH"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-007", "text": "알림장 보고 연락드립니다. 은하중학교 3학년 강민서 보호자입니다. 현장체험학습 동의서 내일 꼭 챙겨 보낼게요.", "spans": [{"start": 15, "end": 20, "type": "SCHOOL"}, {"start": 25, "end": 28, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-008", "text": "아이가 해오름유치원에 다니는데 다음 주 5월 20일이 생일이라서 작은 답례품 돌려도 될까요?", "spans": [{"start": 4, "end": 10, "type": "SCHOOL"}, {"start": 22, "end": 28, "type": "BIRTH"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-009", "text": "전학 서류 떼러 가야 하는데 청담고등학교 행정실 위치가 서울 강남구 압구정로 412 맞는지 확인 부탁드려요.", "spans": [{"start": 16, "end": 22, "type": "SCHOOL"}, {"start": 38, "end": 46, "type": "ADDRESS"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-010", "text": "교외체험학습 신청합니다. 학생 조예은, 생년월일 2015년 1월 25일, 소속 가온초등학교.", "spans": [{"start": 17, "end": 20, "type": "NAME"}, {"start": 27, "end": 39, "type": "BIRTH"}, {"start": 44, "end": 50, "type": "SCHOOL"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-011", "text": "솔빛중학교 1학년 2반 윤도현 어머님 되시는 분 혹시 연락처 알 수 있을까요?", "spans": [{"start": 0, "end": 5, "type": "SCHOOL"}, {"start": 13, "end": 16, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-012", "text": "우유 급식 중단 신청하고자 합니다. 별빛초등학교 4학년 장지우 학생입니다.", "spans": [{"start": 20, "end": 26, "type": "SCHOOL"}, {"start": 31, "end": 34, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-013", "text": "졸업앨범 배송받을 주소를 인천 남동구 구월로 192 301동 802호로 기재해 주세요. 임서준 학생입니다.", "spans": [{"start": 21, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 38, "type": "ADDRESS"}, {"start": 49, "end": 52, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-014", "text": "학부모 상담 시간 조정하고 싶습니다. 한소민 생일이 2014년 7월 18일이라 그날 가족 행사가 겹쳤네요.", "spans": [{"start": 21, "end": 24, "type": "NAME"}, {"start": 29, "end": 41, "type": "BIRTH"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-015", "text": "팀장님, 바른소프트 측 오태영 이사님과 내일 오전 10시 화상 미팅 잡혔습니다.", "spans": [{"start": 5, "end": 10, "type": "COMPANY"}, {"start": 13, "end": 16, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-016", "text": "금일 발주한 사무용품은 서울 서초구 반포대로 217 4층 세움솔루션으로 배송 예정입니다.", "spans": [{"start": 20, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 37, "type": "COMPANY"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-017", "text": "계약서 초안 검토 부탁드립니다. 수신처는 한결로지스 담당자 서민지 대리님입니다.", "spans": [{"start": 23, "end": 28, "type": "COMPANY"}, {"start": 33, "end": 36, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-018", "text": "신규 입사자 신동욱님 명함 제작 요청합니다. 소속은 누리컴즈 기획팀입니다.", "spans": [{"start": 7, "end": 10, "type": "NAME"}, {"start": 29, "end": 33, "type": "COMPANY"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-019", "text": "다음 주 워크숍 명단에 다온물산 소속 권하은 과장님 추가해 주세요.", "spans": [{"start": 13, "end": 17, "type": "COMPANY"}, {"start": 21, "end": 24, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-020", "text": "거래명세서 재발행 요청드립니다. 사업장 주소는 경기 성남시 수정구 위례대로 145 2층 203호 푸른디자인입니다.", "spans": [{"start": 37, "end": 45, "type": "ADDRESS"}, {"start": 46, "end": 53, "type": "ADDRESS"}, {"start": 54, "end": 59, "type": "COMPANY"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-021", "text": "어제 말씀하신 세미나 발표 자료 유니온랩 황재석 수석님께 이메일로 전달했습니다.", "spans": [{"start": 18, "end": 22, "type": "COMPANY"}, {"start": 23, "end": 26, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-022", "text": "직원 복리후생 차원에서 안유진님의 생일인 10월 9일에 모바일 상품권 발송 예정입니다.", "spans": [{"start": 13, "end": 16, "type": "NAME"}, {"start": 23, "end": 29, "type": "BIRTH"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-023", "text": "납품 일정이 변경되어 그린테크 구매팀 송준호 차장님께 먼저 유선으로 안내드렸습니다.", "spans": [{"start": 12, "end": 16, "type": "COMPANY"}, {"start": 21, "end": 24, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-024", "text": "부산 부산진구 서면로 68 901호 미소컨설팅 지사 점검차 다음 주 화요일 출장 갑니다.", "spans": [{"start": 8, "end": 14, "type": "ADDRESS"}, {"start": 15, "end": 19, "type": "ADDRESS"}, {"start": 20, "end": 25, "type": "COMPANY"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-025", "text": "인사카드 업데이트 바랍니다. 류지민 사원, 생년월일 1997년 3월 14일, 출신 동아대학교.", "spans": [{"start": 16, "end": 19, "type": "NAME"}, {"start": 29, "end": 41, "type": "BIRTH"}, {"start": 46, "end": 51, "type": "SCHOOL"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-026", "text": "협력업체 가온엔지니어링 방문증 발급을 위해 홍성호 매니저님 성함을 미리 등록해 두었습니다.", "spans": [{"start": 5, "end": 12, "type": "COMPANY"}, {"start": 24, "end": 27, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-027", "text": "이달의 생일자로 선정되신 김보경님(8월 2일) 축하드립니다. 오후 3시 탕비실에서 다과회 진행합니다.", "spans": [{"start": 14, "end": 17, "type": "NAME"}, {"start": 19, "end": 24, "type": "BIRTH"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-028", "text": "법인 차량 배차 요청합니다. 목적지는 대전 중구 계룡로 814 별빛빌딩 5층 별빛바이오입니다.", "spans": [{"start": 27, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 42, "type": "ADDRESS"}, {"start": 43, "end": 48, "type": "COMPANY"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-029", "text": "면접관 배정 완료되었습니다. 영남대학교 출신 이현우 지원자 면접은 오후 2시에 시작합니다.", "spans": [{"start": 16, "end": 21, "type": "SCHOOL"}, {"start": 25, "end": 28, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-030", "text": "수령인 박지영으로 접수했고요, 서울 관악구 남부순환로 1814 403호 문 앞에 놔주세요.", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 24, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 39, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-031", "text": "선물 포장이 필요한 주문이라 영수증 빼고 봉은사로 442 12층으로 보내시면 됩니다.", "spans": [{"start": 23, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 35, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-032", "text": "경기 평택시 평택로 105 104동 1301호로 시킨 냉동식품이 아직 안 왔는데 확인 좀 해주세요.", "spans": [{"start": 7, "end": 14, "type": "ADDRESS"}, {"start": 15, "end": 25, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-033", "text": "택배 분실 신고합니다. 받는 사람 최도윤, 주소 충남 서산시 중앙로 88 201호입니다.", "spans": [{"start": 19, "end": 22, "type": "NAME"}, {"start": 34, "end": 40, "type": "ADDRESS"}, {"start": 41, "end": 45, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-034", "text": "한남대 정문 말고 캠퍼스 안 중앙도서관 앞에서 교재 직거래하실 분 계신가요?", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm28-036", "text": "계명대 졸업하면서 자취방 빼는데 전자레인지랑 책상 싸게 가져가실 분 구합니다.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm28-037", "text": "강원 강릉시 경강로 2105 504호로 착불 보내주실 때 포장 꼼꼼히 부탁드려요.", "spans": [{"start": 7, "end": 15, "type": "ADDRESS"}, {"start": 16, "end": 20, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm28-039", "text": "신고인 조은서, 생년월일 1993.12.08, 주소 전남 순천시 중앙로 232 101동 502호", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 14, "end": 24, "type": "BIRTH"}, {"start": 36, "end": 43, "type": "ADDRESS"}, {"start": 44, "end": 53, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm28-041", "text": "예금주 장예린 (991015), 출신 원광대학교", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 9, "end": 15, "type": "BIRTH"}, {"start": 21, "end": 26, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm28-042", "text": "야 민수야 너 생일 11월 3일이지? 이번 주말에 다 같이 모이자 ㅋㅋ", "spans": [{"start": 2, "end": 4, "type": "NAME"}, {"start": 11, "end": 17, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm28-043", "text": "언니 저 오늘 덕성여대 수시 합격했어요 ㅠㅠ 진짜 눈물 나", "spans": [{"start": 8, "end": 12, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm28-044", "text": "내 생일 3월 29일인데 벌써부터 뭐 먹을지 고민 중이야.", "spans": [{"start": 5, "end": 11, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm28-045", "text": "오빠 나 이번에 늘봄테크 최종 합격해서 다음 달부터 출근해!", "spans": [{"start": 9, "end": 13, "type": "COMPANY"}], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm28-046", "text": "부경대 재학생분들 이번 학기 꿀교양 추천 좀 부탁드립니다.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm28-047", "text": "친한 동생이 7월 22일 생일인데 10만 원대 선물 뭐가 괜찮을까요?", "spans": [{"start": 7, "end": 13, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm28-048", "text": "강릉원주대 기숙사 룸메이트 구하시는 분 계시면 쪽지 주세요.", "spans": [{"start": 0, "end": 5, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm28-050", "text": "제 생일이 12월 7일이라 매년 연말 분위기 속에서 생일 파티를 하게 되네요.", "spans": [{"start": 6, "end": 12, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm28-051", "text": "2학기 개학일이 8월 24일 월요일로 확정되었다고 안내문이 왔어요.", "spans": [], "kind": "반례-생일", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-052", "text": "운동회 행사가 10월 14일 오전 9시부터 진행될 예정입니다.", "spans": [], "kind": "반례-생일", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-053", "text": "상반기 성과 평가 마감일은 6월 30일 오후 5시까지입니다.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-054", "text": "거래처 납기일이 3월 15일로 앞당겨져서 야근해야 할 것 같아요.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-055", "text": "교환 수거는 11월 20일 중에 기사님이 방문하실 예정입니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-057", "text": "비밀번호 변경 권고일이 2027-01-15로 설정되어 있습니다.", "spans": [], "kind": "반례-생일", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm28-058", "text": "96년생이면 내년이면 벌써 서른둘이네요.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": "나이·출생연도만 있음"}
+{"id": "gm28-059", "text": "시청각실 2층으로 오전 10시까지 모여달라고 하네요.", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm28-060", "text": "교무실 옆 상담실 103호로 학부모님 모시겠습니다.", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 호실"}
+{"id": "gm28-061", "text": "대회의실 5층에서 전체 타운홀 미팅이 시작됩니다.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm28-062", "text": "사내 연구동 402호는 출입 권한이 있는 직원만 들어갈 수 있습니다.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "기관 안 호실"}
+{"id": "gm28-063", "text": "경기 안산시 단원구 쪽은 당일 배송이 안 되나요?", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm28-064", "text": "서울 종로구 일대에서 직거래 원하시는 분 채팅 주세요.", "spans": [], "kind": "반례-주소", "situation": "중고거래", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm28-065", "text": "버스 720번 타고 3정거장만 더 가면 돼!", "spans": [], "kind": "반례-주소", "situation": "메신저", "author": "gemini", "note": "버스 번호"}
+{"id": "gm28-066", "text": "리조트 506호 전망이 바다가 다 보여서 너무 좋네요.", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "숙소 객실 번호"}
+{"id": "gm28-067", "text": "아이들 초등학교 입학 준비하느라 가방이랑 실내화 미리 사뒀어요.", "spans": [], "kind": "반례-학교", "situation": "학교·학부모", "author": "gemini", "note": "일반명사"}
+{"id": "gm28-068", "text": "집 근처 중학교 배정이 잘 나와서 다행입니다.", "spans": [], "kind": "반례-학교", "situation": "학교·학부모", "author": "gemini", "note": "일반명사"}
+{"id": "gm28-069", "text": "신입사원 채용 시 대학교 졸업 이상 학력이 필수입니다.", "spans": [], "kind": "반례-학교", "situation": "업무", "author": "gemini", "note": "일반명사"}
+{"id": "gm28-070", "text": "외근 나가는 길에 서울대병원 앞을 지나갔는데 차가 많이 막히네요.", "spans": [], "kind": "반례-학교", "situation": "업무", "author": "gemini", "note": "병원 이름"}
+{"id": "gm28-071", "text": "이대역 2번 출구 앞에서 기다리고 있을게!", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "역 이름"}
+{"id": "gm28-072", "text": "중앙대 앞 골목에 새로 생긴 라멘집 진짜 맛있더라고요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "장소·지명"}
+{"id": "gm28-073", "text": "건대입구 근처에서 직거래 가능하신 분 연락 주세요.", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": "장소·지명"}
+{"id": "gm28-074", "text": "올림픽대교 건너서 바로 우회전하면 됩니다.", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "교량 이름"}
+{"id": "gm28-075", "text": "담임 선생님께서 아이가 학교생활을 잘한다고 칭찬해 주셨어요.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm28-076", "text": "교감 선생님 말씀 듣고 나니 마음이 한결 놓이네요.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm28-077", "text": "정 부장님께서 오늘 외근 중이셔서 내일 결재 올리겠습니다.", "spans": [], "kind": "반례-이름", "situation": "업무", "author": "gemini", "note": "성+직함"}
+{"id": "gm28-078", "text": "최 대리님 요청하신 자료 메일로 전달해 드렸습니다.", "spans": [], "kind": "반례-이름", "situation": "업무", "author": "gemini", "note": "성+직함"}
+{"id": "gm28-079", "text": "오랜만에 바다 보니까 마음이 맑아지고 힐링되네요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm28-080", "text": "오늘 저녁 노을이 붉게 물들어서 사진으로 남겼어요.", "spans": [], "kind": "반례-이름", "situation": "기타", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm28-081", "text": "내일 우유 급식 없는 날이라 물통 넉넉하게 챙겨 보내야겠어요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-082", "text": "가정통신문 회신서 까먹지 말고 꼭 가방에 넣어두렴.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-083", "text": "방학 숙제 미리미리 해두라고 몇 번을 말했는지 모르겠네요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-084", "text": "교복 치수가 작아져서 주말에 수선집 다녀와야겠어요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-085", "text": "금일 오후 3시에 예정되었던 주간 보고는 서면으로 대체합니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-086", "text": "법인카드 영수증은 매월 말일까지 경리팀으로 제출해 주세요.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-087", "text": "서버 메모리 증설 작업으로 인해 서비스가 일시 지연될 수 있습니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-088", "text": "요청하신 데이터 추출 완료하여 공유 드라이브에 업로드했습니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-089", "text": "상품 하자 발견 시 수령 후 7일 이내에 교환 신청해 주세요.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-090", "text": "에눌 없이 쿨거래하실 분만 연락 주시면 감사하겠습니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm28-091", "text": "필수 동의 항목에 체크하셔야 다음 단계로 진행됩니다.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm28-092", "text": "다양한 프로젝트 경험을 바탕으로 빠르게 적응하겠습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm28-093", "text": "주말에 시간 괜찮으면 같이 영화 볼래?", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm28-094", "text": "요즘 읽을 만한 자기계발서 추천 좀 부탁드립니다.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm28-095", "text": "비가 계속 와서 그런지 제습기를 계속 틀어놔야겠어요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm28-096", "text": "학교 앞 문구점에서 준비물 다 사서 가방에 챙겼습니다.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm28-097", "text": "휴가 신청서 상신 완료했으니 확인 부탁드립니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm28-098", "text": "무료 배송 기준 금액이 얼마인지 궁금합니다.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm28-099", "text": "사용 횟수 3회 미만이라 새 상품이나 다름없습니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm28-100", "text": "아이스 아메리카노 한 잔만 사다 주라 ㅠㅠ", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-001", "text": "어제 주운 카드에 김태윤님이라고 적혀 있는데 근처 별빛은행에 맡겨뒀습니다.", "spans": [{"start": 10, "end": 13, "type": "NAME"}, {"start": 28, "end": 32, "type": "COMPANY"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-002", "text": "반려동물 등록증 만들면서 보호자 이름을 이채원으로 올리고 주소는 경기 김포시 김포한강2로 112 102동 903호로 적었어요.", "spans": [{"start": 22, "end": 25, "type": "NAME"}, {"start": 43, "end": 53, "type": "ADDRESS"}, {"start": 54, "end": 63, "type": "ADDRESS"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-003", "text": "동창회 명단에 충남대 졸업생 박시현도 참석한다고 체크해 줘.", "spans": [{"start": 8, "end": 11, "type": "SCHOOL"}, {"start": 16, "end": 19, "type": "NAME"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-004", "text": "운전면허 갱신하러 가야 하는데 생일인 1991년 8월 22일 지나면 과태료 나오나요?", "spans": [{"start": 21, "end": 33, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-005", "text": "헬스장 회원권 양도받으려는 분 성함이 최민호님 맞으시죠?", "spans": [{"start": 21, "end": 24, "type": "NAME"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-006", "text": "작년에 다온피트니스에서 PT 받았는데 트레이너였던 정수연 쌤 아직 계시나요?", "spans": [{"start": 4, "end": 10, "type": "COMPANY"}, {"start": 28, "end": 31, "type": "NAME"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-007", "text": "강원 속초시 중앙로 185 3층 301호 게스트하우스 예약했는데 주차 공간이 넉넉한가요?", "spans": [{"start": 7, "end": 14, "type": "ADDRESS"}, {"start": 15, "end": 22, "type": "ADDRESS"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-008", "text": "제 생일이 4월 5일 식목일이라서 어릴 때부터 나무 심는 날에 태어났다고 놀림받았어요.", "spans": [{"start": 6, "end": 11, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-009", "text": "한양대 에리카캠퍼스 도서관 열람실 외부인도 이용할 수 있나요?", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-010", "text": "보험금 청구 서류에 사고 당시 거주지를 전남 여수시 시청로 42 204호로 기재했습니다.", "spans": [{"start": 29, "end": 35, "type": "ADDRESS"}, {"start": 36, "end": 40, "type": "ADDRESS"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-011", "text": "치과 예약 확인 문자 왔는데 바른이치과 위치가 서울 동작구 노량진로 140 5층 맞죠?", "spans": [{"start": 16, "end": 21, "type": "COMPANY"}, {"start": 33, "end": 41, "type": "ADDRESS"}, {"start": 42, "end": 44, "type": "ADDRESS"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-012", "text": "올해 10월 31일 할로윈데이가 우리 강서준 생일이라서 코스튬 파티 열기로 했어요.", "spans": [{"start": 3, "end": 10, "type": "BIRTH"}, {"start": 21, "end": 24, "type": "NAME"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-013", "text": "헌혈의 집 예약자 성명 조하린, 생년월일 2002년 1월 17일입니다.", "spans": [{"start": 13, "end": 16, "type": "NAME"}, {"start": 23, "end": 35, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-014", "text": "미용실 디자이너님이 서경대 미용예술학과 출신이셔서 그런지 컷트 진짜 잘하시네요.", "spans": [{"start": 11, "end": 14, "type": "SCHOOL"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-015", "text": "새벽배송 시킨 과일 상자를 경기 광명시 철산로 30 105동 601호 문 앞에 둬주세요.", "spans": [{"start": 22, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 38, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-016", "text": "주문할 때 받는 분을 윤재혁으로 적었는데 수령 가능할까요?", "spans": [{"start": 12, "end": 15, "type": "NAME"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-017", "text": "화분 배달 요청합니다. 서울 성북구 보문로 95 1층 늘봄플라워로 오후 2시까지 부탁해요.", "spans": [{"start": 20, "end": 26, "type": "ADDRESS"}, {"start": 27, "end": 29, "type": "ADDRESS"}, {"start": 30, "end": 35, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-018", "text": "착불 택배로 보내주실 주소는 경북 구미시 인동중앙로 64 402호입니다.", "spans": [{"start": 23, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 36, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-019", "text": "선물세트 영수증 빼고 장민지님 앞으로 제주 제주시 연동 261-14 203호 배송 바랍니다.", "spans": [{"start": 12, "end": 15, "type": "NAME"}, {"start": 28, "end": 37, "type": "ADDRESS"}, {"start": 38, "end": 42, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-020", "text": "정기배송 요일 변경하고 싶습니다. 부산 동래구 충렬대로 210 101동 1104호 수령인 임도현입니다.", "spans": [{"start": 26, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 45, "type": "ADDRESS"}, {"start": 50, "end": 53, "type": "NAME"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-021", "text": "도시락 단체 주문 건은 세움케이터링에서 대전 서구 문정로 48 7층으로 오전 11시 반까지 갑니다.", "spans": [{"start": 13, "end": 19, "type": "COMPANY"}, {"start": 28, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 37, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-022", "text": "반품 수거지 주소를 인천 미추홀구 인하로 77 가온빌라 201호로 변경해 주세요.", "spans": [{"start": 19, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 35, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-023", "text": "해외 직구 개인통관고유부호 명의자는 한지우이고 생일은 1994년 6월 25일입니다.", "spans": [{"start": 20, "end": 23, "type": "NAME"}, {"start": 30, "end": 42, "type": "BIRTH"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-024", "text": "퀵 서비스 도착지가 서울 마포구 양화로 152 8층 그린미디어인데 1층 로비에 맡기셔도 됩니다.", "spans": [{"start": 18, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 34, "type": "COMPANY"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-025", "text": "생일 케이크 주문했습니다. 픽업자 오성민, 생일 주인공은 12월 14일생인 어머니입니다.", "spans": [{"start": 19, "end": 22, "type": "NAME"}, {"start": 32, "end": 39, "type": "BIRTH"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-026", "text": "가구 설치 기사님 방문 주소를 충북 충주시 예성로 119 302동 503호로 확인 부탁드려요.", "spans": [{"start": 24, "end": 31, "type": "ADDRESS"}, {"start": 32, "end": 41, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-027", "text": "음료 50잔 배달 주문했고요, 푸른카페 쪽으로 서예은님이 결제 완료하셨습니다.", "spans": [{"start": 17, "end": 21, "type": "COMPANY"}, {"start": 26, "end": 29, "type": "NAME"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-028", "text": "파손 주의 스티커 붙여서 경남 양산시 물금로 82 404호로 안전하게 보내주세요.", "spans": [{"start": 21, "end": 27, "type": "ADDRESS"}, {"start": 28, "end": 32, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-029", "text": "동국대 경주캠퍼스 앞에서 전공 서적 직거래하실 분 연락 주세요.", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm29-030", "text": "일반택배로 받으실 거면 신우진 앞으로 입금하시고 경기 의정부시 신흥로 251 501호 남겨주세요.", "spans": [{"start": 13, "end": 16, "type": "NAME"}, {"start": 35, "end": 42, "type": "ADDRESS"}, {"start": 43, "end": 47, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm29-031", "text": "전북대 구정문 쪽 카페에서 아이패드 상태 직접 보고 거래 가능합니다.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm29-032", "text": "서울 강동구 천호대로 1024 103동 702호로 반택 말고 일반택배 보냈습니다.", "spans": [{"start": 7, "end": 16, "type": "ADDRESS"}, {"start": 17, "end": 26, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm29-034", "text": "신청인 황태양, 생일 2001-07-09, 출신 숭실대학교", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 12, "end": 22, "type": "BIRTH"}, {"start": 27, "end": 32, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm29-036", "text": "수강생 송현우 (930529), 주소 대구 북구 칠곡중앙대로 340 202호", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 9, "end": 15, "type": "BIRTH"}, {"start": 27, "end": 37, "type": "ADDRESS"}, {"start": 38, "end": 42, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm29-037", "text": "지호야 너 생일 8월 16일이지? 미리 축하한다고 말하려고 연락했어!", "spans": [{"start": 0, "end": 2, "type": "NAME"}, {"start": 9, "end": 15, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-038", "text": "오빠 나 이번에 숙명여대 편입 시험 1차 붙었어 ㅠㅠ", "spans": [{"start": 9, "end": 13, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-039", "text": "내 생일 2월 3일인데 겨울이라 다들 집 밖으로 안 나오려고 해 ㅋㅋ", "spans": [{"start": 5, "end": 10, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-040", "text": "동생이 미소제과에서 알바 시작했는데 빵 많이 챙겨줘서 좋아.", "spans": [{"start": 4, "end": 8, "type": "COMPANY"}], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-041", "text": "명지대 용인캠퍼스 통학 버스 시간표 아시는 분 댓글 좀 부탁드려요.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm29-042", "text": "남자친구 생일이 5월 27일인데 30대 초반 지갑 브랜드 추천해 주세요.", "spans": [{"start": 9, "end": 15, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm29-043", "text": "서울과기대 근처에 조용하고 공부하기 좋은 카공 카페 있을까요?", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm29-044", "text": "한길바이오 면접 보고 왔는데 생각보다 분위기가 정말 좋았어요.", "spans": [{"start": 0, "end": 5, "type": "COMPANY"}], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm29-046", "text": "반갑습니다. 이번에 별빛데이터에 새로 입사한 홍준영이라고 합니다.", "spans": [{"start": 11, "end": 16, "type": "COMPANY"}, {"start": 25, "end": 28, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm29-047", "text": "하늘빛초등학교 1학년 3반 김도아 학부모입니다. 방과후 돌봄 신청 관련 문의드립니다.", "spans": [{"start": 0, "end": 7, "type": "SCHOOL"}, {"start": 15, "end": 18, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm29-048", "text": "우리 아이 이승민 생일이 2015년 4월 29일이라서 친구들 초대하려고 합니다.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 14, "end": 26, "type": "BIRTH"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm29-049", "text": "금일 오후 4시 회의에는 다올네트웍스 박지훈 팀장님도 함께 참석하십니다.", "spans": [{"start": 14, "end": 20, "type": "COMPANY"}, {"start": 21, "end": 24, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm29-050", "text": "요청하신 납품 확인서는 최서윤 대리님 메일로 발송 완료했습니다.", "spans": [{"start": 13, "end": 16, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm29-051", "text": "올해 벚꽃 만개 예상일이 4월 2일경이라고 뉴스에서 봤어요.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-052", "text": "자동차 정기검사 유효기간이 2027년 5월 18일까지입니다.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-053", "text": "사전 예약하신 도서는 10월 25일부터 순차적으로 출고됩니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-054", "text": "무료 반품 신청 기간은 수령 후 7일인 3월 19일까지입니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-055", "text": "우리 다음 주 수요일 6월 10일에 같이 저녁 먹을래?", "spans": [], "kind": "반례-생일", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-056", "text": "이번 여름휴가 성수기 기간이 7월 28일부터 시작되네요.", "spans": [], "kind": "반례-생일", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm29-057", "text": "분기별 보안 점검 일정이 11월 12일로 확정되었습니다.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm29-058", "text": "99년생이시면 올해 대학 졸업하신 지 꽤 되셨겠네요.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": "나이·출생연도만 있음"}
+{"id": "gm29-059", "text": "경기 수원시 팔달구 쪽에 주차하기 편한 맛집 있을까요?", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm29-060", "text": "찜질방 3층 수면실이 조용하고 따뜻해서 좋아요.", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "가게 안 층"}
+{"id": "gm29-061", "text": "인천 연수구 전역은 새벽배송 가능 지역입니다.", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm29-062", "text": "서울 송파구 일대는 오늘 폭우로 배송이 지연될 수 있습니다.", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm29-063", "text": "분당선 4번 출구 앞에서 15분 뒤에 만나자!", "spans": [], "kind": "반례-주소", "situation": "메신저", "author": "gemini", "note": "지하철 출구 번호"}
+{"id": "gm29-064", "text": "독서실 208번 좌석 쓰시는 분 소음 좀 줄여주세요.", "spans": [], "kind": "반례-주소", "situation": "커뮤니티", "author": "gemini", "note": "사물함·좌석 번호"}
+{"id": "gm29-065", "text": "체육관 1층으로 운동화 챙겨서 모여주세요.", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm29-066", "text": "임원실 7층 회의실에서 오후 2시에 브리핑 있습니다.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm29-067", "text": "주말에 아산병원 말고 삼성서울병원 근처에서 볼까요?", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "병원 이름"}
+{"id": "gm29-068", "text": "성수대교 북단 쪽이 퇴근 시간마다 너무 막히네요.", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "교량 이름"}
+{"id": "gm29-069", "text": "서울대입구 근처 자취방인데 배달비 얼마인가요?", "spans": [], "kind": "반례-학교", "situation": "배송·주문", "author": "gemini", "note": "장소·지명"}
+{"id": "gm29-070", "text": "고대앞 사거리 쪽에서 직거래 원합니다.", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": "장소·지명"}
+{"id": "gm29-071", "text": "우리 홍대입구역 8번 출구 앞에서 만나자!", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "역 이름"}
+{"id": "gm29-072", "text": "올해 국립 대학교 입학 경쟁률이 작년보다 올랐대요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "일반명사"}
+{"id": "gm29-073", "text": "근처 고등학교 급식이 맛있다고 소문났더라고요.", "spans": [], "kind": "반례-학교", "situation": "학교·학부모", "author": "gemini", "note": "일반명사"}
+{"id": "gm29-074", "text": "대학원 진학해서 연구 분야를 더 깊이 파고 싶습니다.", "spans": [], "kind": "반례-학교", "situation": "자기소개", "author": "gemini", "note": "일반명사"}
+{"id": "gm29-075", "text": "아침 햇살이 창문으로 들어오니까 기분이 너무 상쾌해요.", "spans": [], "kind": "반례-이름", "situation": "기타", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm29-076", "text": "고생 끝에 프로젝트를 마쳐서 큰 보람을 느낍니다.", "spans": [], "kind": "반례-이름", "situation": "기타", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm29-077", "text": "택배 기사님께서 문 앞에 안전하게 놓아주셨어요.", "spans": [], "kind": "반례-이름", "situation": "배송·주문", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm29-079", "text": "영양 선생님 덕분에 애들이 급식을 잘 먹는 것 같아요.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm29-080", "text": "원장님 상담이 꼼꼼하셔서 믿고 치료받을 수 있었어요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm29-081", "text": "요즘 미세먼지가 심해서 공기청정기를 하루 종일 틀어놓네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-082", "text": "주말에 오랜만에 등산 다녀왔더니 다리가 뻐근하네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-083", "text": "책 읽다가 잠드는 게 요즘 제 소소한 취미예요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-084", "text": "새로 산 운동화가 발에 딱 맞아서 걷기 편해요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-085", "text": "할인 행사 기간이라서 그런지 배송이 평소보다 하루 늦네요.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-086", "text": "포장재가 친환경 종이라서 분리수거하기 편했습니다.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-087", "text": "재입고 알림 신청해 뒀는데 언제쯤 풀릴까요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-088", "text": "주문 취소 버튼이 안 보이는데 고객센터로 연락해야 하나요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-089", "text": "직거래할 때 잔돈이 없으니 계좌이체 부탁드려요.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm29-090", "text": "사용감 적고 기능 이상 없이 잘 작동합니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm29-091", "text": "첨부 파일은 PDF 형식으로만 제출해 주세요.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm29-092", "text": "새로운 환경에서도 빠르게 적응하며 성장하겠습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm29-093", "text": "점심 먹고 커피 한잔하러 나갈까?", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm29-094", "text": "다들 연말 모임 장소 어디로 예약하셨나요?", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm29-095", "text": "내일 체육복 입고 등교하는 날이라 미리 꺼내뒀어요.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm29-096", "text": "주간 업무 보고서는 금요일 오후 4시까지 제출 바랍니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm29-097", "text": "냉장고 정리하다 보니 유통기한 임박한 게 많네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-098", "text": "교환 배송비는 얼마 입금하면 되는지 알려주세요.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm29-099", "text": "날씨가 쌀쌀해지니까 따뜻한 국물 요리가 땡기네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm29-100", "text": "기사님이 친절하게 문자로 도착 알림 주셔서 좋았어요.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-001", "text": "주문 확인했습니다. 김도현님 댁 경기 수원시 권선구 권선로 412 104동 302호로 내일 오전 출발합니다.", "spans": [{"start": 11, "end": 14, "type": "NAME"}, {"start": 29, "end": 36, "type": "ADDRESS"}, {"start": 37, "end": 46, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-002", "text": "신선식품이라 문 앞 보냉백에 넣어주시고 서울 노원구 한글비석로 234 501호 벨은 누르지 마세요.", "spans": [{"start": 29, "end": 38, "type": "ADDRESS"}, {"start": 39, "end": 43, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-003", "text": "수령인 이수진 앞으로 나가는 선물세트라 가격표는 제거 후 부산 연제구 연산로 55 203동 1201호로 부탁드립니다.", "spans": [{"start": 4, "end": 7, "type": "NAME"}, {"start": 39, "end": 45, "type": "ADDRESS"}, {"start": 46, "end": 56, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-004", "text": "업체 발주 건입니다. 한결유통 인천 계양구 계양대로 108 3층으로 오전 중에 도착해야 합니다.", "spans": [{"start": 12, "end": 16, "type": "COMPANY"}, {"start": 24, "end": 32, "type": "ADDRESS"}, {"start": 33, "end": 35, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-005", "text": "교환 물품 수거 주소가 대전 유성구 대학로 192 가온오피스텔 405호 맞는지 확인 부탁드려요.", "spans": [{"start": 20, "end": 27, "type": "ADDRESS"}, {"start": 28, "end": 39, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-006", "text": "푸른디자인랩 앞 퀵 서비스 도착지는 서울 강남구 선릉로 514 9층입니다.", "spans": [{"start": 0, "end": 6, "type": "COMPANY"}, {"start": 27, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 37, "type": "ADDRESS"}], "kind": "양성", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-007", "text": "인하대 후문 쪽 말고 정문 앞에서 아이패드 직거래 가능하신 분 계실까요?", "spans": [], "kind": "반례-학교", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-008", "text": "편의점 반택 안 되고 일반택배만 가능합니다. 박민수 이름으로 입금 후 광주 동구 충장로 78 304호 보내주세요.", "spans": [{"start": 25, "end": 28, "type": "NAME"}, {"start": 45, "end": 51, "type": "ADDRESS"}, {"start": 52, "end": 56, "type": "ADDRESS"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-009", "text": "숭의여대 다니면서 한 학기만 쓴 전공책 일괄로 넘깁니다.", "spans": [{"start": 0, "end": 4, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-010", "text": "착불 택배로 보내주실 분 대구 중구 달구벌대로 2100 102동 804호 최지혜 앞으로 부탁합니다.", "spans": [{"start": 20, "end": 30, "type": "ADDRESS"}, {"start": 31, "end": 40, "type": "ADDRESS"}, {"start": 41, "end": 44, "type": "NAME"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-011", "text": "한서대 항공과 면접용 구두 싸게 정리해요. 사이즈 240입니다.", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-012", "text": "직장 근처 거래라 서울 종로구 삼일대로 385 4층 다온컨설팅 로비에서 뵐 수 있어요.", "spans": [{"start": 17, "end": 25, "type": "ADDRESS"}, {"start": 26, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 34, "type": "COMPANY"}], "kind": "양성", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-014", "text": "회원가입 정보 강예린, 생일 2002.11.08, 출신학교 이화여자대학교", "spans": [{"start": 8, "end": 11, "type": "NAME"}, {"start": 16, "end": 26, "type": "BIRTH"}, {"start": 33, "end": 40, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm30-016", "text": "응시원서 제출: 윤서아 (1999-08-14), 주소 경기 용인시 수지구 포은대로 452 201동 703호", "spans": [{"start": 9, "end": 12, "type": "NAME"}, {"start": 14, "end": 24, "type": "BIRTH"}, {"start": 41, "end": 49, "type": "ADDRESS"}, {"start": 50, "end": 59, "type": "ADDRESS"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm30-018", "text": "장학금 신청자: 임하은 / 2003년 1월 30일생 / 경희대학교", "spans": [{"start": 9, "end": 12, "type": "NAME"}, {"start": 15, "end": 27, "type": "BIRTH"}, {"start": 31, "end": 36, "type": "SCHOOL"}], "kind": "양성", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm30-019", "text": "충남대 재학생분들 이번 학기 꿀교양 하나만 추천해 주세요!", "spans": [{"start": 0, "end": 3, "type": "SCHOOL"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-020", "text": "동생 생일이 7월 12일인데 20대 초반 남자 지갑 브랜드 뭐가 좋을까요?", "spans": [{"start": 7, "end": 13, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-021", "text": "유니온바이오 최종 면접 보고 왔는데 분위기 진짜 깔끔하고 좋더라고요.", "spans": [{"start": 0, "end": 6, "type": "COMPANY"}], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-022", "text": "부산대 근처에 조용하고 콘센트 많은 카공 카페 있을까요?", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-023", "text": "여자친구 생일 10월 4일이라서 레스토랑 알아보는데 강남 쪽 추천 부탁드립니다.", "spans": [{"start": 8, "end": 14, "type": "BIRTH"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-024", "text": "강원 춘천시 백령로 138 202호 근처에 괜찮은 세탁소 있나요?", "spans": [{"start": 7, "end": 14, "type": "ADDRESS"}, {"start": 15, "end": 19, "type": "ADDRESS"}], "kind": "양성", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-025", "text": "야 지훈아 너 생일 3월 8일 맞지? 이번에 다 같이 케이크 사자 ㅋㅋ", "spans": [{"start": 2, "end": 4, "type": "NAME"}, {"start": 11, "end": 16, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-027", "text": "오빠 나 다음 달부터 별빛소프트로 출근하기로 했어 축하해 줘!", "spans": [{"start": 12, "end": 17, "type": "COMPANY"}], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-028", "text": "내 생일 9월 19일인데 올해는 추석이랑 가까워서 다들 바쁘겠다.", "spans": [{"start": 5, "end": 11, "type": "BIRTH"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-029", "text": "서연아 집 주소가 충남 천안시 동남구 만남로 45 305호였나?", "spans": [{"start": 0, "end": 2, "type": "NAME"}, {"start": 21, "end": 27, "type": "ADDRESS"}, {"start": 28, "end": 32, "type": "ADDRESS"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-030", "text": "친구 한승우한테 책 돌려줘야 하는데 내일 중앙대 도서관 앞에서 보기로 했어.", "spans": [{"start": 3, "end": 6, "type": "NAME"}, {"start": 23, "end": 26, "type": "SCHOOL"}], "kind": "양성", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-031", "text": "반갑습니다! 이번에 가온데이터 백엔드 팀에 합류한 오지민입니다.", "spans": [{"start": 11, "end": 16, "type": "COMPANY"}, {"start": 28, "end": 31, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-032", "text": "안녕하세요, 한양대학교에서 기계공학을 전공하고 올해 졸업한 서태양입니다.", "spans": [{"start": 7, "end": 12, "type": "SCHOOL"}, {"start": 33, "end": 36, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-033", "text": "제 이름은 신유진이고 생일은 1997년 12월 2일이에요. 앞으로 잘 부탁드립니다.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 16, "end": 28, "type": "BIRTH"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-034", "text": "동네 모임 처음 나왔는데 반가워요. 권준호라고 하고 서울 강서구 공항대로 212 402호 근처에 삽니다.", "spans": [{"start": 20, "end": 23, "type": "NAME"}, {"start": 36, "end": 44, "type": "ADDRESS"}, {"start": 45, "end": 49, "type": "ADDRESS"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-035", "text": "처음 인사드립니다. 전남대학교 졸업 후 미소마케팅에서 근무 중인 황미영입니다.", "spans": [{"start": 11, "end": 16, "type": "SCHOOL"}, {"start": 22, "end": 27, "type": "COMPANY"}, {"start": 36, "end": 39, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-036", "text": "안녕하세요! 저는 2001년 6월 14일생 안도윤입니다. 사진 찍는 걸 좋아해요.", "spans": [{"start": 10, "end": 22, "type": "BIRTH"}, {"start": 24, "end": 27, "type": "NAME"}], "kind": "양성", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-037", "text": "선생님, 솔빛초등학교 3학년 1반 송채원 학부모입니다. 내일 치과 진료로 조퇴 신청합니다.", "spans": [{"start": 5, "end": 11, "type": "SCHOOL"}, {"start": 19, "end": 22, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm30-038", "text": "우리 아이 류성현이 2017년 8월 25일생이라 내년 입학 준비 중입니다.", "spans": [{"start": 6, "end": 9, "type": "NAME"}, {"start": 11, "end": 23, "type": "BIRTH"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm30-040", "text": "다솜유치원 하원 차량 위치를 경기 고양시 덕양구 화신로 260 101동 404호 앞으로 변경 부탁드립니다.", "spans": [{"start": 0, "end": 5, "type": "SCHOOL"}, {"start": 27, "end": 34, "type": "ADDRESS"}, {"start": 35, "end": 44, "type": "ADDRESS"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm30-041", "text": "교외체험학습 신청서 제출합니다. 청담초등학교 4학년 김서윤 보호자입니다.", "spans": [{"start": 18, "end": 24, "type": "SCHOOL"}, {"start": 29, "end": 32, "type": "NAME"}], "kind": "양성", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm30-042", "text": "팀장님, 넥스트네트웍스 박도현 이사님과 내일 오후 2시 미팅 확정되었습니다.", "spans": [{"start": 5, "end": 12, "type": "COMPANY"}, {"start": 13, "end": 16, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-043", "text": "계약서 원본은 서울 영등포구 국제금융로 10 15층 바름컨설팅으로 등기 발송했습니다.", "spans": [{"start": 16, "end": 24, "type": "ADDRESS"}, {"start": 25, "end": 28, "type": "ADDRESS"}, {"start": 29, "end": 34, "type": "COMPANY"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-044", "text": "신규 입사자 이준서님 사원증 발급을 위해 생년월일 1995년 10월 28일 전달드립니다.", "spans": [{"start": 7, "end": 10, "type": "NAME"}, {"start": 28, "end": 41, "type": "BIRTH"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-045", "text": "협력업체 그린물류 최진호 과장님 방문 예약 등록 완료했습니다.", "spans": [{"start": 5, "end": 9, "type": "COMPANY"}, {"start": 10, "end": 13, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-046", "text": "다음 주 세미나 자료는 연세대학교 출신 정우진 대리님께 검토 요청드렸습니다.", "spans": [{"start": 13, "end": 18, "type": "SCHOOL"}, {"start": 22, "end": 25, "type": "NAME"}], "kind": "양성", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-047", "text": "제 생일이 2월 9일이라 매년 설 연휴랑 겹치는 경우가 많아요.", "spans": [{"start": 6, "end": 11, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm30-048", "text": "어제 주운 학생증에 고려대 강민지님이라고 적혀 있어 과사무실에 맡겼습니다.", "spans": [{"start": 11, "end": 14, "type": "SCHOOL"}, {"start": 15, "end": 18, "type": "NAME"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm30-049", "text": "제주 제주시 연삼로 45 201호 숙소 체크인 시간 좀 앞당길 수 있을까요?", "spans": [{"start": 7, "end": 13, "type": "ADDRESS"}, {"start": 14, "end": 18, "type": "ADDRESS"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm30-050", "text": "부모님 결혼기념일이 아니라 아빠 생신이 11월 16일이라서 미리 케이크 주문했어요.", "spans": [{"start": 22, "end": 29, "type": "BIRTH"}], "kind": "양성", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm30-051", "text": "예약 주문하신 상품은 5월 14일 이후 순차 출고될 예정입니다.", "spans": [], "kind": "반례-생일", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-052", "text": "회원 약관 개정 시행일은 2027년 1월 1일부터입니다.", "spans": [], "kind": "반례-생일", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm30-053", "text": "올해 불꽃축제 날짜가 10월 10일 토요일로 확정됐대요.", "spans": [], "kind": "반례-생일", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-055", "text": "2학기 현장체험학습 날짜는 9월 18일 금요일입니다.", "spans": [], "kind": "반례-생일", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm30-056", "text": "연말 정산 서류 제출 기한은 1월 25일 오후 6시까지입니다.", "spans": [], "kind": "반례-생일", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-057", "text": "우유 소비기한이 2026-12-30까지라 얼른 먹어야겠어요.", "spans": [], "kind": "반례-생일", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm30-058", "text": "93년생인데 이 자켓 기장이 좀 짧을까요?", "spans": [], "kind": "반례-생일", "situation": "중고거래", "author": "gemini", "note": "나이·출생연도만 있음"}
+{"id": "gm30-059", "text": "부산 해운대구 전역은 당일 배송이 가능합니다.", "spans": [], "kind": "반례-주소", "situation": "배송·주문", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm30-061", "text": "희망 근무지: 경기 성남시 분당구 또는 판교 일대", "spans": [], "kind": "반례-주소", "situation": "양식", "author": "gemini", "note": "숫자 없는 지명"}
+{"id": "gm30-063", "text": "도서관 3층 열람실 에어컨 너무 세게 트는 것 같아요.", "spans": [], "kind": "반례-주소", "situation": "커뮤니티", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm30-064", "text": "과학실 204호로 교과서 챙겨서 이동한다고 합니다.", "spans": [], "kind": "반례-주소", "situation": "학교·학부모", "author": "gemini", "note": "기관 안 호실"}
+{"id": "gm30-065", "text": "사내 대강당 지하 1층에서 시무식 진행합니다.", "spans": [], "kind": "반례-주소", "situation": "업무", "author": "gemini", "note": "기관 안 층"}
+{"id": "gm30-066", "text": "호텔 1205호 룸서비스 신청하려고 합니다.", "spans": [], "kind": "반례-주소", "situation": "기타", "author": "gemini", "note": "호텔 객실 번호"}
+{"id": "gm30-068", "text": "우리 건대입구역 2번 출구에서 만나기로 했지?", "spans": [], "kind": "반례-학교", "situation": "메신저", "author": "gemini", "note": "역 이름"}
+{"id": "gm30-069", "text": "연세대 앞 정류장에서 버스 기다리는데 너무 춥네요.", "spans": [], "kind": "반례-학교", "situation": "커뮤니티", "author": "gemini", "note": "장소·지명"}
+{"id": "gm30-070", "text": "지방 국립 대학교에서 경영학을 전공하며 실력을 쌓았습니다.", "spans": [], "kind": "반례-학교", "situation": "자기소개", "author": "gemini", "note": "일반명사"}
+{"id": "gm30-071", "text": "최종 학력란에 대학교 졸업 여부를 선택해 주세요.", "spans": [], "kind": "반례-학교", "situation": "양식", "author": "gemini", "note": "일반명사"}
+{"id": "gm30-073", "text": "외근 길에 고려대병원 앞을 지났는데 차가 많이 밀리네요.", "spans": [], "kind": "반례-학교", "situation": "업무", "author": "gemini", "note": "병원 이름"}
+{"id": "gm30-074", "text": "퇴근 시간에 한남대교 타면 항상 정체되더라고요.", "spans": [], "kind": "반례-학교", "situation": "기타", "author": "gemini", "note": "교량 이름"}
+{"id": "gm30-075", "text": "오늘 하늘 구름 한 점 없이 진짜 맑고 예쁘다.", "spans": [], "kind": "반례-이름", "situation": "메신저", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm30-076", "text": "오랜만에 봉사활동 다녀오니 마음이 뿌듯하고 보람차네요.", "spans": [], "kind": "반례-이름", "situation": "커뮤니티", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm30-077", "text": "항상 성실한 태도로 업무에 임하며 큰 보람을 찾겠습니다.", "spans": [], "kind": "반례-이름", "situation": "자기소개", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm30-078", "text": "담임 선생님께 내일 결석한다고 문자 남겼습니다.", "spans": [], "kind": "반례-이름", "situation": "학교·학부모", "author": "gemini", "note": "직함만 있음"}
+{"id": "gm30-080", "text": "저녁 노을 보면서 산책하니까 하루 피로가 다 풀리네요.", "spans": [], "kind": "반례-이름", "situation": "기타", "author": "gemini", "note": "이름처럼 보이는 일반 단어"}
+{"id": "gm30-081", "text": "포장 상태 양호하고 배송도 예정일보다 하루 일찍 왔습니다.", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-082", "text": "색상 교환 신청했는데 수거 기사님은 언제쯤 방문하시나요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-084", "text": "박스랑 충전기 풀구성으로 다 챙겨드립니다.", "spans": [], "kind": "일반", "situation": "중고거래", "author": "gemini", "note": ""}
+{"id": "gm30-085", "text": "필수 항목을 모두 작성하신 후 제출 버튼을 클릭해 주세요.", "spans": [], "kind": "일반", "situation": "양식", "author": "gemini", "note": ""}
+{"id": "gm30-087", "text": "요즘 읽을 만한 추리 소설 추천 좀 부탁드립니다.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
+{"id": "gm30-089", "text": "점심 뭐 먹을지 고민되는데 돈가스 어때?", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-090", "text": "어제 늦게 잤더니 오늘 하루 종일 졸리네 ㅋㅋ", "spans": [], "kind": "일반", "situation": "메신저", "author": "gemini", "note": ""}
+{"id": "gm30-091", "text": "새로운 도전을 두려워하지 않고 꾸준히 배우겠습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-092", "text": "팀원들과 원활하게 소통하며 좋은 결과를 만들어 내겠습니다.", "spans": [], "kind": "일반", "situation": "자기소개", "author": "gemini", "note": ""}
+{"id": "gm30-094", "text": "가정통신문 확인하고 회신서 가방에 넣어뒀습니다.", "spans": [], "kind": "일반", "situation": "학교·학부모", "author": "gemini", "note": ""}
+{"id": "gm30-095", "text": "금일 오후 3시 회의는 서면 보고로 대체하겠습니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-096", "text": "요청하신 데이터 정리해서 공유 폴더에 올려두었습니다.", "spans": [], "kind": "일반", "situation": "업무", "author": "gemini", "note": ""}
+{"id": "gm30-097", "text": "환기 좀 시켰더니 방 공기가 훨씬 상쾌해졌네요.", "spans": [], "kind": "일반", "situation": "기타", "author": "gemini", "note": ""}
+{"id": "gm30-099", "text": "무료 배송 기준 금액이 얼마인지 알 수 있을까요?", "spans": [], "kind": "일반", "situation": "배송·주문", "author": "gemini", "note": ""}
+{"id": "gm30-100", "text": "아침에 따뜻한 차 한잔 마시니까 몸이 녹는 기분이에요.", "spans": [], "kind": "일반", "situation": "커뮤니티", "author": "gemini", "note": ""}
