@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 077 | 생년월일 일반화 문구 변경 | [077-birthdate-generalization.md](077-birthdate-generalization.md) |
 | 076 | 이름·주소 일반화 문구 변경 | [076-name-address-generalization.md](076-name-address-generalization.md) |
 | 075 | 학교명 접미사 규칙 L2 보완 | [075-school-name-rule.md](075-school-name-rule.md) |
 | 074 | NER argmax 판정 보존과 송장번호 마스킹 고정 | [074-ner-argmax-and-invoice.md](074-ner-argmax-and-invoice.md) |

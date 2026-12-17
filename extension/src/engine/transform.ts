@@ -72,7 +72,7 @@ export function generalize(d: Detection): string | null {
     case 'company': return '회사';
     case 'school': return '학교';
     case 'address': return '어딘가';
-    case 'birthdate': return d.text.replace(/\p{Decimal_Number}/gu, '*');
+    case 'birthdate': return '언젠가';
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
