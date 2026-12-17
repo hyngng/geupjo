@@ -17,50 +17,10 @@ import { isExtensionEditorWrite } from '../../src/adapters/editor-write';
 /** 확장 패키지에 포함된 ONNX 모델만 offscreen 문서에서 실행한다. */
 export const NER_ENABLED = true;
 
-export function watchInput(input: HTMLElement, doc: DocumentState) {
+export function watchInput(input: HTMLElement, doc: DocumentState): () => void {
   let composing = false;
   let timer: number | undefined;
-
-  if (NER_ENABLED) {
-    input.addEventListener('focus', () => {
-      browser.runtime.sendMessage({ target: 'background', kind: 'NER_WARMUP' } satisfies Message).catch(() => {});
-    }, { once: true });
-  }
-
-  input.addEventListener('compositionstart', () => {
-    composing = true;
-    if (interruptTextTransition(input)) {
-      doc.writeToken += 1;
-      doc.draft = null;
-    }
-  });
-  input.addEventListener('compositionend', () => { composing = false; discardStaleDraft(); schedule(); });
-  input.addEventListener('input', (e) => {
-    if (isExtensionEditorWrite(input)) return;
-    if (composing || (e as InputEvent).isComposing) return;
-    if (e.isTrusted && interruptTextTransition(input)) {
-      doc.writeToken += 1; // 이미 예약된 선택의 완료 처리는 사용자 입력을 덮지 않게 한다.
-      doc.draft = null;
-    }
-    if (!e.isTrusted && doc.pendingWrites > 0) return; // 확장 자신의 중간 입력은 분석하지 않는다
-    discardStaleDraft();
-    schedule();
-  });
-
-  // Paste is observed explicitly as well as through input: some editors delay or omit input
-  // while normalizing clipboard content. Read only the text committed to the editor, never clipboardData.
-  input.addEventListener('paste', () => {
-    if (composing) return;
-    window.setTimeout(() => {
-      if (!input.isConnected) return;
-      if (interruptTextTransition(input)) {
-        doc.writeToken += 1;
-        doc.draft = null;
-      }
-      discardStaleDraft();
-      schedule();
-    }, 0);
-  });
+  let observer: MutationObserver | null = null;
 
   // 확장이 쓴 글자라면 draft.renderedText와 같으므로 남기고, 사용자가 직접 고친 글자면 폐기한다.
   function discardStaleDraft() {
@@ -77,10 +37,53 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
     }, doc.settings.idleDelayMs);
   }
 
+  const onFocus = () => {
+    browser.runtime.sendMessage({ target: 'background', kind: 'NER_WARMUP' } satisfies Message).catch(() => {});
+  };
+  const onCompositionStart = () => {
+    composing = true;
+    if (interruptTextTransition(input)) {
+      doc.writeToken += 1;
+      doc.draft = null;
+    }
+  };
+  const onCompositionEnd = () => { composing = false; discardStaleDraft(); schedule(); };
+  const onInput = (e: Event) => {
+    if (isExtensionEditorWrite(input)) return;
+    if (composing || (e as InputEvent).isComposing) return;
+    if (e.isTrusted && interruptTextTransition(input)) {
+      doc.writeToken += 1; // 이미 예약된 선택의 완료 처리는 사용자 입력을 덮지 않게 한다.
+      doc.draft = null;
+    }
+    if (!e.isTrusted && doc.pendingWrites > 0) return; // 확장 자신의 중간 입력은 분석하지 않는다
+    discardStaleDraft();
+    schedule();
+  };
+  // Paste is observed explicitly as well as through input: some editors delay or omit input
+  // while normalizing clipboard content. Read only the text committed to the editor, never clipboardData.
+  const onPaste = () => {
+    if (composing) return;
+    window.setTimeout(() => {
+      if (!input.isConnected) return;
+      if (interruptTextTransition(input)) {
+        doc.writeToken += 1;
+        doc.draft = null;
+      }
+      discardStaleDraft();
+      schedule();
+    }, 0);
+  };
+
+  if (NER_ENABLED) input.addEventListener('focus', onFocus, { once: true });
+  input.addEventListener('compositionstart', onCompositionStart);
+  input.addEventListener('compositionend', onCompositionEnd);
+  input.addEventListener('input', onInput);
+  input.addEventListener('paste', onPaste);
+
   // 편집기가 input 이벤트 없이 DOM을 바꾸는 경우(전송 후 비우기, 사이트의 초안 교체)도 현재 텍스트 기준으로 맞춘다.
   // 타이핑·조합·확장 쓰기가 진행 중일 때는 각 경로가 이미 처리하므로 건드리지 않는다.
   if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
-    const observer = new MutationObserver(() => {
+    observer = new MutationObserver(() => {
       if (composing || timer !== undefined || doc.pendingWrites > 0 || !input.isConnected) return;
       if (readEditorText(input) === (doc.draft?.renderedText ?? doc.text)) return;
       discardStaleDraft();
@@ -88,6 +91,20 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
     });
     observer.observe(input, { childList: true, subtree: true, characterData: true });
   }
+
+  return () => {
+    clearTimeout(timer);
+    input.removeEventListener('focus', onFocus);
+    input.removeEventListener('compositionstart', onCompositionStart);
+    input.removeEventListener('compositionend', onCompositionEnd);
+    input.removeEventListener('input', onInput);
+    input.removeEventListener('paste', onPaste);
+    observer?.disconnect();
+  };
+}
+
+function protectionActive(doc: DocumentState): boolean {
+  return doc.settings.enabled && !isDomainAllowlisted(location.hostname, doc.settings.domainAllowlist);
 }
 
 /**
@@ -99,7 +116,7 @@ export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
   const text = readEditorText(input);
   if (doc.draft && text !== doc.draft.renderedText) doc.draft = null; // 다른 곳에서 글자가 바뀜
 
-  if (!doc.settings.enabled || isDomainAllowlisted(location.hostname, doc.settings.domainAllowlist)) {
+  if (!protectionActive(doc)) {
     doc.version += 1; // 처리 중인 비동기 탐지 결과를 무효화한다.
     doc.pendingL2 = false;
     doc.text = text;
@@ -128,7 +145,7 @@ export function analyzeSync(input: HTMLElement, doc: DocumentState): void {
 /** 전송 경로에서도 재사용: 캐시에 없는 문장만 추가로 검사 */
 export async function analyze(input: HTMLElement, doc: DocumentState, waitL2 = false) {
   analyzeSync(input, doc);
-  if (!NER_ENABLED || !doc.settings.enabled || isDomainAllowlisted(location.hostname, doc.settings.domainAllowlist)) return;
+  if (!NER_ENABLED || !protectionActive(doc)) return;
 
   const sentences = splitSentences(doc.text);
   const pending = new Set<Promise<void>>();

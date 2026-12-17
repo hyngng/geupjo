@@ -21,7 +21,7 @@ import {
   triggerSend,
   writeEditorText,
 } from '../../src/adapters/editor';
-import type { DocumentState } from './state';
+import type { DocumentState, Draft } from './state';
 import { analyze, analyzeSync } from './watcher';
 import { showNotice } from './ui';
 
@@ -29,10 +29,16 @@ const L2_WAIT_LIMIT_MS = 1500;
 
 type DraftRange = { type: string; start: number; end: number };
 
+/** 기록·통계는 편집기가 아직 그 렌더 결과를 그대로 유지할 때만 유효하다. */
+function activeDraft(input: HTMLElement, doc: DocumentState): Draft | null {
+  const draft = doc.draft;
+  return draft && readEditorText(input) === draft.renderedText ? draft : null;
+}
+
 /** Existing badge choices already transformed or explicitly kept by the user. */
 function currentDraftRanges(input: HTMLElement, doc: DocumentState): DraftRange[] {
-  const draft = doc.draft;
-  if (!draft || readEditorText(input) !== draft.renderedText) return [];
+  const draft = activeDraft(input, doc);
+  if (!draft) return [];
   return draft.detections.flatMap((detection) => draft.decisions.has(decisionKey(detection))
     ? [{ type: detection.type, ...mapRange(detection.start, detection.end, draft.edits) }]
     : []);
@@ -40,8 +46,8 @@ function currentDraftRanges(input: HTMLElement, doc: DocumentState): DraftRange[
 
 /** Previously applied badge actions count only while the editor still has their exact rendered result. */
 function draftEntries(input: HTMLElement, doc: DocumentState): StatEntry[] {
-  const draft = doc.draft;
-  if (!draft || readEditorText(input) !== draft.renderedText) return [];
+  const draft = activeDraft(input, doc);
+  if (!draft) return [];
   const out: StatEntry[] = [];
   for (const detection of draft.detections) {
     const choice = draft.decisions.get(decisionKey(detection));

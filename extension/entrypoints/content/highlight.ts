@@ -3,6 +3,7 @@
 
 import { readEditorText } from '../../src/adapters/editor';
 import { createContentEditableRange, isExtensionEditorWrite } from '../../src/adapters/editor-write';
+import { measureTextControlRects } from '../../src/adapters/textControlRects';
 import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
 import type { Detection } from '../../src/shared/types';
 import { highlightIsCurrent } from './highlightState';
@@ -61,50 +62,23 @@ function getRoot(): ShadowRoot {
 }
 
 function measureTextControl(input: HTMLTextAreaElement | HTMLInputElement, items: HighlightItem[]): MeasuredRect[] {
+  const rect = input.getBoundingClientRect();
   const ranges = items
     .map(({ key, detection, processed }) => ({
       key, processed,
       start: Math.max(0, Math.min(detection.start, input.value.length)),
       end: Math.max(0, Math.min(detection.end, input.value.length)),
     }))
-    .filter((range) => range.end > range.start)
-    .sort((a, b) => a.start - b.start);
-  if (!ranges.length) return [];
-
-  const rect = input.getBoundingClientRect();
-  const style = getComputedStyle(input);
-  const mirror = document.createElement('div');
-  Object.assign(mirror.style, {
-    position: 'fixed', visibility: 'hidden',
-    left: `${rect.left - input.scrollLeft}px`, top: `${rect.top - input.scrollTop}px`,
-    width: `${input.offsetWidth}px`, boxSizing: 'border-box',
-    padding: style.padding, border: style.border,
-    font: style.font, letterSpacing: style.letterSpacing, lineHeight: style.lineHeight,
-    color: style.color, textAlign: style.textAlign, textIndent: style.textIndent,
-    whiteSpace: input instanceof HTMLTextAreaElement ? 'pre-wrap' : 'pre',
-    overflowWrap: 'break-word', wordBreak: style.wordBreak, direction: style.direction, tabSize: style.tabSize,
+    .filter((range) => range.end > range.start);
+  return measureTextControlRects(input, input.value, ranges).flatMap(({ index, rects }) => {
+    const range = ranges[index]!;
+    return rects
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({
+        key: range.key, processed: range.processed,
+        x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height,
+      }));
   });
-
-  const markers: { marker: HTMLElement; key: string; processed: boolean }[] = [];
-  let cursor = 0;
-  for (const range of ranges) {
-    if (range.start < cursor) continue;
-    mirror.append(document.createTextNode(input.value.slice(cursor, range.start)));
-    const marker = document.createElement('span');
-    marker.textContent = input.value.slice(range.start, range.end);
-    mirror.append(marker);
-    markers.push({ marker, key: range.key, processed: range.processed });
-    cursor = range.end;
-  }
-  mirror.append(document.createTextNode(input.value.slice(cursor)));
-  document.documentElement.appendChild(mirror);
-  const measured = markers.flatMap(({ marker, key, processed }) =>
-    [...marker.getClientRects()].map((r) => ({
-      key, processed, x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height,
-    })),
-  ).filter((r) => r.width > 0 && r.height > 0);
-  mirror.remove();
-  return measured;
 }
 
 function measureContentEditable(input: HTMLElement, items: HighlightItem[]): MeasuredRect[] {

@@ -1,7 +1,6 @@
 // 설계 문서 4장 흐름 A(입력 중 선검사) + B(전송 경로)를 연결하는 진입점
 
 import { browser } from 'wxt/browser';
-import { findAdapter } from '../../src/adapters';
 import { collectOpenShadowRoots, collectTextEntries, deepActiveElement, isVisible, nearestTextEntry, readEditorText, writeEditorText } from '../../src/adapters/editor';
 import { writeFailureMessage } from '../../src/adapters/editor-write';
 import { isDomainAllowlisted } from '../../src/shared/domain';
@@ -24,8 +23,6 @@ export default defineContentScript({
   runAt: 'document_idle',
 
   async main() {
-    if (!findAdapter()) return;
-
     let settings: Settings = await getSettings();
     const syncTheme = () => {
       const dark = settings.theme === 'dark' || (settings.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -38,6 +35,7 @@ export default defineContentScript({
     let phraseAllowlist = await getExceptions();
     // 화면에 있는 입력 요소마다 상태를 따로 둔다 (글자·탐지 결과·치환 맵이 서로 섞이지 않게)
     const states = new Map<HTMLElement, DocumentState>();
+    const cleanups = new Map<HTMLElement, () => void>();
 
     browser.runtime.onMessage.addListener((msg: Message) => {
       if (msg.target === 'content' && msg.kind === 'APPLY_ALL') {
@@ -114,7 +112,7 @@ export default defineContentScript({
       const view = viewFor(doc);
       const draft = doc.draft;
       if (draft) {
-        renderHighlights(input, doc.visibleDetections(draft.detections).map((d) => {
+        renderHighlights(input, view.items.map((d) => {
           const range = mapRange(d.start, d.end, previewEdits ?? draft.edits);
           const choice = draft.decisions.get(decisionKey(d));
           return {
@@ -125,8 +123,7 @@ export default defineContentScript({
           };
         }));
       } else {
-        const highlighted = doc.visibleDetections().map((d) => ({ key: decisionKey(d), detection: d, processed: false }));
-        renderHighlights(input, highlighted);
+        renderHighlights(input, view.items.map((d) => ({ key: decisionKey(d), detection: d, processed: false })));
       }
       updateBadge(input, view.items, makeChoiceHandler(input, doc), view);
     };
@@ -267,7 +264,7 @@ export default defineContentScript({
       const doc = new DocumentState(settings, phraseAllowlist);
       doc.onChange = (changed) => refreshUI(changed, doc);
       states.set(input, doc);
-      watchInput(input, doc);
+      cleanups.set(input, watchInput(input, doc));
     };
 
     // 입력 요소는 사이트가 언제든 새로 만들거나 속성을 바꾸므로 문서와 열린 shadow root를 다시 훑는다.
@@ -294,6 +291,8 @@ export default defineContentScript({
       for (const [input] of states) {
         if (!input.isConnected) {
           states.delete(input);
+          cleanups.get(input)?.();
+          cleanups.delete(input);
           removeBadge(input);
           clearHighlight(input);
         }
