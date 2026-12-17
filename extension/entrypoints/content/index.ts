@@ -13,7 +13,7 @@ import { analyze, analyzeSync, watchInput } from './watcher';
 import { installSendHook } from './sendHook';
 import { installFileWatcher } from './fileWatcher';
 import { onFileScanResult } from '../../src/files/events';
-import { clearHighlights, renderHighlights, setHighlightTheme } from './highlight';
+import { clearHighlight, clearHighlights, renderHighlights, setHighlightTheme } from './highlight';
 import { removeBadge, setContentTheme, showNotice, transitionEditorText, updateBadge, type BadgeView } from './ui';
 import { decisionKey, diffEdits, mapRange, planTransitionEdits, renderPlan, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
 
@@ -295,6 +295,7 @@ export default defineContentScript({
         if (!input.isConnected) {
           states.delete(input);
           removeBadge(input);
+          clearHighlight(input);
         }
       }
     };

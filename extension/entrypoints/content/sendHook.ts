@@ -126,13 +126,14 @@ export function installSendHook(
             };
             input.addEventListener('input', onInput, true);
             try {
+              doc.pendingWrites += 1;
               const result = await queueEditorWrite(input, () => writeEditorText(
                 input,
                 plan.text,
                 () => input.isConnected && !interruptedByUser,
                 writeEdits,
                 source,
-              ));
+              )).finally(() => { doc.pendingWrites -= 1; });
               if (!result.ok) {
                 showNotice(interruptedByUser
                   ? '직접 입력한 내용을 우선해 전송을 멈췄어요.'
@@ -156,6 +157,11 @@ export function installSendHook(
     if (shouldResume) {
       recordStats(settings, sent);
       finish(resume);
+      // 전송 뒤 사이트가 input 이벤트 없이 입력값을 비우는 경우에도 표시와 배지를 현재 텍스트에 맞춘다.
+      window.setTimeout(() => {
+        if (!input.isConnected || doc.pendingWrites > 0) return;
+        if (readEditorText(input) !== (doc.draft?.renderedText ?? doc.text)) analyzeSync(input, doc);
+      }, 0);
     }
   };
 

@@ -71,7 +71,22 @@ export function watchInput(input: HTMLElement, doc: DocumentState) {
 
   function schedule() {
     clearTimeout(timer);
-    timer = window.setTimeout(() => void analyze(input, doc), doc.settings.idleDelayMs);
+    timer = window.setTimeout(() => {
+      timer = undefined;
+      void analyze(input, doc);
+    }, doc.settings.idleDelayMs);
+  }
+
+  // 편집기가 input 이벤트 없이 DOM을 바꾸는 경우(전송 후 비우기, 사이트의 초안 교체)도 현재 텍스트 기준으로 맞춘다.
+  // 타이핑·조합·확장 쓰기가 진행 중일 때는 각 경로가 이미 처리하므로 건드리지 않는다.
+  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
+    const observer = new MutationObserver(() => {
+      if (composing || timer !== undefined || doc.pendingWrites > 0 || !input.isConnected) return;
+      if (readEditorText(input) === (doc.draft?.renderedText ?? doc.text)) return;
+      discardStaleDraft();
+      analyzeSync(input, doc);
+    });
+    observer.observe(input, { childList: true, subtree: true, characterData: true });
   }
 }
 
