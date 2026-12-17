@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 075 | 학교명 접미사 규칙 L2 보완 | [075-school-name-rule.md](075-school-name-rule.md) |
 | 074 | NER argmax 판정 보존과 송장번호 마스킹 고정 | [074-ner-argmax-and-invoice.md](074-ner-argmax-and-invoice.md) |
 | 073 | 잉크 스윕 덮개 색을 페이지 배경에 맞추기 | [073-dynamic-sweep-cover-color.md](073-dynamic-sweep-cover-color.md) |
 | 072 | 마스킹 표기를 `*`로 통일 | [072-unify-mask-asterisk.md](072-unify-mask-asterisk.md) |
