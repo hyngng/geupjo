@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 080 | 최종 L2 모델 교체와 후처리 적용 | [080-final-model-and-postprocess.md](080-final-model-and-postprocess.md) |
 | 079 | 중복·고아 코드 정리와 편집기 측정 경로 통일 | [079-refactor-deduplicate-and-cleanup.md](079-refactor-deduplicate-and-cleanup.md) |
 | 078 | 입력값 변경·제거 후 강조 잔상 제거 | [078-clear-stale-highlights.md](078-clear-stale-highlights.md) |
 | 077 | 생년월일 일반화 문구 변경 | [077-birthdate-generalization.md](077-birthdate-generalization.md) |

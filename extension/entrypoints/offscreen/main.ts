@@ -1,9 +1,10 @@
 import { env, pipeline } from '@huggingface/transformers';
 import { browser } from 'wxt/browser';
 import { decodeNerTokens, type NerTokenPrediction } from '../../src/engine/ner';
+import { refineNerSpans } from '../../src/engine/nerPostprocess';
 import type { Message, NerResponse } from '../../src/shared/messages';
 
-const MODEL_ID = 'l2-onnx-aug-birth-addr-1209-1752';
+const MODEL_ID = 'l2-onnx-aug-birth-addr-school-final-e6-1215-1131';
 const wasmUrl = (file: string) => new URL(`wasm/${file}`, browser.runtime.getURL('/offscreen.html')).href;
 
 // 모델·ONNX 런타임은 확장에 동봉한 로컬 파일만 사용한다.
@@ -47,7 +48,8 @@ async function infer(message: Extract<Message, { target: 'offscreen'; kind: 'NER
   for (let sentence = 0; sentence < message.sentences.length; sentence++) {
     const text = message.sentences[sentence] ?? '';
     const [tokens = []] = await classifier([text], { aggregation_strategy: 'none', ignore_labels: [] });
-    for (const span of decodeNerTokens(text, tokens)) entities.push({ sentence, ...span });
+    const spans = refineNerSpans(text, decodeNerTokens(text, tokens));
+    for (const span of spans) entities.push({ sentence, ...span });
   }
   return { reqId: message.reqId, docId: message.docId, version: message.version, entities };
 }

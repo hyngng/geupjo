@@ -494,7 +494,7 @@ flowchart LR
     TRAIN --> EXPORT["02_onnx_export.ipynb<br/>safetensors → ONNX int8"]
     EXPORT --> CMP["03_onnx_compare.ipynb<br/>변환 전후 precision·recall·F1 비교"]
     CMP --> HANDOFF["pii-ner 폴더 전달<br/>model.onnx + tokenizer"]
-    HANDOFF --> PUBLIC["extension/public/models/<br/>l2-onnx-aug-birth-addr-1209-1752"]
+    HANDOFF --> PUBLIC["extension/public/models/<br/>l2-onnx-aug-birth-addr-school-final-e6-1215-1131"]
     PUBLIC --> BUILD["pnpm build<br/>확장 패키지에 포함"]
     BUILD --> RUNTIME["offscreen 문서<br/>Transformers.js + ONNX Runtime Web"]
     RUNTIME --> DECODE["decodeNerTokens<br/>NAME·ADDRESS·SCHOOL·COMPANY·BIRTH"]

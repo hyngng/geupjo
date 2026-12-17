@@ -12,9 +12,9 @@
 | --- | --- |
 | 변환 | safetensors → **ONNX int8** |
 | 크기 | ONNX int8 **14.7MB** (fp32 56.5MB) |
-| 최종 모델 | `l2-onnx-aug-birth-addr-school-final-e6-1215-1131` (확장에는 아직 3차 모델 `l2-onnx-aug-birth-addr-1209-1752`가 연결됨) |
+| 최종 모델 | `l2-onnx-aug-birth-addr-school-final-e6-1215-1131` |
 | 성능 | 최종 모델 + 후처리, 웹 입력 최종 평가 재현율 95.2%, 정밀도 97.4% (`model-metrics.md`). 후처리를 빼면 점수가 달라진다 |
-| 확장 연결 | 연결됨. 모델 파일은 `extension/public/models/l2-onnx-aug-birth-addr-1209-1752/` 아래 로컬 보관하며 Git 추적 제외 |
+| 확장 연결 | 연결됨. 모델 파일은 `extension/public/models/l2-onnx-aug-birth-addr-school-final-e6-1215-1131/` 아래 로컬 보관하며 Git 추적 제외. 후처리는 `src/engine/nerPostprocess.ts` |
 | 라벨 | `NAME`, `ADDRESS`, `SCHOOL`, `COMPANY`, `BIRTH` |
 | 실행 위치 | offscreen 문서에서 Transformers.js + 로컬 ONNX Runtime Web으로 실행 (브라우저 안, 서버 없음) |
 
@@ -32,7 +32,7 @@
 | 항목 | 기대 |
 | --- | --- |
 | 입력 | 문장 단위 텍스트 |
-| 대상(L2) | 이름, 주소, 회사명, 학교, 생년월일 |
+| 대상(L2) | 이름, 주소, 학교, 생년월일. 모델은 회사명도 찾지만 클라이언트가 표시 전에 버린다 |
 | 개체 범위 | 모델이 예측한 WordPiece 토큰을 문장 원문의 UTF-16 구간으로 복원한다 |
 | 마스킹·일반화 결과 형태 | 이름·주소·생년월일 일반화는 각각 `누군가`, `어딘가`, `언젠가`로 바꾼다. 회사·학교 일반화는 각각 `회사`, `학교`로 바꾼다 |
 | 속도 | 모델 연결 후 L2 대기 상한 250ms. 전체 전송 지연 300ms 목표는 아직 측정하지 않음 |
@@ -49,12 +49,10 @@
 
 ## 4-1. 클라이언트 할 일 (최종 모델 반영)
 
-지금 `extension/src/engine/ner.ts`는 B/I 라벨을 구간으로 묶기만 하고, 직장명도 `company`로 내보낸다. 보고한 성능이 나오려면 아래가 필요하다.
-
-- [ ] 최종 모델 zip(`l2-onnx-aug-birth-addr-school-final-e6-1215-1131.zip`)으로 교체
-- [ ] `model-handoff.md` 3-4절 후처리를 순서대로 구현 (중요한 순서: 직장명 버리기 → 생년월일 조사 자르기 → 단어·숫자 경계 → 문맥 규칙·구간 넓히기)
-- [ ] `model-handoff.md` 5절 예문으로 파이썬 참고 구현(`model/scripts/ref_infer.py`)과 결과 비교
-- [ ] 첫 로딩 시간, 문장당 시간, 메모리 측정
+- [x] 최종 모델 zip(`l2-onnx-aug-birth-addr-school-final-e6-1215-1131.zip`)으로 교체
+- [x] `model-handoff.md` 3-4절 후처리를 순서대로 구현 (직장명 버리기 → 생년월일 조사 자르기 → 단어·숫자 경계 → 문맥 규칙·구간 넓히기)
+- [x] `model-handoff.md` 5절 예문으로 파이썬 참고 구현(`model/scripts/ref_infer.py`)과 결과 비교
+- [x] 첫 로딩 시간, 문장당 시간, 메모리 측정 (Transformers.js Node 실행 기준: 로딩 약 0.92초, 문장당 평균 약 9.4ms, RSS 약 141MB)
 
 ## 5. 변환 중 만난 문제
 
