@@ -173,9 +173,9 @@ describe('판정과 치환', () => {
     expect(d).toHaveLength(0);
   });
 
-  it('이름은 마스킹과 일반화 모두 첫 글자만 남긴다', () => {
+  it('이름은 마스킹 시 첫 글자만 남기고 일반화 시 누군가로 바꾼다', () => {
     const detection = { type: 'name' as const, level: 'L2' as const, start: 0, end: 3, text: '가나다', score: 0.9, reason: '테스트' };
     expect(applyChoices('가나다', [{ detection, choice: 'mask' }])).toBe('가**');
-    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }])).toBe('가**');
+    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }])).toBe('누군가');
   });
 });

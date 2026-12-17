@@ -32,13 +32,13 @@ describe('renderPlan', () => {
 
   it('L2 문맥 탐지는 일반화 결과를 만든다', () => {
     const name: Detection = { type: 'name', level: 'L2', start: 0, end: 4, text: '가짜이름', score: 0.9, reason: '가짜 문맥 결과' };
-    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('가***');
+    expect(renderPlan(name.text, [name], new Map([[decisionKey(name), 'generalize']])).text).toBe('누군가');
   });
 
-  it('이름과 생년월일은 일반화 시 각각 첫 글자 보존·숫자 마스킹하고 주소는 유형명으로 바꾼다', () => {
+  it('이름과 주소는 일반화 시 각각 누군가·어딘가로 바꾸고 생년월일은 숫자를 마스킹한다', () => {
     const cases: Array<[Detection['type'], string, string]> = [
-      ['name', '가상 인물', '가* **'],
-      ['address', '가상로 10', '주소'],
+      ['name', '가상 인물', '누군가'],
+      ['address', '가상로 10', '어딘가'],
       ['birthdate', '2000년 1월 2일', '****년 *월 *일'],
     ];
     for (const [type, text, label] of cases) {
@@ -93,7 +93,7 @@ describe('renderPlan', () => {
     expect(render()).toBe(source);
 
     decisions.set(decisionKey(name), 'generalize');
-    expect(render()).toBe('연락처 010-1234-5678, 담당자 가***');
+    expect(render()).toBe('연락처 010-1234-5678, 담당자 누군가');
     decisions.set(decisionKey(name), 'keep');
     expect(render()).toBe(source);
 
@@ -223,7 +223,7 @@ describe('planTransitionEdits', () => {
     const edits = planTransitionEdits(baseText, generalized.text, masked.text, generalized.edits, masked.edits);
 
     expect(edits).not.toBeNull();
-    expect(edits).toHaveLength(1); // 이름·생년월일은 일반화와 마스킹 결과가 같아 주소 범위만 바뀐다.
+    expect(edits).toHaveLength(2); // 생년월일은 일반화와 마스킹 결과가 같고 이름·주소 범위만 바뀐다.
     expect(validateWritePlan(generalized.text, masked.text, edits!)).toBe(true);
   });
 
