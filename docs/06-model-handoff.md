@@ -1,6 +1,8 @@
 # 06. 모델: 전달 규칙과 할 일
 
 > 클라이언트가 모델 결과물을 어떻게 받아 쓰는지, 모델 담당이 무엇을 준비해야 하는지.
+>
+> **최종 모델의 입출력·라벨 순서·후처리 상세 명세와 기대 결과 예문은 [`model-handoff.md`](model-handoff.md)**, 성능은 [`model-metrics.md`](model-metrics.md)에 있다.
 
 ## 1. 현재 상태
 
@@ -10,7 +12,8 @@
 | --- | --- |
 | 변환 | safetensors → **ONNX int8** |
 | 크기 | ONNX int8 **14.7MB** (fp32 56.5MB) |
-| 성능 | 라벨별 precision / recall / F1과 변환 전후 비교는 `training-01`·`training-03`에 기록 |
+| 최종 모델 | `l2-onnx-aug-birth-addr-school-final-e6-1215-1131` (확장에는 아직 3차 모델 `l2-onnx-aug-birth-addr-1209-1752`가 연결됨) |
+| 성능 | 최종 모델 + 후처리, 웹 입력 최종 평가 재현율 95.2%, 정밀도 97.4% (`model-metrics.md`). 후처리를 빼면 점수가 달라진다 |
 | 확장 연결 | 연결됨. 모델 파일은 `extension/public/models/l2-onnx-aug-birth-addr-1209-1752/` 아래 로컬 보관하며 Git 추적 제외 |
 | 라벨 | `NAME`, `ADDRESS`, `SCHOOL`, `COMPANY`, `BIRTH` |
 | 실행 위치 | offscreen 문서에서 Transformers.js + 로컬 ONNX Runtime Web으로 실행 (브라우저 안, 서버 없음) |
@@ -37,12 +40,21 @@
 
 ## 4. 모델 담당 할 일
 
-- [ ] **주소 인식 보강** — 도로명 주소 학습 예시 추가
-- [ ] **라벨링할 때 개체 끝의 조사 제외**
-- [ ] **라벨별 precision / recall / F1 공유** (발표용)
-- [ ] **테스트 문장 10~20개 + 기대 결과** 전달 (브라우저 결과와 비교용)
+- [x] **주소 인식 보강** — 도로명 주소 학습 예시 추가 (3차 학습, `training-04`)
+- [x] **라벨링할 때 개체 끝의 조사 제외** — 정답 앞뒤 공백 제거, 생년월일 조사는 후처리로 자름
+- [x] **라벨별 precision / recall / F1 공유** (발표용, `model-metrics.md`)
+- [x] **테스트 문장 10~20개 + 기대 결과** 전달 (`model-handoff.md` 5절)
 - [ ] **학습 데이터 출처 정리** — "실제 개인정보로 학습했냐"는 질문에 대비
 - [ ] 다음 모델부터 `model/notebooks/02_onnx_export.ipynb`로 변환해 `pii-ner` 폴더째 드라이브에 업로드 (폴더명에 버전_날짜)
+
+## 4-1. 클라이언트 할 일 (최종 모델 반영)
+
+지금 `extension/src/engine/ner.ts`는 B/I 라벨을 구간으로 묶기만 하고, 직장명도 `company`로 내보낸다. 보고한 성능이 나오려면 아래가 필요하다.
+
+- [ ] 최종 모델 zip(`l2-onnx-aug-birth-addr-school-final-e6-1215-1131.zip`)으로 교체
+- [ ] `model-handoff.md` 3-4절 후처리를 순서대로 구현 (중요한 순서: 직장명 버리기 → 생년월일 조사 자르기 → 단어·숫자 경계 → 문맥 규칙·구간 넓히기)
+- [ ] `model-handoff.md` 5절 예문으로 파이썬 참고 구현(`model/scripts/ref_infer.py`)과 결과 비교
+- [ ] 첫 로딩 시간, 문장당 시간, 메모리 측정
 
 ## 5. 변환 중 만난 문제
 
@@ -54,7 +66,7 @@
 
 | 예상 질문 | 준비할 것 |
 | --- | --- |
-| 모델 성능은? | 라벨별 precision / recall / F1 |
+| 모델 성능은? | 웹 입력 최종 평가 재현율 95.2%, 정밀도 97.4%, KDPII test 95.5% / 90.8% (`model-metrics.md`) |
 | 실제 개인정보로 학습했나? | 학습 데이터 출처 정리 문서 |
 | 왜 서버에서 안 돌리나? | 개인정보를 서버로 보내면 모순이다 |
 | 모델이 14MB면 느리지 않나? | 확장에 전달한 뒤 첫 로딩·추론 시간을 측정하고, 필요하면 입력창 포커스 시 미리 로딩 |
