@@ -1,21 +1,11 @@
-import { useEffect } from 'react';
 import { browser } from 'wxt/browser';
-import type { Settings } from '../../src/shared/types';
 import { dayKey, summarize } from '../../src/shared/stats';
 import { useSettings } from '../../src/ui/useSettings';
 import { useStats } from '../../src/ui/useStats';
+import { useTheme } from '../../src/ui/useTheme';
 import { SwitchControl } from '../../src/ui/controls';
 import { APP_ICON, FontAwesomeIcon } from '../../src/ui/icons';
 import '../../src/ui/style.css';
-
-function useTheme(theme: Settings['theme'] | undefined) {
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => { document.documentElement.dataset.theme = theme === 'system' || theme === undefined ? media.matches ? 'dark' : 'light' : theme; };
-    apply(); media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
-  }, [theme]);
-}
 
 export default function App() {
   const { settings, update } = useSettings();

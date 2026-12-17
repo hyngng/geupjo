@@ -68,18 +68,18 @@ export function generalize(d: Detection): string | null {
   switch (d.type) {
     case 'phone': return '[전화번호]';
     case 'email': return '[이메일]';
-    case 'name': return maskName(d.text);
+    case 'name': return '누군가';
     case 'company': return '회사';
     case 'school': return '학교';
-    case 'address': return '주소';
-    case 'birthdate': return d.text.replace(/\p{Decimal_Number}/gu, '*');
+    case 'address': return '어딘가';
+    case 'birthdate': return '언젠가';
     case 'rrn': return ageBandFromRrn(d.text);
     case 'vehicle': return '[차량번호]';
     case 'apiKey': return '[API_KEY]';
-    case 'invoice': return '[송장번호]';
     case 'card':
     case 'account':
     case 'passport':
+    case 'invoice':
       return null;
     default: {
       const exhaustive: never = d.type;

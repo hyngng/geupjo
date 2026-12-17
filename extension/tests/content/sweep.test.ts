@@ -7,18 +7,18 @@ describe('sweep edits', () => {
     const source = '연락처 010-1234-5678, 이름 가상인물';
     const edits: InlineTransition[] = [
       { start: 4, end: 17, replacement: '010-****-5678' },
-      { start: 22, end: 26, replacement: '가***' },
+      { start: 22, end: 26, replacement: '누군가' },
     ];
     const target = applySweepEdits(source, edits);
-    expect(target).toBe('연락처 010-****-5678, 이름 가***');
+    expect(target).toBe('연락처 010-****-5678, 이름 누군가');
   });
 
   it('maps source and target ranges across length changes and multiple edits', () => {
     const source = '010-1234-5678 / 가상인물 / 서울특별시 테스트구';
     const edits: InlineTransition[] = [
       { start: 0, end: 13, replacement: '010-****-5678' },
-      { start: 16, end: 20, replacement: '가***' },
-      { start: 23, end: 33, replacement: '주소' },
+      { start: 16, end: 20, replacement: '누군가' },
+      { start: 23, end: 33, replacement: '어딘가' },
     ];
     const ranges = sweepRanges(source, edits);
     expect(ranges.source).toEqual([
@@ -28,12 +28,12 @@ describe('sweep edits', () => {
     ]);
     expect(ranges.target).toEqual([
       { start: 0, end: 13 },
-      { start: 16, end: 20 },
-      { start: 23, end: 25 },
+      { start: 16, end: 19 },
+      { start: 22, end: 25 },
     ]);
     const target = applySweepEdits(source, edits);
-    expect(target).toBe('010-****-5678 / 가*** / 주소');
-    expect(ranges.target.map(({ start, end }) => target.slice(start, end))).toEqual(['010-****-5678', '가***', '주소']);
+    expect(target).toBe('010-****-5678 / 누군가 / 어딘가');
+    expect(ranges.target.map(({ start, end }) => target.slice(start, end))).toEqual(['010-****-5678', '누군가', '어딘가']);
   });
 
   it('keeps only source range for deletions and target range for insertions', () => {

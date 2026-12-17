@@ -1,6 +1,6 @@
 import type { PiiType } from '../shared/types';
 
-export type NerEntityType = Extract<PiiType, 'name' | 'address' | 'school' | 'company' | 'birthdate'>;
+export type NerEntityType = Extract<PiiType, 'name' | 'address' | 'school' | 'company' | 'invoice' | 'birthdate'>;
 
 export interface NerTokenPrediction {
   entity: string;
@@ -20,7 +20,7 @@ export interface NerSpan {
 }
 
 const LABEL_TYPES: Record<string, NerEntityType> = {
-  NAME: 'name', ADDRESS: 'address', SCHOOL: 'school', COMPANY: 'company', BIRTH: 'birthdate',
+  NAME: 'name', ADDRESS: 'address', SCHOOL: 'school', COMPANY: 'company', INVOICE: 'invoice', BIRTH: 'birthdate',
 };
 
 /** Prefer tokenizer source offsets; fall back to monotonic WordPiece matching for older runtimes. */

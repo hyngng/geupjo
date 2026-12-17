@@ -2,9 +2,11 @@
 // 같은 민감 항목의 사각형 DOM을 재사용하므로 빨강↔초록 전환은 현재 프레임에서 이어진다.
 
 import { readEditorText } from '../../src/adapters/editor';
-import { createContentEditableRange } from '../../src/adapters/editor-write';
+import { createContentEditableRange, isExtensionEditorWrite } from '../../src/adapters/editor-write';
+import { measureTextControlRects } from '../../src/adapters/textControlRects';
 import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
 import type { Detection } from '../../src/shared/types';
+import { highlightIsCurrent } from './highlightState';
 
 export interface HighlightItem {
   key: string; // 기준 텍스트의 탐지 키. 변환 후에도 표시 요소를 재사용한다.
@@ -60,50 +62,23 @@ function getRoot(): ShadowRoot {
 }
 
 function measureTextControl(input: HTMLTextAreaElement | HTMLInputElement, items: HighlightItem[]): MeasuredRect[] {
+  const rect = input.getBoundingClientRect();
   const ranges = items
     .map(({ key, detection, processed }) => ({
       key, processed,
       start: Math.max(0, Math.min(detection.start, input.value.length)),
       end: Math.max(0, Math.min(detection.end, input.value.length)),
     }))
-    .filter((range) => range.end > range.start)
-    .sort((a, b) => a.start - b.start);
-  if (!ranges.length) return [];
-
-  const rect = input.getBoundingClientRect();
-  const style = getComputedStyle(input);
-  const mirror = document.createElement('div');
-  Object.assign(mirror.style, {
-    position: 'fixed', visibility: 'hidden',
-    left: `${rect.left - input.scrollLeft}px`, top: `${rect.top - input.scrollTop}px`,
-    width: `${input.offsetWidth}px`, boxSizing: 'border-box',
-    padding: style.padding, border: style.border,
-    font: style.font, letterSpacing: style.letterSpacing, lineHeight: style.lineHeight,
-    color: style.color, textAlign: style.textAlign, textIndent: style.textIndent,
-    whiteSpace: input instanceof HTMLTextAreaElement ? 'pre-wrap' : 'pre',
-    overflowWrap: 'break-word', wordBreak: style.wordBreak, direction: style.direction, tabSize: style.tabSize,
+    .filter((range) => range.end > range.start);
+  return measureTextControlRects(input, input.value, ranges).flatMap(({ index, rects }) => {
+    const range = ranges[index]!;
+    return rects
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({
+        key: range.key, processed: range.processed,
+        x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height,
+      }));
   });
-
-  const markers: { marker: HTMLElement; key: string; processed: boolean }[] = [];
-  let cursor = 0;
-  for (const range of ranges) {
-    if (range.start < cursor) continue;
-    mirror.append(document.createTextNode(input.value.slice(cursor, range.start)));
-    const marker = document.createElement('span');
-    marker.textContent = input.value.slice(range.start, range.end);
-    mirror.append(marker);
-    markers.push({ marker, key: range.key, processed: range.processed });
-    cursor = range.end;
-  }
-  mirror.append(document.createTextNode(input.value.slice(cursor)));
-  document.documentElement.appendChild(mirror);
-  const measured = markers.flatMap(({ marker, key, processed }) =>
-    [...marker.getClientRects()].map((r) => ({
-      key, processed, x: r.left - rect.left, y: r.top - rect.top, width: r.width, height: r.height,
-    })),
-  ).filter((r) => r.width > 0 && r.height > 0);
-  mirror.remove();
-  return measured;
 }
 
 function measureContentEditable(input: HTMLElement, items: HighlightItem[]): MeasuredRect[] {
@@ -145,9 +120,9 @@ function ensureClip(input: HTMLElement): ClipState {
   if (existing) return existing;
   const element = document.createElement('div');
   element.className = 'clip';
-  const inputListener: EventListener = (event) => {
-    // 확장의 합성 입력은 변환 중인 빨강 표시를 보존한다. 실제 사용자의 입력은 이전 좌표를 즉시 버린다.
-    if (event.isTrusted) clearTextHighlight(input);
+  const inputListener: EventListener = () => {
+    // 확장이 쓰는 중에만 전환 표시를 보존한다. 사용자 입력과 사이트가 일으킨 변경은 모두 이전 좌표를 버린다.
+    if (!isExtensionEditorWrite(input)) clearTextHighlight(input);
   };
   const state: ClipState = {
     element, marks: new Map(), inputListener,
@@ -163,8 +138,11 @@ function ensureClip(input: HTMLElement): ClipState {
 function paint(input: HTMLElement) {
   const state = highlights.get(input);
   if (!state) return;
-  if (!input.isConnected) { clearTextHighlight(input); return; }
-  if (readEditorText(input) !== state.text) return; // 변환 직후에는 기존 표시를 보존해 새 상태로 이어 붙인다.
+  if (!highlightIsCurrent(input.isConnected, state.text, readEditorText(input))) {
+    // 표시 좌표는 측정 당시 텍스트에만 유효하다. 텍스트가 바뀌면 새 상태가 그려지기 전까지 남기지 않는다.
+    clearTextHighlight(input);
+    return;
+  }
   if (input.isContentEditable && document.activeElement !== input && !input.contains(document.activeElement)) {
     clearTextHighlight(input);
     return;
@@ -234,9 +212,22 @@ function scheduleRepaint() {
   repaintFrame = requestAnimationFrame(repaintAll);
 }
 
+/** 표시 대상 편집기의 텍스트가 바뀌거나 사라지면(사이트가 값을 비우는 경우 포함) 오래된 표시를 즉시 걷는다. */
+const textObserver = new MutationObserver(() => {
+  if (!highlights.size) return;
+  for (const [input, state] of [...highlights]) {
+    if (!highlightIsCurrent(input.isConnected, state.text, readEditorText(input))) clearTextHighlight(input);
+  }
+});
+textObserver.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+
 /** 스크롤·화면 크기 변경 뒤 사각형 위치를 다시 잰다. */
 window.addEventListener('scroll', scheduleRepaint, true);
 window.addEventListener('resize', scheduleRepaint);
+
+export function clearHighlight(input: HTMLElement) {
+  clearTextHighlight(input);
+}
 
 export function clearHighlights() {
   for (const input of [...highlights.keys()]) clearTextHighlight(input);

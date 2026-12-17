@@ -3,8 +3,10 @@ import { browser } from 'wxt/browser';
 import { normalizeDomain } from '../../src/shared/domain';
 import { addPhrase, clearStats, getExceptions, getStats, removePhrase, saveStats } from '../../src/shared/storage';
 import { type Detection, type PiiType, type Settings } from '../../src/shared/types';
+import { PII_LABELS } from '../../src/shared/labels';
 import { useSettings } from '../../src/ui/useSettings';
 import { useStats } from '../../src/ui/useStats';
+import { useTheme } from '../../src/ui/useTheme';
 import { addDays, dayKey, pruneStats, summarize, type StatType } from '../../src/shared/stats';
 import { createPillControl, positionSelectionPill, setPillControlValue } from '../../src/ui/segmentedControl';
 import { DetectionTypeIcon } from '../../src/ui/DetectionTypeIcon';
@@ -13,12 +15,7 @@ import { APP_ICON, FontAwesomeIcon } from '../../src/ui/icons';
 import { replacementFor } from '../../src/engine/transform';
 import '../../src/ui/style.css';
 
-const LABEL: Record<PiiType, string> = {
-  rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
-  passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
-  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일',
-};
-const statLabel = (type: StatType) => type === 'custom' ? '기타' : LABEL[type];
+const statLabel = (type: StatType) => type === 'custom' ? '기타' : PII_LABELS[type];
 const GROUPS: { title: string; types: PiiType[] }[] = [
   { title: '형식으로 감지할 수 있는 정보', types: ['rrn', 'passport', 'card', 'account', 'phone', 'email', 'vehicle', 'apiKey'] },
   { title: '문맥 기반으로 감지할 수 있는 정보', types: ['name', 'address', 'company', 'school', 'invoice', 'birthdate'] },
@@ -30,16 +27,6 @@ const TABS = [
 ] as const;
 type Tab = typeof TABS[number]['id'];
 type Rule = { kind: 'domain' | 'phrase'; value: string };
-
-function useTheme(theme: Settings['theme'] | undefined) {
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => { document.documentElement.dataset.theme = theme === 'system' || theme === undefined ? media.matches ? 'dark' : 'light' : theme; };
-    apply();
-    media.addEventListener('change', apply);
-    return () => media.removeEventListener('change', apply);
-  }, [theme]);
-}
 
 function PillSelect<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (value: T) => void;
@@ -267,13 +254,13 @@ function DetectionRow({ item, settings, onToggle }: {
     ? '알림 기준 밖' : replacementFor(detection, settings.defaultAction) ?? item.text;
   return <div className={'detection-setting-row' + (active ? '' : ' is-off') + (!typeEnabled ? ' is-disabled' : '')}>
     <div className="detection-setting-main">
-      <div className="detection-setting-title"><DetectionTypeIcon type={item.type} /><strong>{LABEL[item.type]}</strong></div>
+      <div className="detection-setting-title"><DetectionTypeIcon type={item.type} /><strong>{PII_LABELS[item.type]}</strong></div>
       <div className="detection-setting-example" aria-live="polite">
         <span className="detection-source">{item.text}</span><span className="detection-arrow" aria-hidden="true">→</span>
         <span key={`${settings.enabled}:${typeEnabled}:${inAlertRange}:${settings.defaultAction}:${result}`} className="detection-result roll">{result}</span>
       </div>
     </div>
-    <SwitchControl label={`${LABEL[item.type]} 감지`} checked={typeEnabled} onChange={onToggle} />
+    <SwitchControl label={`${PII_LABELS[item.type]} 감지`} checked={typeEnabled} onChange={onToggle} />
   </div>;
 }
 

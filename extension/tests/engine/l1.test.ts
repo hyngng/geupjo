@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectSync, judge } from '../../src/engine';
+import { detectSync, filterAndMerge, judge } from '../../src/engine';
 import { buildAutomaticPlan } from '../../src/engine/automatic';
 import { luhn } from '../../src/engine/l1/card';
 import { applyChoices } from '../../src/engine/transform';
@@ -97,6 +97,42 @@ describe('정규화와 규칙 기반 L2', () => {
     expect(found.filter((d) => ['name', 'company', 'school'].includes(d.type))).toEqual([]);
   });
 
+  it('학교 종류 접미사가 붙은 학교명은 문맥 없이도 학교로 찾는다', () => {
+    for (const text of [
+      '저는 예시고등학교에 다닙니다.',
+      '제 학교는 예시고등학교입니다.',
+      '다니는 학교는 예시고등학교입니다.',
+      '예시중학교 졸업했습니다.',
+      '예시초등학교에 다녀요.',
+      '예시대학교 학생입니다.',
+    ]) {
+      const found = detectSync(text, opts).filter((d) => d.type === 'school');
+      expect(found.map((d) => d.text), text).toEqual([
+        text.includes('중학교') ? '예시중학교'
+          : text.includes('초등학교') ? '예시초등학교'
+            : text.includes('대학교') ? '예시대학교'
+              : '예시고등학교',
+      ]);
+    }
+  });
+
+  it('모델이 학교명을 회사명으로 분류해도 규칙 학교명이 우선한다', () => {
+    const text = '제 학교는 예시고등학교입니다.';
+    const rules = detectSync(text, opts);
+    const ner = [{
+      type: 'company' as const, level: 'L2' as const, start: 6, end: 13, text: '예시고등학교',
+      score: 0.71, reason: '로컬 NER 모델', source: 'ner' as const,
+    }];
+    const merged = filterAndMerge([...rules, ...ner], opts);
+    expect(merged.map((d) => [d.type, d.text])).toEqual([['school', '예시고등학교']]);
+  });
+
+  it('일반 명사로 쓰인 학교 종류 단어는 학교명으로 보지 않는다', () => {
+    for (const text of ['대학교 때 친구야.', '초등학교에 다녀요.', '고등학교 졸업했어요.', '국립대학교에 다닙니다.']) {
+      expect(detectSync(text, opts).filter((d) => d.type === 'school'), text).toEqual([]);
+    }
+  });
+
   it('주소 문맥의 도로명 주소를 찾는다', () => {
     expect(detectSync('주소는 서울시 가상구 시험로 12', opts).find((d) => d.type === 'address')?.text)
       .toBe('서울시 가상구 시험로 12');
@@ -137,9 +173,9 @@ describe('판정과 치환', () => {
     expect(d).toHaveLength(0);
   });
 
-  it('이름은 마스킹과 일반화 모두 첫 글자만 남긴다', () => {
+  it('이름은 마스킹 시 첫 글자만 남기고 일반화 시 누군가로 바꾼다', () => {
     const detection = { type: 'name' as const, level: 'L2' as const, start: 0, end: 3, text: '가나다', score: 0.9, reason: '테스트' };
     expect(applyChoices('가나다', [{ detection, choice: 'mask' }])).toBe('가**');
-    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }])).toBe('가**');
+    expect(applyChoices('가나다', [{ detection, choice: 'generalize' }])).toBe('누군가');
   });
 });

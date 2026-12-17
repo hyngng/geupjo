@@ -1,4 +1,5 @@
 import type { InlineTransition } from '../engine/transform';
+import { readEditorText } from './editorText';
 
 export type WriteFailure =
   | 'editor-unavailable' | 'interrupted-by-input' | 'source-diverged' | 'invalid-plan'
@@ -106,9 +107,9 @@ function textRange(element: HTMLElement, positions: TextNodePosition[], start: n
   return null;
 }
 
-/** Resolve offsets from readText()/innerText to the actual DOM range used by both writes and highlights. */
+/** Resolve offsets from readEditorText()/innerText to the actual DOM range used by both writes and highlights. */
 export function createContentEditableRange(element: HTMLElement, start: number, end: number): Range | null {
-  const text = readText(element);
+  const text = readEditorText(element);
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start || end > text.length) return null;
   return textRange(element, mapTextNodes(element, text), start, end);
 }
@@ -133,7 +134,7 @@ function waitForSelection(element: HTMLElement, start: number, end: number, expe
   return new Promise((resolve) => {
     const doc = element.ownerDocument;
     let settled = false;
-    const positions = mapTextNodes(element, readText(element));
+    const positions = mapTextNodes(element, readEditorText(element));
     const check = () => sameRangeSelection(element, start, end, expected, positions);
     const finish = (value: boolean) => {
       if (settled) return;
@@ -148,7 +149,7 @@ function waitForSelection(element: HTMLElement, start: number, end: number, expe
 
 async function waitForText(element: HTMLElement, target: string, canWrite: () => boolean, timeoutMs = 400): Promise<boolean> {
   if (!canWrite()) return false;
-  if (canonical(readText(element)) === canonical(target)) return true;
+  if (canonical(readEditorText(element)) === canonical(target)) return true;
   return new Promise((resolve) => {
     let settled = false;
     const observer = new MutationObserver(check);
@@ -160,7 +161,7 @@ async function waitForText(element: HTMLElement, target: string, canWrite: () =>
     };
     function check() {
       if (!canWrite()) return finish(false);
-      if (canonical(readText(element)) === canonical(target)) finish(true);
+      if (canonical(readEditorText(element)) === canonical(target)) finish(true);
     }
     observer.observe(element, { subtree: true, childList: true, characterData: true });
     element.addEventListener('input', onInput);
@@ -168,16 +169,11 @@ async function waitForText(element: HTMLElement, target: string, canWrite: () =>
   });
 }
 
-function readText(element: HTMLElement): string {
-  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
-    ? element.value : element.innerText ?? element.textContent ?? '';
-}
-
 async function replaceContentEditable(
   element: HTMLElement, edit: InlineTransition, expectedSource: string, canWrite: () => boolean,
 ): Promise<WriteFailure | null> {
   if (!canWrite()) return 'interrupted-by-input';
-  const current = readText(element);
+  const current = readEditorText(element);
   if (canonical(current) !== canonical(expectedSource)) return 'source-diverged';
   const positions = mapTextNodes(element, current);
   const range = textRange(element, positions, edit.start, edit.end);
@@ -199,7 +195,7 @@ async function replaceContentEditable(
   finally { extensionWriting.delete(element); }
   const expected = applyEdits(current, [edit]);
   if (await waitForText(element, expected, canWrite, inserted ? 400 : 40)) return null;
-  if (canonical(readText(element)) !== canonical(current)) return 'editor-rejected';
+  if (canonical(readEditorText(element)) !== canonical(current)) return 'editor-rejected';
   if (!canWrite()) return 'interrupted-by-input';
 
   const nextRange = textRange(element, mapTextNodes(element, current), edit.start, edit.end);
@@ -214,7 +210,7 @@ async function replaceContentEditable(
   catch { return 'editor-rejected'; }
   finally { extensionWriting.delete(element); }
   if (await waitForText(element, expected, canWrite)) return null;
-  return canWrite() ? (inserted ? 'editor-rejected' : 'editor-rejected') : 'interrupted-by-input';
+  return canWrite() ? 'editor-rejected' : 'interrupted-by-input';
 }
 
 async function writeContentEditable(
@@ -222,7 +218,7 @@ async function writeContentEditable(
 ): Promise<WriteResult> {
   if (!validEdits(source, target, edits)) return failure('invalid-plan');
   if (edits.some((edit) => /[\r\n]/.test(source.slice(edit.start, edit.end)) || /[\r\n]/.test(edit.replacement))) return failure('invalid-plan');
-  if (canonical(readText(element)) !== canonical(source)) return failure('source-diverged');
+  if (canonical(readEditorText(element)) !== canonical(source)) return failure('source-diverged');
   const applied: { start: number; replacement: string; original: string; deltaBefore: number }[] = [];
   let delta = 0;
   for (const edit of edits) {
@@ -230,7 +226,7 @@ async function writeContentEditable(
     const expected = applyEdits(source, applied.map((item) => ({
       start: item.start, end: item.start + item.original.length, replacement: item.replacement,
     })));
-    if (canonical(readText(element)) !== canonical(expected)) {
+    if (canonical(readEditorText(element)) !== canonical(expected)) {
       const restored = await rollbackContentEditable(element, applied, source, canWrite);
       return failure(restored ? 'source-diverged' : 'partial-write', applied.length);
     }
@@ -245,7 +241,7 @@ async function writeContentEditable(
     applied.push({ start: edit.start, replacement: edit.replacement, original, deltaBefore: delta });
     delta += edit.replacement.length - original.length;
   }
-  if (canonical(readText(element)) !== canonical(target)) {
+  if (canonical(readEditorText(element)) !== canonical(target)) {
     const restored = await rollbackContentEditable(element, applied, source, canWrite);
     return failure(restored ? 'editor-rejected' : 'partial-write', applied.length);
   }
@@ -259,12 +255,12 @@ async function rollbackContentEditable(
   for (const item of [...applied].reverse()) {
     if (!canWrite()) return false;
     const start = item.start + item.deltaBefore;
-    const current = readText(element);
+    const current = readEditorText(element);
     const edit = { start, end: start + item.replacement.length, replacement: item.original };
     const reason = await replaceContentEditable(element, edit, current, canWrite);
     if (reason) return false;
   }
-  return canonical(readText(element)) === canonical(source);
+  return canonical(readEditorText(element)) === canonical(source);
 }
 
 async function writeTextControl(
@@ -321,7 +317,7 @@ export async function writeEditorPlan(
 ): Promise<WriteResult> {
   if (!element.isConnected) return failure('editor-unavailable');
   if (!canWrite()) return failure('interrupted-by-input');
-  if (canonical(readText(element)) === canonical(target)) return { ok: true, appliedCount: 0 };
+  if (canonical(readEditorText(element)) === canonical(target)) return { ok: true, appliedCount: 0 };
   if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
     return writeTextControl(element, target, edits, source, canWrite);
   }

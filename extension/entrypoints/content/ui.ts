@@ -4,20 +4,17 @@
 
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import type { Detection } from '../../src/shared/types';
-import { generalize, supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
-import { composerRoot, queueEditorWrite, readEditorText } from '../../src/adapters/editor';
+import { PII_LABELS } from '../../src/shared/labels';
+import { supportsGeneralization, type Choice, type InlineTransition } from '../../src/engine/transform';
+import { composerRoot, parentAcrossShadow, queueEditorWrite, readEditorText } from '../../src/adapters/editor';
 import { createContentEditableRange } from '../../src/adapters/editor-write';
+import { measureTextControlRects } from '../../src/adapters/textControlRects';
 import { getVisibleEditorBounds } from '../../src/adapters/visibleBounds';
 import { createPillControl, setPillControlValue, syncPillControl } from '../../src/ui/segmentedControl';
 import { applySweepEdits, sweepRanges, type SweepRange } from './sweep';
+import { resolveCoverColor, type BackgroundLayer } from './inkColor';
 
 const CHOICE_LABEL: Record<Choice, string> = { keep: '원문', mask: '마스킹', generalize: '일반화' };
-
-const LABEL: Record<string, string> = {
-  rrn: '주민등록번호', card: '카드번호', account: '계좌번호', phone: '전화번호', email: '이메일',
-  passport: '여권번호', vehicle: '차량번호', apiKey: 'API 키', name: '이름', address: '주소',
-  company: '회사명', school: '학교', invoice: '송장번호', birthdate: '생년월일',
-};
 
 let host: HTMLDivElement | null = null;
 let root: ShadowRoot | null = null;
@@ -85,17 +82,17 @@ function getRoot(): ShadowRoot {
     :host([data-theme="dark"]) .choice-surface .segmented-control-option[aria-pressed="true"] { color:#f6f6f7; }
     :host([data-theme="dark"]) .corner button:not(.segmented-control-option):hover,:host([data-theme="dark"]) .word-menu button:not(.segmented-control-option):hover { background:#383a41; }
     .sweep-layer { position:fixed; z-index:2147483645; pointer-events:none; overflow:hidden; }
-    /* 라이트 테마 잉크: 덮개는 확장 창 배경색(--page #f7f8fa)과 같게, 검증색은 짙은 초록 */
+    /* 덮개는 편집기 뒤의 실제 페이지 배경색을 따른다. 찾지 못하면 라이트 테마 기본색 #f7f8fa */
     .ink-bar { position:absolute; box-sizing:border-box; overflow:hidden; border-radius:3px;
-               background:#f7f8fa; box-shadow:inset 0 0 0 1px #0000000f, 0 1px 5px #00000024;
+               background:var(--ink-cover, #f7f8fa); box-shadow:inset 0 0 0 1px #0000000f, 0 1px 5px #00000024;
                clip-path:inset(0 100% 0 0);
                transition:clip-path .07s cubic-bezier(.2,.8,.2,1),background-color .18s ease,box-shadow .18s ease,opacity .12s linear; }
     .ink-bar.covered { clip-path:inset(0); }
     .ink-bar.verified { background:#3f7350; box-shadow:inset 0 1px 0 #ffffff47, 0 1px 6px #3f735059; }
     .ink-bar.reveal { clip-path:inset(0 0 0 100%); transition:clip-path .17s cubic-bezier(.2,.8,.2,1); }
     .ink-bar.retract { opacity:0; }
-    /* 다크 테마 잉크: 덮개는 확장 창 배경색(--page #17181b)과 같게, 검증색은 낮은 채도 초록 */
-    :host([data-theme="dark"]) .ink-bar { background:#17181b; box-shadow:inset 0 0 0 1px #ffffff12, 0 1px 6px #00000099; }
+    /* 배경색을 찾지 못한 경우 다크 테마 기본 덮개 #17181b, 검증색은 낮은 채도 초록 */
+    :host([data-theme="dark"]) .ink-bar { background:var(--ink-cover, #17181b); box-shadow:inset 0 0 0 1px #ffffff12, 0 1px 6px #00000099; }
     :host([data-theme="dark"]) .ink-bar.verified { background:#356347; box-shadow:inset 0 1px 0 #ffffff26, 0 1px 7px #00000099; }
     @media (prefers-reduced-motion: reduce) { .corner-menu,.ink-bar { transition:none !important; } .corner .count-glyph.enter,.corner.working .count svg { animation:none; } }
     button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
@@ -229,50 +226,6 @@ function disposeInputSweeps(input: HTMLElement) {
   for (const sweep of [...set]) disposeSweep(sweep);
 }
 
-function measureTextControlRects(
-  input: HTMLInputElement | HTMLTextAreaElement,
-  text: string,
-  ranges: SweepRange[],
-): SweepRect[] {
-  if (!ranges.length) return [];
-  const rect = input.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return [];
-  const style = getComputedStyle(input);
-  const mirror = document.createElement('div');
-  Object.assign(mirror.style, {
-    position: 'fixed', visibility: 'hidden',
-    left: `${rect.left - input.scrollLeft}px`, top: `${rect.top - input.scrollTop}px`,
-    width: `${input.offsetWidth}px`, boxSizing: 'border-box',
-    padding: style.padding, border: style.border,
-    font: style.font, letterSpacing: style.letterSpacing, lineHeight: style.lineHeight,
-    color: style.color, textAlign: style.textAlign, textIndent: style.textIndent,
-    whiteSpace: input instanceof HTMLTextAreaElement ? 'pre-wrap' : 'pre',
-    overflowWrap: 'break-word', wordBreak: style.wordBreak, direction: style.direction, tabSize: style.tabSize,
-    overflow: 'hidden',
-  });
-  const markers: HTMLElement[] = [];
-  let cursor = 0;
-  for (const range of [...ranges].sort((a, b) => a.start - b.start)) {
-    if (range.start < cursor || range.end > text.length || range.end <= range.start) continue;
-    mirror.append(document.createTextNode(text.slice(cursor, range.start)));
-    const marker = document.createElement('span');
-    marker.textContent = text.slice(range.start, range.end);
-    mirror.append(marker);
-    markers.push(marker);
-    cursor = range.end;
-  }
-  mirror.append(document.createTextNode(text.slice(cursor)));
-  document.documentElement.appendChild(mirror);
-  const measured: SweepRect[] = [];
-  for (const marker of markers) {
-    for (const r of [...marker.getClientRects()]) {
-      if (r.width > 0 && r.height > 0) measured.push({ left: r.left, top: r.top, width: r.width, height: r.height });
-    }
-  }
-  mirror.remove();
-  return measured;
-}
-
 function measureContentEditableRects(input: HTMLElement, text: string, ranges: SweepRange[]): SweepRect[] {
   if (!ranges.length || readEditorText(input) !== text) return [];
   const measured: SweepRect[] = [];
@@ -285,13 +238,6 @@ function measureContentEditableRects(input: HTMLElement, text: string, ranges: S
     }
   }
   return measured;
-}
-
-function measureSweepRanges(input: HTMLElement, text: string, ranges: SweepRange[]): SweepRect[] {
-  if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
-    return measureTextControlRects(input, text, ranges);
-  }
-  return measureContentEditableRects(input, text, ranges);
 }
 
 function mergeSweepRects(rects: SweepRect[]): SweepRect[] {
@@ -324,6 +270,15 @@ function applySweepBarPhase(bar: HTMLDivElement, phase: SweepPhase) {
   if (phase === 'reveal') bar.classList.add('reveal');
 }
 
+function readCoverColor(input: HTMLElement): string | null {
+  const layers: BackgroundLayer[] = [];
+  for (let node: Element | null = input; node; node = parentAcrossShadow(node)) {
+    const style = getComputedStyle(node);
+    layers.push({ backgroundColor: style.backgroundColor, backgroundImage: style.backgroundImage });
+  }
+  return resolveCoverColor(layers);
+}
+
 function refreshSweepGeometry(sweep: SweepState) {
   if (sweep.disposed) return;
   const { input } = sweep;
@@ -337,6 +292,9 @@ function refreshSweepGeometry(sweep: SweepState) {
   const fullyVisible = visible.left === rect.left && visible.top === rect.top &&
     visible.right === rect.right && visible.bottom === rect.bottom;
   sweep.layer.style.display = 'block';
+  const coverColor = readCoverColor(input);
+  if (coverColor) sweep.layer.style.setProperty('--ink-cover', coverColor);
+  else sweep.layer.style.removeProperty('--ink-cover');
   Object.assign(sweep.layer.style, {
     left: `${visible.left}px`, top: `${visible.top}px`,
     width: `${visible.right - visible.left}px`, height: `${visible.bottom - visible.top}px`,
@@ -344,8 +302,12 @@ function refreshSweepGeometry(sweep: SweepState) {
   });
 
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
-    sweep.sourceRects = measureTextControlRects(input, sweep.sourceText, sweep.sourceRanges);
-    sweep.targetRects = measureTextControlRects(input, sweep.targetText, sweep.targetRanges);
+    const measureText = (text: string, ranges: SweepRange[]): SweepRect[] =>
+      measureTextControlRects(input, text, ranges).flatMap(({ rects }) => rects
+        .filter((r) => r.width > 0 && r.height > 0)
+        .map((r) => ({ left: r.left, top: r.top, width: r.width, height: r.height })));
+    sweep.sourceRects = measureText(sweep.sourceText, sweep.sourceRanges);
+    sweep.targetRects = measureText(sweep.targetText, sweep.targetRanges);
   } else {
     const actual = readEditorText(input);
     const source = measureContentEditableRects(input, sweep.sourceText, sweep.sourceRanges);
@@ -529,12 +491,10 @@ function place(input: HTMLElement, badge: HTMLDivElement) {
 }
 
 function alternatives(detection: Detection): { choice: Choice; label: string; available: boolean }[] {
-  const generalText = generalize(detection);
-  const canGeneralize = supportsGeneralization(detection);
   return [
     { choice: 'keep', label: CHOICE_LABEL.keep, available: true },
     { choice: 'mask', label: CHOICE_LABEL.mask, available: true },
-    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: canGeneralize && !!generalText },
+    { choice: 'generalize', label: CHOICE_LABEL.generalize, available: supportsGeneralization(detection) },
   ];
 }
 
@@ -597,7 +557,7 @@ function openForDetection(input: HTMLElement, detection: Detection, focusFirst =
   const selected = choices.some(({ choice }) => choice === currentChoice)
     ? currentChoice : choices.some(({ choice }) => choice === 'mask') ? 'mask' : 'keep';
   const menu = document.createElement('div'); menu.className = 'word-menu choice-surface';
-  const track = createChoiceTrack(choices, selected, `${LABEL[detection.type] ?? '감지 항목'} 처리 방식`, (choice) => {
+  const track = createChoiceTrack(choices, selected, `${PII_LABELS[detection.type]} 처리 방식`, (choice) => {
     choiceHandlers.get(input)?.([detection], choice);
     closeWordMenu();
   });
@@ -631,36 +591,14 @@ function getDetectionRect(input: HTMLElement, detection: Detection): DOMRect {
   const { start: detectionStart, end: detectionEnd } = map(detection.start, detection.end);
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
     const inputRect = input.getBoundingClientRect();
-    const style = getComputedStyle(input);
-    const mirror = document.createElement('div');
-    Object.assign(mirror.style, {
-      position: 'fixed', visibility: 'hidden', left: `${inputRect.left - input.scrollLeft}px`, top: `${inputRect.top - input.scrollTop}px`,
-      width: `${inputRect.width}px`, height: 'auto', boxSizing: style.boxSizing, padding: style.padding,
-      border: style.border, font: style.font, letterSpacing: style.letterSpacing, lineHeight: style.lineHeight,
-      whiteSpace: input instanceof HTMLTextAreaElement ? 'pre-wrap' : 'pre', overflowWrap: 'break-word',
-      wordBreak: style.wordBreak, overflow: 'hidden',
-    });
     const value = input.value;
     const start = Math.max(0, Math.min(detectionStart, value.length));
     const end = Math.max(start, Math.min(detectionEnd, value.length));
-    mirror.textContent = value.slice(0, start);
-    const marker = document.createElement('span'); marker.textContent = value.slice(start, end) || '\u200b';
-    mirror.appendChild(marker); mirror.append(value.slice(end) || '\u200b');
-    document.documentElement.appendChild(mirror);
-    const rect = marker.getBoundingClientRect(); mirror.remove();
-    if (rect.width || rect.height) return rect;
-    return inputRect;
+    const rect = measureTextControlRects(input, value, [{ start, end }])[0]?.rects[0];
+    return rect && (rect.width || rect.height) ? rect : inputRect;
   }
-  const walker = document.createTreeWalker(input, NodeFilter.SHOW_TEXT); let pos = 0;
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const len = node.textContent?.length ?? 0;
-    if (detectionStart < pos + len && detectionEnd <= pos + len) {
-      const range = document.createRange(); range.setStart(node, detectionStart - pos); range.setEnd(node, detectionEnd - pos);
-      return range.getBoundingClientRect();
-    }
-    pos += len;
-  }
-  return input.getBoundingClientRect();
+  const range = createContentEditableRange(input, detectionStart, detectionEnd);
+  return range?.getBoundingClientRect() ?? input.getBoundingClientRect();
 }
 
 function renderBadgeCounter(input: HTMLElement, badge: HTMLDivElement, mode: 'working' | 'count', count: number) {

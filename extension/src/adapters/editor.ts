@@ -5,9 +5,12 @@
 // - 전송 후보: form 의 submit, 없으면 편집기와 같은 영역(composer)의 마지막 보이는 버튼
 
 import type { InlineTransition } from '../engine/transform';
+import { readEditorText } from './editorText';
 import { writeEditorPlan, type WriteResult } from './editor-write';
+export { readEditorText };
 
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'tel', 'url', 'password', 'number']);
+const TEXT_ENTRY_SELECTOR = 'textarea, input, [contenteditable]';
 export const SEND_CANDIDATE = 'button, [role="button"], input[type="submit"], input[type="button"]';
 
 /** 같은 편집기에 대한 writes를 순서대로 실행한다. 전환 애니메이션과 전송 치환이 겹치지 않게 한다. */
@@ -57,24 +60,22 @@ export function collectOpenShadowRoots(root: ParentNode = document): ShadowRoot[
 export function collectTextEntries(root: ParentNode = document): HTMLElement[] {
   const out: HTMLElement[] = [];
   const seen = new Set<HTMLElement>();
-  const visit = (scope: ParentNode) => {
-    for (const el of scope.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
+  for (const scope of [root, ...collectOpenShadowRoots(root)]) {
+    for (const el of scope.querySelectorAll<HTMLElement>(TEXT_ENTRY_SELECTOR)) {
       if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el) && !seen.has(el)) {
         seen.add(el);
         out.push(el);
       }
     }
-    for (const shadow of collectOpenShadowRoots(scope)) {
-      for (const el of shadow.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
-        if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el) && !seen.has(el)) {
-          seen.add(el);
-          out.push(el);
-        }
-      }
-    }
-  };
-  visit(root);
+  }
   return out;
+}
+
+/** shadow DOM 경계를 넘어 부모 요소를 찾는다. */
+export function parentAcrossShadow(element: Element): HTMLElement | null {
+  if (element.parentElement) return element.parentElement;
+  const root = element.getRootNode();
+  return root instanceof ShadowRoot && root.host instanceof HTMLElement ? root.host : null;
 }
 
 function isNestedEntry(el: HTMLElement): boolean {
@@ -108,11 +109,6 @@ export function deepActiveElement(root: Document = document): Element | null {
   return active;
 }
 
-export function readEditorText(el: HTMLElement): string {
-  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) return el.value;
-  return el.innerText ?? el.textContent ?? '';
-}
-
 /** A validated edit transaction. DOM editors are changed only in the planned ranges. */
 export function writeEditorText(
   el: HTMLElement,
@@ -126,8 +122,8 @@ export function writeEditorText(
 
 function countEntries(node: Element): number {
   let count = 0;
-  for (const el of node.querySelectorAll<HTMLElement>('textarea, input, [contenteditable]')) {
-    if (isTextEntryElement(el) && isVisible(el)) count++;
+  for (const el of node.querySelectorAll<HTMLElement>(TEXT_ENTRY_SELECTOR)) {
+    if (isTextEntryElement(el) && isVisible(el) && !isNestedEntry(el)) count++;
   }
   return count;
 }
