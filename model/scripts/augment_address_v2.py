@@ -1,7 +1,7 @@
 """주소 증강 데이터 생성 (v2).
 
-팀원의 augment_address.py를 바탕으로, 팀 결정(docs/address-scope-discussion.md "결정")과
-주소 평가 결과(같은 문서 "주소 평가 결과")에 맞게 다시 작성했다. 원본은 그대로 둔다.
+팀원의 augment_address.py를 바탕으로, 팀 결정(docs/model-plan.md 6절 상세 주소 기준)과
+주소 평가 결과(docs/training-04-address-aug.md 3절)에 맞게 다시 작성했다. 원본은 그대로 둔다.
 
 원본과 달라진 점
   - 정답 표시를 KDPII 방식으로 맞춤

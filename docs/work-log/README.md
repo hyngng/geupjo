@@ -4,6 +4,7 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 085 | 모델 결정 사항을 model-plan으로 정리 | [085-model-decision-docs.md](085-model-decision-docs.md) |
 | 084 | 모델 문서 정합성 정리와 평가 파일 ignore | [084-model-doc-consistency.md](084-model-doc-consistency.md) |
 | 083 | 모델 문서의 날짜 제거 | [083-remove-model-doc-dates.md](083-remove-model-doc-dates.md) |
 | 082 | 모델 README 처리 흐름 그림 수정 | [082-model-readme-flow.md](082-model-readme-flow.md) |
