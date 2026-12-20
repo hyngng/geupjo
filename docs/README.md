@@ -25,6 +25,7 @@
 | [`training-06-school-aug.md`](training-06-school-aug.md) | 모델 | 5차 학습: 학교명 증강 |
 | [`training-07-final.md`](training-07-final.md) | 모델 | 최종 모델 설정과 KDPII test 결과 |
 | [`training-08-web-final.md`](training-08-web-final.md) | 모델 | 최종 웹 평가 세트로 1차~최종 다시 비교 |
+| [`training-company.md`](training-company.md) | 모델 | 직장명 탐지 개선 실험 (최종 모델에는 반영하지 않음) |
 | [`model-metrics.md`](model-metrics.md) | 모델 | 최종 모델 성능 지표 (웹 입력 평가 주 지표, KDPII, 혼동 행렬, 양자화) |
 | [`web-testset-guide.md`](web-testset-guide.md) | 모델 | 웹 입력 평가 세트 작성 규칙과 고정 기록 |
 | [`model-handoff.md`](model-handoff.md) | 모델 | 최종 모델 입출력·후처리 상세 명세, 기대 결과 예문 (확장 구현 기준) |

@@ -34,14 +34,23 @@ model/
 ## 처리 흐름
 
 ```text
-KDPII json ─ convert_bio.py ─┐
-공공 목록 ─ extract_*.py ─ augment_*.py ─┤
-                                         ▼
-           01_baseline_train.ipynb (파인튜닝) ─▶ 02_onnx_export.ipynb (ONNX int8)
-                                                          │
-                       ref_infer.py (토큰화 → 추론 → BIO 디코딩 → postprocess.py)
-                                                          │
-                       predict_ref.py ─▶ score_spans.py (웹 입력 평가 채점)
+[데이터 준비]
+KDPII json ─▶ convert_bio.py ─▶ train / valid / test.jsonl
+(무작위 날짜) ─▶ augment_birth.py ─▶ aug_birth.jsonl
+주소 DB ─▶ extract_juso_names.py ─▶ augment_address_v2.py ─▶ aug_address.jsonl
+학교 목록 ─▶ extract_school_names.py ─▶ augment_school.py ─▶ aug_school.jsonl
+
+[학습·변환] Colab
+train·valid.jsonl + aug_*.jsonl ─▶ 01_baseline_train.ipynb ─▶ 02_onnx_export.ipynb ─▶ ONNX int8
+03_onnx_compare.ipynb: 차수별 모델 비교·채택
+
+[추론] ONNX int8을 쓰는 곳
+- ref_infer.py + postprocess.py : 파이썬 참고 구현
+- extension/src/engine/nerPostprocess.ts : 확장 구현, 참고 구현과 같은 결과로 테스트 고정
+
+[평가] ref_infer.py를 불러 씀
+- predict_ref.py ─▶ score_spans.py : 웹 입력 평가 (주 지표)
+- metrics_eval.py : KDPII test 추가 지표
 ```
 
 ### 1. 데이터 준비

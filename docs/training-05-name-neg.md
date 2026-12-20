@@ -1,6 +1,6 @@
 # 4차 학습 결과 (이름 반례 증강) — 채택하지 않음
 
-실행 2026-12-10. 3차 모델(생년월일 + 주소 증강)에 이름 반례 증강(`augment_name_neg.py`)을 더해 비교하고, 이름 끝 경계 후처리 규칙도 시험한 기록입니다. 노트북은 `model/notebooks/03_onnx_compare.ipynb`입니다.
+3차 모델(생년월일 + 주소 증강)에 이름 반례 증강(`augment_name_neg.py`)을 더해 비교하고, 이름 끝 경계 후처리 규칙도 시험한 기록입니다. 노트북은 `model/notebooks/03_onnx_compare.ipynb`입니다.
 
 ## 한눈에 보기
 

@@ -1,6 +1,6 @@
 # 최종 웹 평가 세트로 다시 본 학습 과정
 
-측정 2026-12-17. 1차부터 최종까지 모든 차수 모델을 **같은 평가 세트(`web_test_final.jsonl`)와 같은 후처리**로 다시 재서, 학습 과정에서 한 결정이 실제 웹 입력에서 어떤 효과를 냈는지 정리한 기록입니다. 평가 세트를 만든 과정은 [web-testset-guide.md](web-testset-guide.md), 최종 모델 지표 전체는 [model-metrics.md](model-metrics.md)에 있습니다.
+1차부터 최종까지 모든 차수 모델을 **같은 평가 세트(`web_test_final.jsonl`)와 같은 후처리**로 다시 재서, 학습 과정에서 한 결정이 실제 웹 입력에서 어떤 효과를 냈는지 정리한 기록입니다. 평가 세트를 만든 과정은 [web-testset-guide.md](web-testset-guide.md), 최종 모델 지표 전체는 [model-metrics.md](model-metrics.md)에 있습니다.
 
 ## 한눈에 보기
 
