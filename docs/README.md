@@ -24,6 +24,7 @@
 | [`training-05-name-neg.md`](training-05-name-neg.md) | 모델 | 4차 학습: 이름 반례 (채택 안 함) |
 | [`training-06-school-aug.md`](training-06-school-aug.md) | 모델 | 5차 학습: 학교명 증강 |
 | [`training-07-final.md`](training-07-final.md) | 모델 | 최종 모델 설정과 KDPII test 결과 |
+| [`training-08-web-final.md`](training-08-web-final.md) | 모델 | 최종 웹 평가 세트로 1차~최종 다시 비교 |
 | [`model-metrics.md`](model-metrics.md) | 모델 | 최종 모델 성능 지표 (웹 입력 평가 주 지표, KDPII, 혼동 행렬, 양자화) |
 | [`web-testset-guide.md`](web-testset-guide.md) | 모델 | 웹 입력 평가 세트 작성 규칙과 고정 기록 |
 | [`model-handoff.md`](model-handoff.md) | 모델 | 최종 모델 입출력·후처리 상세 명세, 기대 결과 예문 (확장 구현 기준) |
@@ -34,7 +35,7 @@
 
 - **처음 보는 팀원:** `01` → `03` → 필요한 상세 문서
 - **확장 코드를 만지는 사람:** `03` → `04` → `05` → 파일 첨부를 만질 때 `08`
-- **모델을 학습·전달하는 사람:** `model-plan` → `training-01`~`07` → `model-metrics` → `06` → `model-handoff`
+- **모델을 학습·전달하는 사람:** `model-plan` → `training-01`~`08` → `model-metrics` → `06` → `model-handoff`
 - **최종 모델을 확장에 넣는 사람:** `06` → `model-handoff`
 - **PR을 올리기 전:** `02`
 - **최근에 무엇이 바뀌었는지:** `work-log/` 최신 번호부터
