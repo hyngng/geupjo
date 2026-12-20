@@ -4,6 +4,9 @@
 
 | 번호 | 작업 | 파일 |
 | --- | --- | --- |
+| 084 | 모델 문서 정합성 정리와 평가 파일 ignore | [084-model-doc-consistency.md](084-model-doc-consistency.md) |
+| 083 | 모델 문서의 날짜 제거 | [083-remove-model-doc-dates.md](083-remove-model-doc-dates.md) |
+| 082 | 모델 README 처리 흐름 그림 수정 | [082-model-readme-flow.md](082-model-readme-flow.md) |
 | 081 | 모델 파트 README 작성 | [081-model-readme.md](081-model-readme.md) |
 | 080 | 최종 L2 모델 교체와 후처리 적용 | [080-final-model-and-postprocess.md](080-final-model-and-postprocess.md) |
 | 079 | 중복·고아 코드 정리와 편집기 측정 경로 통일 | [079-refactor-deduplicate-and-cleanup.md](079-refactor-deduplicate-and-cleanup.md) |

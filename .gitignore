@@ -11,3 +11,7 @@ model/data/
 model/l2-*
 *.zip
 model/models/
+# 웹 평가: 최종 세트만 추적, 개발용 세트·Gemini 원본은 로컬 보관
+model/eval/web_test/*
+!model/eval/web_test/README.md
+!model/eval/web_test/web_test_final.jsonl

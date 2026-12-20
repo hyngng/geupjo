@@ -1,6 +1,6 @@
 # 생년월일 증강 효과 비교
 
-실행 2026-12-08. 생년월일 증강(`augment_birth.py`)을 넣은 모델과 넣지 않은 모델을 같은 조건으로 비교한 기록입니다. 노트북은 `model/notebooks/03_onnx_compare.ipynb`입니다.
+생년월일 증강(`augment_birth.py`)을 넣은 모델과 넣지 않은 모델을 같은 조건으로 비교한 기록입니다. 노트북은 `model/notebooks/03_onnx_compare.ipynb`입니다.
 
 ## 한눈에 보기
 
